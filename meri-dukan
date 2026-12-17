@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOVA Dukaan Location</title>
+<style>
+  :root { --bg:#0a0c14; --card:#121626; --ink:#e9ecf5; --mute:#8d95b3; --brand:#d8b87c; --line:#232942; --bad:#ff7a8a; --ok:#6fd3a8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; }
+  main { max-width:520px; margin:0 auto; padding:24px 16px 50px; }
+  h1 { margin:0 0 4px; font-size:28px; color:var(--brand); }
+  p.s { margin:0 0 16px; color:var(--mute); font-size:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; margin-top:16px; }
+  h2 { margin:0 0 6px; font-size:16px; }
+  input { display:block; width:100%; margin-top:10px; padding:12px; border-radius:10px; border:1px solid var(--line);
+          background:#0c0f1c; color:var(--ink); font:inherit; }
+  .btn { width:100%; margin-top:14px; padding:13px; border:0; border-radius:10px; background:var(--brand); color:#1a1405;
+         font:600 15px system-ui, sans-serif; cursor:pointer; }
+  .btn.g { background:none; border:1px solid var(--line); color:var(--ink); }
+  .btn:disabled { opacity:.6; }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+  #msg { margin-top:14px; font-size:14px; color:var(--mute); }
+  #msg.bad { color:var(--bad); } #msg.ok { color:var(--ok); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Dukaan ki location</h1>
+  <p class="s">Ek baar apni dukaan ki location NOVA Market me save karo.</p>
+
+  <div class="card" id="loginBox">
+    <h2>1. NOVA wale email se login karo</h2>
+    <form id="fLogin">
+      <input id="em" type="email" placeholder="Email" autocomplete="email" required>
+      <input id="pw" type="password" placeholder="Password" autocomplete="current-password" required>
+      <button class="btn" id="bLogin">Login</button>
+    </form>
+  </div>
+
+  <div class="card" id="shopBox" hidden>
+    <h2>2. Dukaan ki jaankari</h2>
+    <p class="s" id="who" style="margin:0"></p>
+    <input id="slug" placeholder="Store slug" value="meri-dukaan" autocapitalize="none">
+    <input id="name" placeholder="Dukaan ka naam" value="Meri Dukaan">
+    <input id="area" placeholder="Area / mohalla (jaise: Naranpura, Ahmedabad)">
+    <button class="btn" id="bSave">📍 Meri location use karo aur save karo</button>
+    <button class="btn g" id="bOut">Logout</button>
+  </div>
+
+  <div id="msg"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+<script>
+  // Link: set-location.html?u=<supabase url>&k=<anon key>
+  const Q = new URLSearchParams(location.search);
+  const U = Q.get("u") || "", K = Q.get("k") || "";
+  const $ = (id) => document.getElementById(id);
+  const say = (t, c) => { $("msg").textContent = t; $("msg").className = c || ""; };
+  let sb = null;
+
+  function showShop(user) {
+    $("loginBox").hidden = true; $("shopBox").hidden = false;
+    $("who").textContent = "Login: " + user.email;
+  }
+
+  if (!U || !K) say("Ye link adhoora hai. Link me u= aur k= chahiye.", "bad");
+  else {
+    sb = window.supabase.createClient(U, K);
+    sb.auth.getSession().then(({ data }) => { if (data.session) showShop(data.session.user); });
+  }
+
+  $("fLogin").onsubmit = async (e) => {
+    e.preventDefault(); if (!sb) return;
+    $("bLogin").disabled = true; say("Login ho raha hai...");
+    const { data, error } = await sb.auth.signInWithPassword({ email: $("em").value.trim(), password: $("pw").value });
+    $("bLogin").disabled = false;
+    if (error) return say("Login nahi hua: " + error.message, "bad");
+    say(""); showShop(data.user);
+  };
+
+  $("bOut").onclick = async () => {
+    await sb.auth.signOut(); $("shopBox").hidden = true; $("loginBox").hidden = false; say("");
+  };
+
+  $("bSave").onclick = () => {
+    if (!navigator.geolocation) return say("Is phone me location support nahi hai.", "bad");
+    say("Location le raha hoon... (dukaan par khade hokar karo)");
+    $("bSave").disabled = true;
+    navigator.geolocation.getCurrentPosition(async (p) => {
+      const { data, error } = await sb.rpc("save_shop", {
+        p_slug: $("slug").value, p_name: $("name").value,
+        p_lat: p.coords.latitude, p_lng: p.coords.longitude, p_address: $("area").value
+      });
+      $("bSave").disabled = false;
+      if (error) return say("Save nahi hua: " + error.message, "bad");
+      say("Ho gaya ✓ Dukaan ki location save ho gayi (sahi hone ka andaza " + Math.round(p.coords.accuracy) + " meter).", "ok");
+    }, () => {
+      $("bSave").disabled = false;
+      say("Location ki ijazat nahi mili. Chrome me location allow karo.", "bad");
+    }, { enableHighAccuracy: true, timeout: 20000 });
+  };
+</script>
+</body>
+</html>
