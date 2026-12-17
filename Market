@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOVA Market</title>
+<style>
+  :root { --bg:#0a0c14; --card:#121626; --ink:#e9ecf5; --mute:#8d95b3; --brand:#d8b87c; --line:#232942; --bad:#ff7a8a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; }
+  header { padding:24px 16px 8px; max-width:560px; margin:0 auto; }
+  h1 { margin:0; font-size:30px; color:var(--brand); letter-spacing:.06em; }
+  header p { margin:4px 0 0; color:var(--mute); font-size:14px; }
+  main { padding:8px 16px 40px; max-width:560px; margin:0 auto; }
+  .row { display:flex; gap:8px; margin:12px 0; }
+  .chip { flex:1; padding:10px 0; border:1px solid var(--line); background:var(--card); color:var(--ink);
+          border-radius:10px; font-size:15px; cursor:pointer; }
+  .chip.on { background:var(--brand); border-color:var(--brand); color:#1a1405; font-weight:600; }
+  .btn { width:100%; padding:14px; border:0; border-radius:12px; background:var(--brand); color:#1a1405; font-size:16px; font-weight:600; cursor:pointer; }
+  button:focus-visible, a:focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+  #msg { margin:14px 0; font-size:14px; color:var(--mute); }
+  #msg.bad { color:var(--bad); }
+  .shop { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin:10px 0;
+          display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .shop b { display:block; font-size:16px; }
+  .shop small { color:var(--mute); }
+  .go { padding:10px 14px; border-radius:10px; background:var(--brand); color:#1a1405; text-decoration:none; font-size:14px; font-weight:600; white-space:nowrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>NOVA Market</h1>
+  <p>Apne paas ki dukaan dhundo aur seedha order karo</p>
+</header>
+<main>
+  <button class="btn" id="locBtn">📍 Meri location use karo</button>
+  <div class="row" id="radii">
+    <button class="chip" data-km="1">1 km</button>
+    <button class="chip on" data-km="3">3 km</button>
+    <button class="chip" data-km="5">5 km</button>
+  </div>
+  <div id="msg">Location dene ke baad paas ki dukaan yahan dikhengi.</div>
+  <div id="list"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+<script>
+  // Link aisa hoga: market.html?u=<supabase url>&k=<anon key>  (app ka "Market link copy" button ye bana dega)
+  const Q = new URLSearchParams(location.search);
+  const U = Q.get("u") || "";
+  const K = Q.get("k") || "";
+  const STORE_PAGE = "store.html"; // isi folder me
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let km = 3, pos = null, db = null;
+
+  if (U && K) db = window.supabase.createClient(U, K);
+  else { $("msg").textContent = "Ye link adhoora hai. App se Market link copy karke kholo."; $("msg").className = "bad"; $("locBtn").disabled = true; }
+
+  async function load() {
+    if (!pos || !db) return;
+    $("msg").className = ""; $("msg").textContent = "Dukaan dhundh raha hoon...";
+    $("list").innerHTML = "";
+    const { data, error } = await db.rpc("nearby_shops", { p_lat: pos.lat, p_lng: pos.lng, p_radius_km: km });
+    if (error) { $("msg").className = "bad"; $("msg").textContent = "Dikkat aayi: " + error.message; return; }
+    if (!data.length) { $("msg").textContent = km + " km ke andar abhi koi dukaan nahi mili. Bada radius try karo."; return; }
+    $("msg").textContent = km + " km ke andar " + data.length + " dukaan mili.";
+    $("list").innerHTML = data.map((s) =>
+      '<div class="shop"><div><b>' + esc(s.name) + '</b><small>' +
+      s.distance_km.toFixed(1) + ' km door' + (s.address ? ' · ' + esc(s.address) : '') +
+      '</small></div><a class="go" href="' + STORE_PAGE + '?s=' + encodeURIComponent(s.slug) +
+      '&u=' + encodeURIComponent(U) + '&k=' + encodeURIComponent(K) + '">Order karo</a></div>'
+    ).join("");
+  }
+
+  $("locBtn").onclick = () => {
+    if (!navigator.geolocation) { $("msg").textContent = "Is phone me location support nahi hai."; return; }
+    $("msg").className = ""; $("msg").textContent = "Location le raha hoon...";
+    navigator.geolocation.getCurrentPosition(
+      (p) => { pos = { lat: p.coords.latitude, lng: p.coords.longitude }; load(); },
+      () => { $("msg").className = "bad"; $("msg").textContent = "Location ki ijazat nahi mili. Browser settings me location allow karo."; },
+      { enableHighAccuracy: true, timeout: 15000 }
+    );
+  };
+
+  $("radii").onclick = (e) => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    km = Number(b.dataset.km);
+    document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c === b));
+    load();
+  };
+</script>
+</body>
+</html>
