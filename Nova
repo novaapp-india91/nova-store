@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a0c14">
+<title>NOVA</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+<style>
+:root{--bg:#0a0c14;--panel:#121626;--line:#232942;--text:#e9ecf5;--mute:#8d95b3;--gold:#d8b87c;--ok:#6fd3a8;--bad:#ff7a8a}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.5 Sora,system-ui,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#1b2142,transparent),var(--bg);color:var(--text);min-height:100vh;display:flex}
+nav{width:210px;padding:24px 14px;border-right:1px solid var(--line);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+.logo{font:700 30px 'Cormorant Garamond',serif;color:var(--gold);letter-spacing:.12em;padding:0 10px 18px}
+nav button{background:none;border:0;color:var(--mute);text-align:left;padding:11px 12px;border-radius:10px;font:inherit;cursor:pointer}
+nav button.on{background:var(--panel);color:var(--gold);box-shadow:inset 2px 0 var(--gold)}
+nav button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+main{flex:1;padding:28px;max-width:1000px;min-width:0}
+h1{font:700 34px 'Cormorant Garamond',serif;margin-bottom:18px}
+h2{font-size:15px;font-weight:600;margin-bottom:12px}
+section{display:none}section.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+.grid .card{margin:0}
+.stat b{display:block;font:700 34px 'Cormorant Garamond',serif;color:var(--gold)}
+.stat span{color:var(--mute);font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+input,select{background:#0c0f1c;border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:10px;font:inherit;flex:1;min-width:110px}
+.btn{background:var(--gold);color:#1a1405;border:0;padding:10px 18px;border-radius:10px;font:600 14px Sora,sans-serif;cursor:pointer}
+.btn.g{background:none;border:1px solid var(--line);color:var(--text)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:400}
+.low{color:var(--bad)}.pos{color:var(--ok)}
+.x{background:none;border:0;color:var(--mute);cursor:pointer;font-size:16px}
+canvas{width:100%;height:220px;display:block}
+#chat{height:380px;overflow:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.m{max-width:82%;padding:10px 14px;border-radius:14px;white-space:pre-wrap}
+.m.user{align-self:flex-end;background:#26305a}.m.assistant{background:#0c0f1c;border:1px solid var(--line)}
+.empty,.small{color:var(--mute);font-size:13px}.empty{padding:10px 0;font-size:15px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--gold);color:#1a1405;padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+#auth{position:fixed;inset:0;z-index:20;background:radial-gradient(900px 500px at 80% -10%,#1b2142,transparent),var(--bg);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+#auth .card{width:100%;max-width:400px}
+#auth .logo{text-align:center;font-size:42px;padding:0 0 4px}
+#auth input{width:100%;margin-bottom:10px;flex:none}
+#auth details{margin:6px 0 12px;color:var(--mute);font-size:13px}#auth summary{cursor:pointer;margin-bottom:8px}
+@media(max-width:720px){body{display:block;padding-bottom:70px}
+nav{position:fixed;bottom:0;left:0;right:0;top:auto;width:auto;height:auto;flex-direction:row;padding:6px;background:#0d1020;border:0;border-top:1px solid var(--line);z-index:5;overflow-x:auto}
+nav .logo{display:none}nav button{flex:1;text-align:center;padding:10px 6px;font-size:12px;white-space:nowrap}
+nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-size:28px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+
+<div id="auth"><div class="card">
+<div class="logo">NOVA</div>
+<p class="small" style="text-align:center;margin-bottom:16px">Apni dukaan me login karo</p>
+<form id="fAuth">
+<input id="aE" type="email" placeholder="Email" autocomplete="email" required>
+<input id="aP" type="password" placeholder="Password (kam se kam 6 akshar)" autocomplete="current-password" minlength="6" required>
+<details id="dCfg"><summary>Supabase connection</summary>
+<input id="aU" placeholder="Supabase URL (https://xxxx.supabase.co)"><input id="aK" placeholder="Supabase key (sb_publishable... ya eyJ...)">
+</details>
+<div class="row"><button class="btn" id="bLogin" type="submit">Login</button><button class="btn g" id="bSign" type="button">Naya account</button></div>
+</form></div></div>
+
+<nav>
+<div class="logo">NOVA</div>
+<button data-v="home" class="on">Overview</button><button data-v="stock">Stock</button><button data-v="sales">Bikri</button><button data-v="exp">Kharcha</button><button data-v="orders">Orders</button><button data-v="ai">AI Assistant</button><button data-v="set">Settings</button>
+</nav>
+<main>
+<section id="home" class="on">
+<h1 id="shopName">NOVA</h1>
+<div class="grid">
+<div class="card stat"><b id="s1">₹0</b><span>Aaj ki bikri</span></div>
+<div class="card stat"><b id="s2">₹0</b><span>Aaj ka munafa (kharcha ghatakar)</span></div>
+<div class="card stat"><b id="s3">₹0</b><span>Stock ki keemat</span></div>
+<div class="card stat"><b id="s4">0</b><span>Kam stock wale item</span></div>
+</div>
+<div class="card"><h2>Pichhle 7 din: bikri aur munafa</h2><canvas id="cv"></canvas></div>
+</section>
+
+<section id="stock"><h1>Stock</h1>
+<div class="card"><form id="fItem" class="row">
+<input id="iN" placeholder="Item ka naam" required><input id="iQ" type="number" min="0" step="any" placeholder="Maatra" required>
+<input id="iC" type="number" min="0" step="any" placeholder="Kharid bhav" required><input id="iP" type="number" min="0" step="any" placeholder="Bikri bhav" required>
+<button class="btn">Item jodo</button></form>
+<div id="tItems"></div></div></section>
+
+<section id="sales"><h1>Bikri</h1>
+<div class="card"><form id="fSale" class="row"><select id="sI"></select><input id="sQ" type="number" min="1" step="any" placeholder="Kitna bika" required><button class="btn">Bikri darj karo</button></form>
+<div id="tSales"></div></div></section>
+
+<section id="exp"><h1>Kharcha</h1>
+<div class="card"><form id="fExp" class="row"><input id="eN" placeholder="Kis cheez ka kharcha" required><input id="eA" type="number" min="0" step="any" placeholder="Rakam" required><button class="btn">Kharcha jodo</button></form>
+<div id="tExp"></div></div></section>
+
+<section id="orders"><h1>Online Orders</h1><div class="card"><div id="tOrders"></div></div></section>
+
+<section id="ai"><h1>AI Assistant</h1>
+<div class="card"><div id="chat"></div>
+<form id="fChat" class="row"><input id="cIn" placeholder="Jaise: 2 chai bik gayi, ya Sugar 10 aur jodo..." autocomplete="off" required><button class="btn">Bhejo</button></form>
+<p class="small">AI stock, bikri, kharcha aur orders khud kar sakta hai. Badlav se pehle wo aapse "Haan" puchhta hai.</p></div></section>
+
+<section id="set"><h1>Settings</h1>
+<div class="card"><h2>Account</h2><p class="small" id="who" style="margin-bottom:12px"></p><button class="btn g" id="bOut">Logout</button></div>
+<div class="card"><h2>Dukaan aur AI</h2>
+<div class="row"><input id="cShop" placeholder="Dukaan ka naam"><input id="cFn" placeholder="AI function ka naam (rapid-task)"></div>
+<div class="row"><button class="btn" id="bSave">Save karo</button><button class="btn g" id="bTest">AI connection test</button></div></div>
+<div class="card"><h2>Online store</h2><p class="small" style="margin-bottom:10px">Stock me jis item par "Online" tick karoge, wahi grahak ko dikhega.</p>
+<div class="row"><input id="stSlug" placeholder="Store ka naam (english, jaise meri-dukaan)"><input id="stPhone" placeholder="Dukaan ka phone"></div>
+<div class="row"><input id="stBase" placeholder="store.html ka online address (https://...)"></div>
+<div class="row"><button class="btn" id="bStore">Store save karo</button><button class="btn g" id="bLink">Store link copy karo</button></div></div>
+<div class="card"><h2>NOVA Market (paas ki dukaan)</h2><p class="small" style="margin-bottom:10px">Dukaan par khade hokar location save karo, taaki paas ke grahak aapko Market me dekh sakein.</p>
+<div class="row"><input id="nmArea" placeholder="Area / mohalla (jaise Naranpura, Ahmedabad)"></div>
+<div class="row"><button class="btn" id="nmSave" type="button">📍 Dukaan ki location save karo</button><button class="btn g" id="nmLink" type="button">Market link copy karo</button></div>
+<p class="small" id="nmMsg"></p></div>
+<div class="card"><h2>Data</h2><div class="row"><button class="btn g" id="bSync">Cloud se dobara load</button><button class="btn g" id="bExp">Backup download</button><button class="btn g" id="bReset">Sab data hatao</button></div></div>
+</section>
+</main>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const K='nova_v1';
+const SB_URL='https://aaaqdkgmmuuretlxglzh.supabase.co',SB_KEY='sb_publishable_wdxUiJ5ENY1rL7ecW-9n5w_ITgYp7Ja';
+const SITE='https://novaapp-india91.github.io/nova-store/';
+let db={shop:'Meri Dukaan',items:[],sales:[],exp:[],chat:[],owner:null,store:{slug:'',phone:'',base:SITE+'store.html',area:''},orders:[],cfg:{url:SB_URL,key:SB_KEY,fn:'rapid-task'}};
+try{const s=localStorage.getItem(K);if(s)db={...db,...JSON.parse(s)}}catch(e){}
+if(!db.cfg.fn||db.cfg.fn==='ai-chat')db.cfg.fn='rapid-task';
+if(!db.cfg.url)db.cfg.url=SB_URL;if(!db.cfg.key)db.cfg.key=SB_KEY;
+if(!db.store.base)db.store.base=SITE+'store.html';
+let sb=null,user=null,pend=null;
+const ST={new:'Naya',confirmed:'Confirm',delivered:'Delivered',cancelled:'Cancel'};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(db))}catch(e){toast('Data save nahi hua')}};
+const uid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c=='x'?r:(r&3|8)).toString(16)});
+const day=d=>(d||new Date()).toLocaleDateString('en-CA');
+const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:0});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),3000)}
+async function cloud(p){if(!sb||!user)return;try{const r=await p;if(r.error)throw r.error}catch(e){toast('Cloud save nahi hua: '+(e.message||e))}}
+
+function show(v){$$('section').forEach(s=>s.classList.toggle('on',s.id===v));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render();if(v==='orders'&&sb&&user)loadStore()}
+$$('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+function stats(){
+ const t=day(),ts=db.sales.filter(s=>s.d===t);
+ const rev=ts.reduce((a,s)=>a+s.rev,0),pr=ts.reduce((a,s)=>a+s.profit,0);
+ const ex=db.exp.filter(e=>e.d===t).reduce((a,e)=>a+e.amt,0);
+ return{rev,net:pr-ex,val:db.items.reduce((a,i)=>a+i.qty*i.cost,0),low:db.items.filter(i=>i.qty<=5).length}
+}
+function chart(){
+ const c=$('#cv');if(!c.offsetWidth)return;
+ const r=devicePixelRatio||1,w=c.width=c.offsetWidth*r,h=c.height=220*r,x=c.getContext('2d');
+ const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return day(d)});
+ const rev=days.map(d=>db.sales.filter(s=>s.d===d).reduce((a,s)=>a+s.rev,0));
+ const pro=days.map(d=>db.sales.filter(s=>s.d===d).reduce((a,s)=>a+s.profit,0));
+ const mx=Math.max(1,...rev),bw=w/7;x.clearRect(0,0,w,h);x.font=`${11*r}px Sora`;x.textAlign='center';
+ days.forEach((d,i)=>{
+  const a=rev[i]/mx*(h-40*r),b=Math.max(0,pro[i])/mx*(h-40*r),X=i*bw+bw*.2;
+  x.fillStyle='#d8b87c';x.fillRect(X,h-22*r-a,bw*.28,a);
+  x.fillStyle='#6fd3a8';x.fillRect(X+bw*.32,h-22*r-b,bw*.28,b);
+  x.fillStyle='#8d95b3';x.fillText(d.slice(8)+'/'+d.slice(5,7),i*bw+bw/2,h-6*r)});
+}
+function render(){
+ $('#shopName').textContent=db.shop;
+ const s=stats();$('#s1').textContent=inr(s.rev);$('#s2').textContent=inr(s.net);$('#s3').textContent=inr(s.val);$('#s4').textContent=s.low;
+ $('#tItems').innerHTML=db.items.length?`<table><tr><th>Item</th><th>Maatra</th><th>Kharid</th><th>Bikri</th><th>Online</th><th></th></tr>${db.items.map(i=>`<tr><td>${esc(i.name)}</td><td class="${i.qty<=5?'low':''}">${i.qty}</td><td>${inr(i.cost)}</td><td>${inr(i.price)}</td><td><input type="checkbox" data-on="${i.id}" ${i.online?'checked':''} aria-label="Online dikhao" style="min-width:0;flex:none"></td><td><button class="x" data-di="${i.id}" aria-label="Hatao">✕</button></td></tr>`).join('')}</table>`:'<p class="empty">Abhi koi item nahi. Upar se pehla item jodo.</p>';
+ $('#sI').innerHTML=db.items.length?db.items.map(i=>`<option value="${i.id}">${esc(i.name)} (${i.qty} bacha)</option>`).join(''):'<option value="">Pehle stock me item jodo</option>';
+ const rs=[...db.sales].reverse().slice(0,30);
+ $('#tSales').innerHTML=rs.length?`<table><tr><th>Tareekh</th><th>Item</th><th>Maatra</th><th>Bikri</th><th>Munafa</th></tr>${rs.map(x=>`<tr><td>${x.d}</td><td>${esc(x.name)}</td><td>${x.qty}</td><td>${inr(x.rev)}</td><td class="pos">${inr(x.profit)}</td></tr>`).join('')}</table>`:'<p class="empty">Abhi koi bikri darj nahi hui.</p>';
+ const re=[...db.exp].reverse().slice(0,30);
+ $('#tExp').innerHTML=re.length?`<table><tr><th>Tareekh</th><th>Kharcha</th><th>Rakam</th><th></th></tr>${re.map(e=>`<tr><td>${e.d}</td><td>${esc(e.note)}</td><td>${inr(e.amt)}</td><td><button class="x" data-de="${e.id}" aria-label="Hatao">✕</button></td></tr>`).join('')}</table>`:'<p class="empty">Abhi koi kharcha nahi.</p>';
+ const ch=$('#chat');
+ const pendHtml=pend?`<div class="m assistant"><b>Ye kaam karun?</b>\n${pend.map(a=>'• '+esc(descAct(a))).join('\n')}<div class="row" style="margin:10px 0 0"><button class="btn" data-pa="y">Haan, kar do</button><button class="btn g" data-pa="n">Nahi</button></div></div>`:'';
+ ch.innerHTML=(db.chat.length?db.chat.map(m=>`<div class="m ${m.r}">${esc(String(m.t).replace(/\*\*/g,''))}</div>`).join(''):'<p class="empty">Mujhse stock, bikri ya munafa ke baare me poochho, ya kaam bolo (jaise "2 chai bik gayi").</p>')+pendHtml;ch.scrollTop=ch.scrollHeight;
+ $('#cShop').value=db.shop;$('#cFn').value=db.cfg.fn;$('#who').textContent=user?('Login: '+user.email):'';
+ $('#stSlug').value=db.store.slug||'';$('#stPhone').value=db.store.phone||'';$('#stBase').value=db.store.base||'';
+ if(document.activeElement!==$('#nmArea'))$('#nmArea').value=db.store.area||'';
+ const od=[...db.orders].reverse();
+ $('#tOrders').innerHTML=od.length?od.map(o=>`<div class="card" style="margin-bottom:12px"><b>${esc(o.name)}</b> · ${esc(o.phone)} · <span class="${o.status==='new'?'low':'pos'}">${ST[o.status]||o.status}</span><div class="small">${esc(o.address)}</div><div>${o.items.map(i=>esc(i.name)+' × '+i.qty).join(', ')} — <b>${inr(o.total)}</b> (cash on delivery)</div><div class="row" style="margin:10px 0 0">${o.status==='new'?`<button class="btn" data-os="${o.id}" data-to="confirmed">Confirm</button><button class="btn g" data-os="${o.id}" data-to="cancelled">Cancel</button>`:''}${o.status==='confirmed'?`<button class="btn" data-os="${o.id}" data-to="delivered">Delivered</button><button class="btn g" data-os="${o.id}" data-to="cancelled">Cancel</button>`:''}</div></div>`).join(''):'<p class="empty">Abhi koi online order nahi aaya.</p>';
+ chart();
+}
+
+/* ---- Cloud ---- */
+async function pull(retry){
+ const q=t=>sb.from(t).select('*').order('created_at');
+ const [a,b,c]=await Promise.all([q('items'),q('sales'),q('expenses')]);
+ const er=a.error||b.error||c.error;if(er){toast('Cloud se data nahi aaya: '+er.message);return}
+ const empty=!a.data.length&&!b.data.length&&!c.data.length;
+ if(empty&&!retry&&(db.items.length||db.sales.length||db.exp.length)){if(await push())return pull(true);return}
+ db.items=a.data.map(i=>({id:i.id,name:i.name,qty:+i.qty,cost:+i.cost,price:+i.price,online:!!i.online}));
+ db.sales=b.data.map(s=>({id:s.id,d:day(new Date(s.created_at)),name:s.item_name,qty:+s.qty,rev:+s.revenue,profit:+s.profit}));
+ db.exp=c.data.map(e=>({id:e.id,d:day(new Date(e.created_at)),note:e.note,amt:+e.amount}));
+ const cm=await sb.from('chat_messages').select('role,content').order('created_at',{ascending:false}).limit(60);
+ if(cm.error)toast('AI yaaddasht ke liye chat-memory.sql Run karo');
+ else if(cm.data.length)db.chat=cm.data.reverse().map(r=>({r:r.role,t:r.content}));
+ await loadStore();
+ save();render();
+}
+async function loadStore(){
+ const od=await sb.from('orders').select('*,order_items(*)').order('created_at');
+ if(od.error)toast('Orders ke liye store.sql Run karo');
+ else db.orders=od.data.map(o=>({id:o.id,name:o.customer_name,phone:o.phone,address:o.address,total:+o.total,status:o.status,items:(o.order_items||[]).map(i=>({item_id:i.item_id,name:i.item_name,qty:+i.qty,price:+i.price}))}));
+ const sh=await sb.from('shops').select('*').maybeSingle();
+ if(sh.data)db.store={...db.store,slug:sh.data.slug,phone:sh.data.phone||''};
+ save();render();
+}
+async function push(){
+ const items=db.items.map(i=>({id:uid(),name:i.name,qty:i.qty,cost:i.cost,price:i.price}));
+ const sales=db.sales.map(s=>({id:uid(),item_name:s.name,qty:s.qty,revenue:s.rev,profit:s.profit,created_at:s.d+'T12:00:00'}));
+ const exps=db.exp.map(e=>({id:uid(),note:e.note,amount:e.amt,created_at:e.d+'T12:00:00'}));
+ const rs=[];
+ if(items.length)rs.push(await sb.from('items').insert(items));
+ if(sales.length)rs.push(await sb.from('sales').insert(sales));
+ if(exps.length)rs.push(await sb.from('expenses').insert(exps));
+ const er=rs.find(r=>r.error);if(er){toast('Upload nahi hua: '+er.error.message);return false}
+ toast('Purana data cloud me save ho gaya');return true;
+}
+
+/* ---- Login ---- */
+function showAuth(){$('#auth').style.display='flex';$('#aU').value=db.cfg.url;$('#aK').value=db.cfg.key;$('#dCfg').open=!(db.cfg.url&&db.cfg.key)}
+function makeClient(){
+ db.cfg.url=$('#aU').value.trim().replace(/\/+$/,'');db.cfg.key=$('#aK').value.trim();save();
+ if(!db.cfg.url||!db.cfg.key){$('#dCfg').open=true;toast('Supabase URL aur key daalo');return false}
+ sb=supabase.createClient(db.cfg.url,db.cfg.key);return true}
+async function enter(u){
+ user=u;$('#auth').style.display='none';
+ if(db.owner&&db.owner!==u.id){db.items=[];db.sales=[];db.exp=[];db.chat=[];db.orders=[];db.store={slug:'',phone:'',base:SITE+'store.html',area:''}}
+ db.owner=u.id;if(u.user_metadata&&u.user_metadata.shop)db.shop=u.user_metadata.shop;
+ save();render();await pull();
+}
+async function doAuth(signup){
+ const email=$('#aE').value.trim(),password=$('#aP').value;
+ if(!email||password.length<6)return toast('Email aur 6+ akshar ka password daalo');
+ if(!makeClient())return;
+ try{
+  const r=signup?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});
+  if(r.error)throw r.error;
+  if(r.data.session)await enter(r.data.user);
+  else toast('Email me aaya link dabao, phir Login karo');
+ }catch(e){toast(e.message||'Login nahi hua')}
+}
+$('#fAuth').onsubmit=e=>{e.preventDefault();doAuth(false)};
+$('#bSign').onclick=()=>doAuth(true);
+$('#bOut').onclick=async()=>{if(!confirm('Logout karna hai?'))return;try{await sb.auth.signOut()}catch(e){}
+ db.items=[];db.sales=[];db.exp=[];db.chat=[];db.orders=[];db.store={slug:'',phone:'',base:db.store.base,area:''};db.owner=null;user=null;save();render();showAuth()};
+
+/* ---- Kaam (form aur AI dono yahi use karte
