@@ -1,6 +1,9 @@
-window.NOVA_JS='v5';
+window.NOVA_JS='v6';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const THK='nova_theme';
+function applyTheme(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem(THK,t)}catch(e){}}
+(function(){let t='dark';try{t=localStorage.getItem(THK)||'dark'}catch(e){}applyTheme(t)})();
 const K='nova_v1';
 const SB_URL='https://aaaqdkgmmuuretlxglzh.supabase.co',SB_KEY='sb_publishable_wdxUiJ5ENY1rL7ecW-9n5w_ITgYp7Ja';
 const SITE='https://novaapp-india91.github.io/nova-store/';
@@ -52,7 +55,8 @@ function render(){
  $('#tExp').innerHTML=re.length?`<table><tr><th>Tareekh</th><th>Kharcha</th><th>Rakam</th><th></th></tr>${re.map(e=>`<tr><td>${e.d}</td><td>${esc(e.note)}</td><td>${inr(e.amt)}</td><td><button class="x" data-de="${e.id}" aria-label="Hatao">✕</button></td></tr>`).join('')}</table>`:'<p class="empty">Abhi koi kharcha nahi.</p>';
  const ch=$('#chat');
  const pendHtml=pend?`<div class="m assistant"><b>Ye kaam karun?</b>\n${pend.map(a=>'• '+esc(descAct(a))).join('\n')}<div class="row" style="margin:10px 0 0"><button class="btn" data-pa="y">Haan, kar do</button><button class="btn g" data-pa="n">Nahi</button></div></div>`:'';
- ch.innerHTML=(db.chat.length?db.chat.map(m=>`<div class="m ${m.r}">${esc(String(m.t).replace(/\*\*/g,''))}</div>`).join(''):'<p class="empty">Mujhse stock, bikri ya munafa ke baare me poochho, ya kaam bolo (jaise "2 chai bik gayi").</p>')+pendHtml;ch.scrollTop=ch.scrollHeight;
+ const cq=(($('#chatQ')||{}).value||'').trim().toLowerCase(),msgs=cq?db.chat.filter(m=>String(m.t).toLowerCase().includes(cq)):db.chat;
+ ch.innerHTML=(msgs.length?msgs.map(m=>`<div class="m ${m.r}">${esc(String(m.t).replace(/\*\*/g,''))}</div>`).join(''):cq?'<p class="empty">Is naam se koi chat nahi mili.</p>':'<p class="empty">Mujhse stock, bikri ya munafa ke baare me poochho, ya kaam bolo (jaise "2 chai bik gayi").</p>')+pendHtml;ch.scrollTop=ch.scrollHeight;
  $('#cShop').value=db.shop;$('#cFn').value=db.cfg.fn;$('#who').textContent=user?('Login: '+user.email):'';
  $('#stSlug').value=db.store.slug||'';$('#stPhone').value=db.store.phone||'';$('#stBase').value=db.store.base||'';
  if(document.activeElement!==$('#nmArea'))$('#nmArea').value=db.store.area||'';
@@ -257,6 +261,30 @@ $('#bSave').onclick=()=>{db.shop=$('#cShop').value.trim()||'Meri Dukaan';db.cfg.
 $('#bTest').onclick=async()=>{try{await ask([{role:'user',content:'Sirf "OK" likho'}]);toast('AI connection kaam kar raha hai')}catch(err){toast(err.message)}};
 $('#bSync').onclick=async()=>{if(sb&&user){await pull();toast('Cloud se load ho gaya')}};
 $('#bExp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='nova-backup-'+day()+'.json';a.click()};
+/* ---- v6: theme, chips, chat search/clear, account delete ---- */
+$('#bTheme').onclick=()=>{applyTheme(document.documentElement.getAttribute('data-theme')==='light'?'dark':'light');render()};
+const CHIPS=['Aaj ki bikri kitni hui?','Kam stock wale item batao','Is hafte ka munafa batao','Aaj ka kharcha likho','Mere naye orders kaun se hain?'];
+$('#chips').innerHTML=CHIPS.map(c=>`<button type="button" class="chip">${esc(c)}</button>`).join('');
+$('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;$('#cIn').value=b.textContent;$('#fChat').requestSubmit?$('#fChat').requestSubmit():$('#fChat').dispatchEvent(new Event('submit',{cancelable:true}))};
+$('#chatQ').oninput=()=>render();
+$('#bChatClr').onclick=async()=>{if(!confirm('Poori chat history hat jayegi. Pakka?'))return;
+ if(sb&&user)await cloud(sb.from('chat_messages').delete().not('id','is',null));
+ db.chat=[];$('#chatQ').value='';save();render();toast('Chat saaf ho gayi')};
+const delMsg=t=>{$('#delMsg').textContent=t};
+$('#bDelAcc').onclick=async()=>{
+ if(!sb||!user)return delMsg('Pehle login karo.');
+ if(!confirm('Aapka account aur poora data hamesha ke liye hat jayega. Ye wapas nahi hoga. Pakka?'))return;
+ if(prompt('Pakka karne ke liye DELETE likho')!=='DELETE')return delMsg('Delete nahi hua (DELETE nahi likha).');
+ delMsg('Hata raha hoon...');
+ try{
+  for(const t of ['sales','expenses','chat_messages','orders','items']){const r=await sb.from(t).delete().not('id','is',null);if(r.error)throw r.error}
+  const r=await sb.rpc('delete_my_account');
+  if(r.error)throw r.error;
+  try{await sb.auth.signOut()}catch(e){}
+  db.items=[];db.sales=[];db.exp=[];db.chat=[];db.orders=[];db.owner=null;user=null;save();render();showAuth();
+  amsg('Account delete ho gaya');
+ }catch(e){delMsg('Delete poora nahi hua: '+(e.message||e)+' (nova-delete-account.sql Run karna padega)')}};
+
 $('#bReset').onclick=async()=>{if(!confirm('Cloud aur phone, dono jagah ka sara data hamesha ke liye hat jayega. Pakka?'))return;
  if(sb&&user){await cloud(sb.from('sales').delete().not('id','is',null));await cloud(sb.from('expenses').delete().not('id','is',null));await cloud(sb.from('items').delete().not('id','is',null));await cloud(sb.from('chat_messages').delete().not('id','is',null));await cloud(sb.from('orders').delete().not('id','is',null))}
  db.items=[];db.sales=[];db.exp=[];db.chat=[];db.orders=[];save();render()};
