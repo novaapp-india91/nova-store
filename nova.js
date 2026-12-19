@@ -1,4 +1,4 @@
-window.NOVA_JS='v8';
+window.NOVA_JS='v9';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -85,7 +85,7 @@ async function pull(retry){
 async function loadStore(){
  const od=await sb.from('orders').select('*,order_items(*)').order('created_at');
  if(od.error)toast('Orders ke liye store.sql Run karo');
- else db.orders=od.data.map(o=>({id:o.id,name:o.customer_name,phone:o.phone,address:o.address,total:+o.total,status:o.status,items:(o.order_items||[]).map(i=>({item_id:i.item_id,name:i.item_name,qty:+i.qty,price:+i.price}))}));
+ else db.orders=od.data.map(o=>({id:o.id,name:o.customer_name,phone:o.phone,address:o.address,total:+o.total,status:o.status,d:day(new Date(o.created_at)),items:(o.order_items||[]).map(i=>({item_id:i.item_id,name:i.item_name,qty:+i.qty,price:+i.price}))}));
  const sh=await sb.from('shops').select('*').maybeSingle();
  if(sh.data)db.store={...db.store,slug:sh.data.slug,phone:sh.data.phone||''};
  save();render();
@@ -362,7 +362,24 @@ $('#bScan').onclick=async()=>{
    scanMsg('Barcode ko camera ke saamne rakho...');
    zxr.decodeFromVideoDevice(undefined,'scanV',(r)=>{if(r)onCode(r.getText())}).catch(e=>scanMsg('Scanner nahi chala: '+e.message));
   }catch(e){stopScan();scanMsg('Scanner nahi chala: '+e.message+'. Neeche barcode haath se likh sakte ho.')}}};
-const _show=show;show=function(v){if(v!=='bill')stopScan();_show(v);if(v==='bill'){renderCart();renderClose()}};
+
+/* ---- v9: NOVA Wallet (hisaab) ---- */
+const COMMISSION_PCT=0; // dukaandaar se commission: 0%. Badalna ho to yahan number badlo.
+function renderWallet(){
+ const dl=db.orders.filter(o=>o.status==='delivered'),t=day(),mo=t.slice(0,7);
+ const com=o=>r2(o.total*COMMISSION_PCT/100),net=o=>r2(o.total-com(o));
+ const sum=(a,f)=>a.reduce((x,o)=>x+f(o),0);
+ $('#w1').textContent=inr(sum(dl.filter(o=>o.d===t),net));
+ $('#w2').textContent=inr(sum(dl.filter(o=>(o.d||'').startsWith(mo)),net));
+ $('#w3').textContent=inr(sum(dl,net));
+ $('#w4').textContent=inr(sum(dl,com));
+ $('#wNote').innerHTML=(COMMISSION_PCT>0?'NOVA har online order par <b>'+COMMISSION_PCT+'%</b> commission leta hai.':'NOVA aapse <b>koi commission nahi</b> leta. Online order ki poori rakam aapki hai.')+'<br>Abhi saare online order <b>cash on delivery</b> hain: grahak ka paisa aapko seedha milta hai, isliye wallet abhi sirf hisaab dikhata hai. Jab grahak UPI se online payment karne lagenge, tab ye paisa NOVA se guzarkar roz shaam aapke bank me jayega (ye hissa abhi baaki hai).';
+ const by={};dl.forEach(o=>{const k=o.d||'-';(by[k]=by[k]||{n:0,b:0,c:0,m:0});by[k].n++;by[k].b+=o.total;by[k].c+=com(o);by[k].m+=net(o)});
+ const ks=Object.keys(by).sort().reverse().slice(0,14);
+ $('#wDays').innerHTML=ks.length?`<table><tr><th>Din</th><th>Order</th><th>Bikri</th><th>Commission</th><th>Aapko</th></tr>${ks.map(k=>`<tr><td>${esc(k)}</td><td>${by[k].n}</td><td>${inr(by[k].b)}</td><td>${inr(by[k].c)}</td><td class="pos">${inr(by[k].m)}</td></tr>`).join('')}</table><p class="small" style="margin-top:8px">Tareekh order aane ki hai. Sirf "Delivered" order gine jaate hain.</p>`:'<p class="empty">Abhi koi delivered online order nahi hai.</p>';
+ const lo=[...dl].reverse().slice(0,10);
+ $('#wOrd').innerHTML=lo.length?`<table><tr><th>Grahak</th><th>Rakam</th><th>Aapko</th></tr>${lo.map(o=>`<tr><td>${esc(o.name)}</td><td>${inr(o.total)}</td><td class="pos">${inr(net(o))}</td></tr>`).join('')}</table>`:'<p class="empty">Abhi koi delivered order nahi.</p>'}
+const _show=show;show=function(v){if(v!=='bill')stopScan();_show(v);if(v==='bill'){renderCart();renderClose()}if(v==='wallet')renderWallet()};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
 function billText(b){return b.shop+'\nBill '+b.no+' | '+b.d+(b.cust?'\nGrahak: '+b.cust:'')+'\n'+b.lines.map(l=>l.name+' x '+l.q+' = '+inr(l.amt)).join('\n')+'\nKul: '+inr(b.total)+'\nDhanyavaad!'}

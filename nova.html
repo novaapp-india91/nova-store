@@ -74,7 +74,7 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 
 <nav>
 <div class="logo">NOVA</div>
-<button data-v="home" class="on">Overview</button><button data-v="stock">Stock</button><button data-v="bill">Bill</button><button data-v="sales">Bikri</button><button data-v="exp">Kharcha</button><button data-v="orders">Orders</button><button data-v="ai">AI Assistant</button><button data-v="set">Settings</button>
+<button data-v="home" class="on">Overview</button><button data-v="stock">Stock</button><button data-v="bill">Bill</button><button data-v="sales">Bikri</button><button data-v="exp">Kharcha</button><button data-v="orders">Orders</button><button data-v="wallet">Wallet</button><button data-v="ai">AI Assistant</button><button data-v="set">Settings</button>
 </nav>
 <main>
 <section id="home" class="on">
@@ -94,6 +94,12 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 <input id="iC" type="number" min="0" step="any" placeholder="Kharid bhav" required><input id="iP" type="number" min="0" step="any" placeholder="Bikri bhav" required><input id="iB" placeholder="Barcode (zaroori nahi)" inputmode="numeric">
 <button class="btn">Item jodo</button></form>
 <div id="tItems"></div></div></section>
+
+<section id="wallet"><h1>NOVA Wallet</h1>
+<div class="grid"><div class="card stat"><b id="w1">₹0</b><span>Aaj ki online kamai</span></div><div class="card stat"><b id="w2">₹0</b><span>Is mahine ki online kamai</span></div><div class="card stat"><b id="w3">₹0</b><span>Ab tak ki kul kamai</span></div><div class="card stat"><b id="w4">₹0</b><span>NOVA ka commission</span></div></div>
+<div class="card"><h2>Wallet kaise kaam karta hai</h2><p class="small" id="wNote"></p></div>
+<div class="card"><h2>Roz ka settlement</h2><div id="wDays"></div></div>
+<div class="card"><h2>Pichhle delivered orders</h2><div id="wOrd"></div></div></section>
 
 <section id="bill"><h1>Bill Book</h1>
 <div class="card">
@@ -152,12 +158,12 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 <div id="billView"><div class="paper"><div id="billBody"></div>
 <div class="row noprint" style="margin-top:14px"><button class="btn" id="bvWa" type="button">WhatsApp par bhejo</button><button class="btn g" id="bvPrint" type="button" style="color:#111;border-color:#999">Print / PDF</button><button class="btn g" id="bvClose" type="button" style="color:#111;border-color:#999">Band karo</button></div></div></div>
 <div id="toast"></div>
-<script src="nova.js?v=8"></script><script>
+<script src="nova.js?v=9"></script><script>
 (function(){var d=document.getElementById('dbg');if(!d)return;var errs=[];
 window.addEventListener('error',function(e){errs.push(e.message||'error');show()});
 window.addEventListener('unhandledrejection',function(e){errs.push(String(e.reason&&e.reason.message||e.reason));show()});
 function show(){d.innerHTML=st()+(errs.length?'<br>Error: '+errs.join(' | '):'')}
-function st(){return 'Page v8 | JS: '+(window.NOVA_JS||'<b>PURANI/NAHI MILI</b>')+' | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
+function st(){return 'Page v9 | JS: '+(window.NOVA_JS||'<b>PURANI/NAHI MILI</b>')+' | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
 setTimeout(show,800);setTimeout(show,3000);})();
 </script>
 </body></html>
