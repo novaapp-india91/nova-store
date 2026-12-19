@@ -51,6 +51,13 @@ nav{position:fixed;bottom:0;left:0;right:0;top:auto;width:auto;height:auto;flex-
 nav .logo{display:none}nav button{flex:1;text-align:center;padding:10px 6px;font-size:12px;white-space:nowrap}
 nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#billView{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:none;align-items:flex-start;justify-content:center;padding:18px;overflow:auto}
+#billView .paper{background:#fff;color:#111;width:100%;max-width:380px;border-radius:14px;padding:20px;font-family:system-ui,sans-serif}
+#billView table{width:100%;border-collapse:collapse;font-size:14px;color:#111}#billView th,#billView td{border-bottom:1px dashed #bbb;color:#111;padding:6px 3px;text-align:left}#billView .r{text-align:right}
+#billView h3{text-align:center;font-size:20px;margin-bottom:2px}#billView .sm{font-size:12px;color:#555;text-align:center}
+#billView .tot{font-size:18px;font-weight:700;text-align:right;margin:10px 0}
+.cartq{display:inline-flex;align-items:center;gap:8px}.cartq button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--in);color:var(--text);font-size:16px;cursor:pointer}
+@media print{body>*:not(#billView){display:none!important}#billView{position:static;background:none;padding:0;display:block!important}#billView .noprint{display:none!important}#billView .paper{max-width:none;border-radius:0}}
 </style></head><body>
 
 <div id="auth"><div class="card">
@@ -67,7 +74,7 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 
 <nav>
 <div class="logo">NOVA</div>
-<button data-v="home" class="on">Overview</button><button data-v="stock">Stock</button><button data-v="sales">Bikri</button><button data-v="exp">Kharcha</button><button data-v="orders">Orders</button><button data-v="ai">AI Assistant</button><button data-v="set">Settings</button>
+<button data-v="home" class="on">Overview</button><button data-v="stock">Stock</button><button data-v="bill">Bill</button><button data-v="sales">Bikri</button><button data-v="exp">Kharcha</button><button data-v="orders">Orders</button><button data-v="ai">AI Assistant</button><button data-v="set">Settings</button>
 </nav>
 <main>
 <section id="home" class="on">
@@ -84,9 +91,23 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 <section id="stock"><h1>Stock</h1>
 <div class="card"><form id="fItem" class="row">
 <input id="iN" placeholder="Item ka naam" required><input id="iQ" type="number" min="0" step="any" placeholder="Maatra" required>
-<input id="iC" type="number" min="0" step="any" placeholder="Kharid bhav" required><input id="iP" type="number" min="0" step="any" placeholder="Bikri bhav" required>
+<input id="iC" type="number" min="0" step="any" placeholder="Kharid bhav" required><input id="iP" type="number" min="0" step="any" placeholder="Bikri bhav" required><input id="iB" placeholder="Barcode (zaroori nahi)" inputmode="numeric">
 <button class="btn">Item jodo</button></form>
 <div id="tItems"></div></div></section>
+
+<section id="bill"><h1>Bill Book</h1>
+<div class="card">
+<div class="row"><button class="btn" id="bScan" type="button">📷 Barcode scan karo</button></div>
+<div id="scanBox" style="display:none"><video id="scanV" playsinline muted style="width:100%;max-height:280px;border-radius:12px;background:#000;object-fit:cover"></video>
+<div class="row" style="margin-top:10px"><button class="btn g" id="bScanStop" type="button">Camera band karo</button></div></div>
+<p class="small" id="scanMsg" style="margin-bottom:10px"></p>
+<div class="row"><input id="bCode" placeholder="Ya barcode / item ka naam likho" autocomplete="off"><button class="btn g" id="bAdd" type="button">Bill me jodo</button></div>
+<div id="bLinkBox" style="display:none" class="card"></div>
+<div id="bCart"></div>
+<div class="row"><input id="bCust" placeholder="Grahak ka naam (zaroori nahi)"><input id="bPh" placeholder="Grahak ka phone (zaroori nahi)" inputmode="tel"></div>
+<div class="row"><button class="btn" id="bDone" type="button">✔ Bill banao</button><button class="btn g" id="bClr" type="button">Bill saaf karo</button></div>
+</div>
+<div class="card"><h2>Pichhle bill</h2><div id="bHist"></div></div></section>
 
 <section id="sales"><h1>Bikri</h1>
 <div class="card"><form id="fSale" class="row"><select id="sI"></select><input id="sQ" type="number" min="1" step="any" placeholder="Kitna bika" required><button class="btn">Bikri darj karo</button></form>
@@ -124,13 +145,15 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 <div class="card"><h2>Data</h2><div class="row"><button class="btn g" id="bSync">Cloud se dobara load</button><button class="btn g" id="bExp">Backup download</button><button class="btn g" id="bReset">Sab data hatao</button></div></div>
 </section>
 </main>
+<div id="billView"><div class="paper"><div id="billBody"></div>
+<div class="row noprint" style="margin-top:14px"><button class="btn" id="bvWa" type="button">WhatsApp par bhejo</button><button class="btn g" id="bvPrint" type="button" style="color:#111;border-color:#999">Print / PDF</button><button class="btn g" id="bvClose" type="button" style="color:#111;border-color:#999">Band karo</button></div></div></div>
 <div id="toast"></div>
-<script src="nova.js?v=6"></script><script>
+<script src="nova.js?v=7"></script><script>
 (function(){var d=document.getElementById('dbg');if(!d)return;var errs=[];
 window.addEventListener('error',function(e){errs.push(e.message||'error');show()});
 window.addEventListener('unhandledrejection',function(e){errs.push(String(e.reason&&e.reason.message||e.reason));show()});
 function show(){d.innerHTML=st()+(errs.length?'<br>Error: '+errs.join(' | '):'')}
-function st(){return 'Page v6 | JS: '+(window.NOVA_JS||'<b>PURANI/NAHI MILI</b>')+' | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
+function st(){return 'Page v7 | JS: '+(window.NOVA_JS||'<b>PURANI/NAHI MILI</b>')+' | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
 setTimeout(show,800);setTimeout(show,3000);})();
 </script>
 </body></html>

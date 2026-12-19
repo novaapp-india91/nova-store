@@ -1,4 +1,4 @@
-window.NOVA_JS='v6';
+window.NOVA_JS='v7';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -72,7 +72,7 @@ async function pull(retry){
  const er=a.error||b.error||c.error;if(er){toast('Cloud se data nahi aaya: '+er.message);return}
  const empty=!a.data.length&&!b.data.length&&!c.data.length;
  if(empty&&!retry&&(db.items.length||db.sales.length||db.exp.length)){if(await push())return pull(true);return}
- db.items=a.data.map(i=>({id:i.id,name:i.name,qty:+i.qty,cost:+i.cost,price:+i.price,online:!!i.online}));
+ db.items=a.data.map(i=>({id:i.id,name:i.name,qty:+i.qty,cost:+i.cost,price:+i.price,online:!!i.online,barcode:i.barcode||''}));
  db.sales=b.data.map(s=>({id:s.id,d:day(new Date(s.created_at)),name:s.item_name,qty:+s.qty,rev:+s.revenue,profit:+s.profit}));
  db.exp=c.data.map(e=>({id:e.id,d:day(new Date(e.created_at)),note:e.note,amt:+e.amount}));
  const cm=await sb.from('chat_messages').select('role,content').order('created_at',{ascending:false}).limit(60);
@@ -139,14 +139,14 @@ $('#bOut').onclick=async()=>{if(!confirm('Logout karna hai?'))return;try{await s
 
 /* ---- Kaam (form aur AI dono yahi use karte hain) ---- */
 const findItem=n=>{n=String(n||'').trim().toLowerCase();if(!n)return null;return db.items.find(i=>i.name.toLowerCase()===n)||db.items.find(i=>i.name.toLowerCase().includes(n)||n.includes(i.name.toLowerCase()))};
-function addItem(name,qty,cost,price){const it={id:uid(),name,qty,cost,price};db.items.push(it);save();render();cloud(sb&&sb.from('items').insert(it));return it}
+function addItem(name,qty,cost,price,barcode){const it={id:uid(),name,qty,cost,price};if(barcode)it.barcode=barcode;db.items.push(it);save();render();cloud(sb&&sb.from('items').insert(it));return it}
 function doSale(it,q){it.qty-=q;const s={id:uid(),d:day(),name:it.name,qty:q,rev:q*it.price,profit:q*(it.price-it.cost)};db.sales.push(s);save();render();
  cloud(sb&&sb.from('items').update({qty:it.qty}).eq('id',it.id));
  cloud(sb&&sb.from('sales').insert({id:s.id,item_name:s.name,qty:s.qty,revenue:s.rev,profit:s.profit}))}
 function addExp(note,amt){const x={id:uid(),d:day(),note,amt};db.exp.push(x);save();render();cloud(sb&&sb.from('expenses').insert({id:x.id,note:x.note,amount:x.amt}))}
 
 $('#fItem').onsubmit=e=>{e.preventDefault();
- addItem($('#iN').value.trim(),+$('#iQ').value,+$('#iC').value,+$('#iP').value);e.target.reset();toast('Item jud gaya')};
+ addItem($('#iN').value.trim(),+$('#iQ').value,+$('#iC').value,+$('#iP').value,$('#iB').value.trim());e.target.reset();toast('Item jud gaya')};
 $('#fSale').onsubmit=e=>{e.preventDefault();
  const it=db.items.find(i=>i.id===$('#sI').value),q=+$('#sQ').value;
  if(!it)return toast('Pehle item chuno');if(q>it.qty)return toast('Itna stock nahi hai (bacha: '+it.qty+')');
@@ -285,6 +285,106 @@ $('#bDelAcc').onclick=async()=>{
   amsg('Account delete ho gaya');
  }catch(e){delMsg('Delete poora nahi hua: '+(e.message||e)+' (nova-delete-account.sql Run karna padega)')}};
 
+
+/* ---- v7: Bill Book + barcode scanner ---- */
+let cart=[],stream=null,scanTimer=null,zxr=null,lastCode='',lastAt=0;
+if(!db.bills)db.bills=[];if(!db.billNo)db.billNo=0;
+const scanMsg=t=>{$('#scanMsg').textContent=t};
+const byCode=c=>db.items.find(i=>i.barcode&&String(i.barcode)===String(c));
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.frequency.value=880;o.connect(a.destination);o.start();setTimeout(()=>{o.stop();a.close()},120)}catch(e){}try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+function addCart(it){
+ const l=cart.find(x=>x.id===it.id);const q=(l?l.q:0)+1;
+ if(q>it.qty){scanMsg(it.name+': stock me sirf '+it.qty+' bacha hai');toast('Stock kam hai: '+it.name);return}
+ if(l)l.q=q;else cart.push({id:it.id,q:1});
+ scanMsg('✓ '+it.name+' jud gaya');renderCart()}
+function renderCart(){
+ const ls=cart.map(l=>({l,it:db.items.find(i=>i.id===l.id)})).filter(x=>x.it);
+ const tot=ls.reduce((a,x)=>a+x.l.q*x.it.price,0);
+ $('#bCart').innerHTML=ls.length?`<table><tr><th>Item</th><th>Maatra</th><th>Bhav</th><th class="r">Rakam</th><th></th></tr>${ls.map(x=>`<tr><td>${esc(x.it.name)}</td><td><span class="cartq"><button type="button" data-cm="${x.it.id}" aria-label="Kam">−</button>${x.l.q}<button type="button" data-cp="${x.it.id}" aria-label="Badhao">+</button></span></td><td>${inr(x.it.price)}</td><td class="r">${inr(x.l.q*x.it.price)}</td><td><button class="x" type="button" data-cx="${x.it.id}" aria-label="Hatao">✕</button></td></tr>`).join('')}</table><p style="text-align:right;font:700 28px 'Cormorant Garamond',serif;color:var(--gold);margin:10px 0">Kul: ${inr(tot)}</p>`:'<p class="empty">Bill khaali hai. Barcode scan karo ya naam likhke jodo.</p>';
+ const hs=[...db.bills].reverse().slice(0,15);
+ $('#bHist').innerHTML=hs.length?`<table><tr><th>No.</th><th>Tareekh</th><th>Grahak</th><th class="r">Rakam</th></tr>${hs.map(b=>`<tr data-bv="${b.no}" style="cursor:pointer"><td>${esc(b.no)}</td><td>${esc(b.d)}</td><td>${esc(b.cust||'-')}</td><td class="r">${inr(b.total)}</td></tr>`).join('')}</table><p class="small" style="margin-top:8px">Bill dekhne ke liye us par dabao. Bill ki list is phone me rehti hai, bikri ka hisaab cloud me jata hai.</p>`:'<p class="empty">Abhi koi bill nahi bana.</p>'}
+$('#bCart').onclick=e=>{const m=e.target.closest('[data-cm]'),p=e.target.closest('[data-cp]'),x=e.target.closest('[data-cx]');
+ if(m){const l=cart.find(a=>a.id===m.dataset.cm);if(l){l.q--;if(l.q<1)cart=cart.filter(a=>a!==l);renderCart()}}
+ if(p){const it=db.items.find(i=>i.id===p.dataset.cp);if(it)addCart(it)}
+ if(x){cart=cart.filter(a=>a.id!==x.dataset.cx);renderCart()}};
+$('#bClr').onclick=()=>{cart=[];$('#bLinkBox').style.display='none';scanMsg('');renderCart()};
+
+function unknownCode(code){
+ beep();scanMsg('Ye barcode abhi stock me nahi hai: '+code);
+ const opts=db.items.map(i=>`<option value="${i.id}">${esc(i.name)}</option>`).join('');
+ const box=$('#bLinkBox');box.style.display='block';
+ box.innerHTML=`<h2>Naya barcode: ${esc(code)}</h2><p class="small" style="margin-bottom:10px">Ye kaun sa item hai? Ek baar jodoge to agli baar scan karte hi pehchan lega.</p>${db.items.length?`<div class="row"><select id="lkSel">${opts}</select><button class="btn" type="button" id="lkDo">Is item se jodo</button></div>`:''}<div class="row"><button class="btn g" type="button" id="lkNew">+ Naya item banao</button><button class="btn g" type="button" id="lkNo">Chhodo</button></div>`;
+ $('#lkNo').onclick=()=>{box.style.display='none'};
+ if($('#lkDo'))$('#lkDo').onclick=()=>{const it=db.items.find(i=>i.id===$('#lkSel').value);if(!it)return;
+  it.barcode=code;save();cloud(sb&&sb.from('items').update({barcode:code}).eq('id',it.id));box.style.display='none';addCart(it);toast('Barcode jud gaya')};
+ $('#lkNew').onclick=()=>{
+  const n=(prompt('Item ka naam?')||'').trim();if(!n)return;
+  const q=+prompt('Stock me kitna hai?','10'),c=+prompt('Kharid bhav (₹)?','0'),p=+prompt('Bikri bhav (₹)?','0');
+  if(!(q>=0)||!(c>=0)||!(p>=0)||!(p>0))return toast('Maatra ya bhav galat tha, dobara try karo');
+  const it=addItem(n,q,c,p,code);box.style.display='none';addCart(it)}}
+function onCode(code){
+ code=String(code||'').trim();if(!code)return;
+ const now=Date.now();if(code===lastCode&&now-lastAt<2500)return;lastCode=code;lastAt=now;
+ const it=byCode(code);if(it){beep();addCart(it)}else unknownCode(code)}
+function addManual(){
+ const v=$('#bCode').value.trim();if(!v)return scanMsg('Barcode ya item ka naam likho');
+ $('#bCode').value='';const it=byCode(v)||findItem(v);
+ if(it)addCart(it);else if(/^\d{6,}$/.test(v))unknownCode(v);else scanMsg('Ye item stock me nahi mila: '+v)}
+$('#bAdd').onclick=addManual;
+$('#bCode').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addManual()}};
+
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('scanner library load nahi hui'));document.head.appendChild(s)})}
+function stopScan(){
+ if(scanTimer){clearInterval(scanTimer);scanTimer=null}
+ try{zxr&&zxr.reset()}catch(e){}zxr=null;
+ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+ const v=$('#scanV');try{v.srcObject=null}catch(e){}
+ $('#scanBox').style.display='none'}
+$('#bScanStop').onclick=()=>{stopScan();scanMsg('Camera band')};
+$('#bScan').onclick=async()=>{
+ if(stream||zxr)return;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return scanMsg('Is browser me camera nahi chal sakta. Chrome me https wala link kholo.');
+ $('#scanBox').style.display='block';scanMsg('Camera khul raha hai...');
+ const v=$('#scanV');
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});v.srcObject=stream;await v.play()}
+ catch(e){stopScan();return scanMsg('Camera nahi khula. Address bar ke 🔒 par dabake Camera ki ijazat (Allow) do. ('+(e.name||'error')+')')}
+ if('BarcodeDetector' in window){
+  let det;try{det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','qr_code']})}catch(e){det=new BarcodeDetector()}
+  scanMsg('Barcode ko camera ke saamne rakho...');let busy=false;
+  scanTimer=setInterval(async()=>{if(busy||v.readyState<2)return;busy=true;try{const r=await det.detect(v);if(r&&r.length)onCode(r[0].rawValue)}catch(e){}busy=false},250);
+ }else{
+  try{
+   scanMsg('Scanner taiyar ho raha hai...');
+   if(typeof ZXing==='undefined')await loadScript('https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js');
+   stream.getTracks().forEach(t=>t.stop());stream=null;
+   zxr=new ZXing.BrowserMultiFormatReader();
+   scanMsg('Barcode ko camera ke saamne rakho...');
+   zxr.decodeFromVideoDevice(undefined,'scanV',(r)=>{if(r)onCode(r.getText())}).catch(e=>scanMsg('Scanner nahi chala: '+e.message));
+  }catch(e){stopScan();scanMsg('Scanner nahi chala: '+e.message+'. Neeche barcode haath se likh sakte ho.')}}};
+const _show=show;show=function(v){if(v!=='bill')stopScan();_show(v);if(v==='bill')renderCart()};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+function billText(b){return b.shop+'\nBill '+b.no+' | '+b.d+(b.cust?'\nGrahak: '+b.cust:'')+'\n'+b.lines.map(l=>l.name+' x '+l.q+' = '+inr(l.amt)).join('\n')+'\nKul: '+inr(b.total)+'\nDhanyavaad!'}
+function showBill(b){
+ $('#billBody').innerHTML=`<h3>${esc(b.shop)}</h3><p class="sm">Bill ${esc(b.no)} · ${esc(b.d)}${b.cust?' · '+esc(b.cust):''}</p><table style="margin-top:10px"><tr><th>Item</th><th>Maatra</th><th class="r">Rakam</th></tr>${b.lines.map(l=>`<tr><td>${esc(l.name)}</td><td>${l.q} × ${inr(l.rate)}</td><td class="r">${inr(l.amt)}</td></tr>`).join('')}</table><p class="tot">Kul: ${inr(b.total)}</p><p class="sm">Dhanyavaad! Phir padharein.</p>`;
+ $('#billView').style.display='flex';$('#billView').dataset.no=b.no}
+$('#bvClose').onclick=()=>{$('#billView').style.display='none'};
+$('#bvPrint').onclick=()=>window.print();
+$('#bvWa').onclick=()=>{const b=db.bills.find(x=>x.no===$('#billView').dataset.no);if(!b)return;
+ const ph=String(b.phone||'').replace(/\D/g,'');const num=ph.length===10?'91'+ph:ph;
+ window.open('https://wa.me/'+num+'?text='+encodeURIComponent(billText(b)),'_blank')};
+$('#bHist').onclick=e=>{const r=e.target.closest('[data-bv]');if(!r)return;const b=db.bills.find(x=>x.no===r.dataset.bv);if(b)showBill(b)};
+$('#bDone').onclick=()=>{
+ const ls=cart.map(l=>({l,it:db.items.find(i=>i.id===l.id)})).filter(x=>x.it);
+ if(!ls.length)return toast('Bill khaali hai');
+ for(const x of ls)if(x.l.q>x.it.qty)return toast(x.it.name+': stock kam hai (bacha '+x.it.qty+')');
+ const lines=ls.map(x=>({name:x.it.name,q:x.l.q,rate:x.it.price,amt:x.l.q*x.it.price}));
+ ls.forEach(x=>doSale(x.it,x.l.q));
+ db.billNo=(db.billNo||0)+1;
+ const b={no:'NB-'+String(db.billNo).padStart(4,'0'),d:new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}),shop:db.shop,cust:$('#bCust').value.trim(),phone:$('#bPh').value.trim(),lines,total:lines.reduce((a,l)=>a+l.amt,0)};
+ db.bills.push(b);db.bills=db.bills.slice(-100);save();
+ cart=[];$('#bCust').value='';$('#bPh').value='';$('#bLinkBox').style.display='none';scanMsg('');renderCart();stopScan();showBill(b);toast('Bill ban gaya, bikri darj ho gayi')};
+renderCart();
 $('#bReset').onclick=async()=>{if(!confirm('Cloud aur phone, dono jagah ka sara data hamesha ke liye hat jayega. Pakka?'))return;
  if(sb&&user){await cloud(sb.from('sales').delete().not('id','is',null));await cloud(sb.from('expenses').delete().not('id','is',null));await cloud(sb.from('items').delete().not('id','is',null));await cloud(sb.from('chat_messages').delete().not('id','is',null));await cloud(sb.from('orders').delete().not('id','is',null))}
  db.items=[];db.sales=[];db.exp=[];db.chat=[];db.orders=[];save();render()};
