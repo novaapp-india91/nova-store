@@ -351,4 +351,48 @@ function say(role,t){db.chat.push({r:role,t});db.chat=db.chat.slice(-60);save();
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pa]');if(!b||!pend)return;
  const acts=pend;pend=null;
  if(b.dataset.pa==='y'){say('assistant','Ho gaya:\n'+acts.map(runAction).map(r=>'• '+r).join('\n'))}
- else say('assistant','Theek hai, kuch nahi badla.'
+ else say('assistant','Theek hai, kuch nahi badla.');
+ render()});
+
+async function ask(messages,context){
+ if(!sb||!user)throw new Error('Pehle login karo');
+ const {data,error}=await sb.functions.invoke(db.cfg.fn||'rapid-task',{body:{messages,context:context||''}});
+ if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}throw new Error(m)}
+ return data.reply}
+$('#fChat').onsubmit=async e=>{e.preventDefault();
+ const v=$('#cIn').value.trim();if(!v)return;$('#cIn').value='';pend=null;
+ db.chat.push({r:'user',t:v});db.chat=db.chat.slice(-60);save();render();
+ cloud(sb&&sb.from('chat_messages').insert({role:'user',content:v}));
+ const s=stats(),t=day(),sold=db.sales.filter(x=>x.d===t).map(x=>x.name+' '+x.qty+' bika').join(', ')||'kuch nahi';
+ const orders=db.orders.filter(o=>o.status==='new'||o.status==='confirmed').map(o=>o.name+' ('+ST[o.status]+'): '+o.items.map(i=>i.name+' x'+i.qty).join(', ')+' ₹'+o.total).join('; ')||'koi pending nahi';
+ const ctx=`Dukaan: ${db.shop}. Stock: ${db.items.map(i=>i.name+': '+i.qty+' bacha, kharid bhav ₹'+i.cost+', bikri bhav ₹'+i.price).join('; ')||'khali'}. Aaj ki bikri ₹${s.rev}, aaj ka munafa ₹${s.net} (kharcha ghatakar). Aaj bika: ${sold}. Kam stock (5 ya kam bacha): ${db.items.filter(i=>i.qty<=5).map(i=>i.name).join(', ')||'koi nahi'}. Online orders (pending): ${orders}. Dukaan ke sawal ho to sirf isi data se jawab do, andaza mat lagao. Dukaan se alag sawal par aam jaankari se sikhao. ${ACT_RULES}`;
+ try{const rep=await ask(db.chat.filter(m=>!/^Ho gaya:|^Theek hai, kuch nahi/.test(m.t)).slice(-30).map(m=>({role:m.r,content:m.t})),ctx);
+  const p=parseAct(rep);say('assistant',p.text||'Theek hai');
+  if(p.acts&&p.acts.length)pend=p.acts}
+ catch(err){db.chat.push({r:'assistant',t:'Dikkat: '+err.message})}
+ save();render()};
+
+/* ---- Settings ---- */
+$('#bSave').onclick=()=>{db.shop=$('#cShop').value.trim()||'Meri Dukaan';db.cfg.fn=$('#cFn').value.trim()||'rapid-task';save();render();
+ if(sb&&user){sb.auth.updateUser({data:{shop:db.shop}});if(db.store.slug)cloud(sb.from('shops').update({name:db.shop}).eq('user_id',user.id))}toast('Settings save ho gayi')};
+$('#bTest').onclick=async()=>{try{await ask([{role:'user',content:'Sirf "OK" likho'}]);toast('AI connection kaam kar raha hai')}catch(err){toast(err.message)}};
+$('#bSync').onclick=async()=>{if(sb&&user){await pull();toast('Cloud se load ho gaya')}};
+$('#bExp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='nova-backup-'+day()+'.json';a.click()};
+$('#bReset').onclick=async()=>{if(!confirm('Cloud aur phone, dono jagah ka sara data hamesha ke liye hat jayega. Pakka?'))return;
+ if(sb&&user){await cloud(sb.from('sales').delete().not('id','is',null));await cloud(sb.from('expenses').delete().not('id','is',null));await cloud(sb.from('items').delete().not('id','is',null));await cloud(sb.from('chat_messages').delete().not('id','is',null));await cloud(sb.from('orders').delete().not('id','is',null))}
+ db.items=[];db.sales=[];db.exp=[];db.chat=[];db.orders=[];save();render()};
+addEventListener('resize',chart);
+
+/* ---- Start ---- */
+(async()=>{
+ render();
+ try{
+  if(db.cfg.url&&db.cfg.key){
+   sb=supabase.createClient(db.cfg.url,db.cfg.key);
+   const {data}=await sb.auth.getSession();
+   if(data.session){await enter(data.session.user);return}
+  }
+ }catch(e){}
+ showAuth();
+})();
+  
