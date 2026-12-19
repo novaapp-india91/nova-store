@@ -1,4 +1,4 @@
-window.NOVA_JS='v7';
+window.NOVA_JS='v8';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -79,6 +79,7 @@ async function pull(retry){
  if(cm.error)toast('AI yaaddasht ke liye chat-memory.sql Run karo');
  else if(cm.data.length)db.chat=cm.data.reverse().map(r=>({r:r.role,t:r.content}));
  await loadStore();
+ await loadBills();
  save();render();
 }
 async function loadStore(){
@@ -302,7 +303,7 @@ function renderCart(){
  const tot=ls.reduce((a,x)=>a+x.l.q*x.it.price,0);
  $('#bCart').innerHTML=ls.length?`<table><tr><th>Item</th><th>Maatra</th><th>Bhav</th><th class="r">Rakam</th><th></th></tr>${ls.map(x=>`<tr><td>${esc(x.it.name)}</td><td><span class="cartq"><button type="button" data-cm="${x.it.id}" aria-label="Kam">−</button>${x.l.q}<button type="button" data-cp="${x.it.id}" aria-label="Badhao">+</button></span></td><td>${inr(x.it.price)}</td><td class="r">${inr(x.l.q*x.it.price)}</td><td><button class="x" type="button" data-cx="${x.it.id}" aria-label="Hatao">✕</button></td></tr>`).join('')}</table><p style="text-align:right;font:700 28px 'Cormorant Garamond',serif;color:var(--gold);margin:10px 0">Kul: ${inr(tot)}</p>`:'<p class="empty">Bill khaali hai. Barcode scan karo ya naam likhke jodo.</p>';
  const hs=[...db.bills].reverse().slice(0,15);
- $('#bHist').innerHTML=hs.length?`<table><tr><th>No.</th><th>Tareekh</th><th>Grahak</th><th class="r">Rakam</th></tr>${hs.map(b=>`<tr data-bv="${b.no}" style="cursor:pointer"><td>${esc(b.no)}</td><td>${esc(b.d)}</td><td>${esc(b.cust||'-')}</td><td class="r">${inr(b.total)}</td></tr>`).join('')}</table><p class="small" style="margin-top:8px">Bill dekhne ke liye us par dabao. Bill ki list is phone me rehti hai, bikri ka hisaab cloud me jata hai.</p>`:'<p class="empty">Abhi koi bill nahi bana.</p>'}
+ $('#bHist').innerHTML=hs.length?`<table><tr><th>No.</th><th>Tareekh</th><th>Grahak</th><th class="r">Rakam</th></tr>${hs.map(b=>`<tr data-bv="${b.no}" style="cursor:pointer"><td>${b.hash?'🔒 ':''}${esc(b.no)}</td><td>${esc(b.d)}</td><td>${esc(b.cust||'-')}</td><td class="r">${inr(b.total)}</td></tr>`).join('')}</table><p class="small" style="margin-top:8px">Bill dekhne ke liye us par dabao. Bill ki list is phone me rehti hai, bikri ka hisaab cloud me jata hai.</p>`:'<p class="empty">Abhi koi bill nahi bana.</p>'}
 $('#bCart').onclick=e=>{const m=e.target.closest('[data-cm]'),p=e.target.closest('[data-cp]'),x=e.target.closest('[data-cx]');
  if(m){const l=cart.find(a=>a.id===m.dataset.cm);if(l){l.q--;if(l.q<1)cart=cart.filter(a=>a!==l);renderCart()}}
  if(p){const it=db.items.find(i=>i.id===p.dataset.cp);if(it)addCart(it)}
@@ -361,12 +362,12 @@ $('#bScan').onclick=async()=>{
    scanMsg('Barcode ko camera ke saamne rakho...');
    zxr.decodeFromVideoDevice(undefined,'scanV',(r)=>{if(r)onCode(r.getText())}).catch(e=>scanMsg('Scanner nahi chala: '+e.message));
   }catch(e){stopScan();scanMsg('Scanner nahi chala: '+e.message+'. Neeche barcode haath se likh sakte ho.')}}};
-const _show=show;show=function(v){if(v!=='bill')stopScan();_show(v);if(v==='bill')renderCart()};
+const _show=show;show=function(v){if(v!=='bill')stopScan();_show(v);if(v==='bill'){renderCart();renderClose()}};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
 function billText(b){return b.shop+'\nBill '+b.no+' | '+b.d+(b.cust?'\nGrahak: '+b.cust:'')+'\n'+b.lines.map(l=>l.name+' x '+l.q+' = '+inr(l.amt)).join('\n')+'\nKul: '+inr(b.total)+'\nDhanyavaad!'}
 function showBill(b){
- $('#billBody').innerHTML=`<h3>${esc(b.shop)}</h3><p class="sm">Bill ${esc(b.no)} · ${esc(b.d)}${b.cust?' · '+esc(b.cust):''}</p><table style="margin-top:10px"><tr><th>Item</th><th>Maatra</th><th class="r">Rakam</th></tr>${b.lines.map(l=>`<tr><td>${esc(l.name)}</td><td>${l.q} × ${inr(l.rate)}</td><td class="r">${inr(l.amt)}</td></tr>`).join('')}</table><p class="tot">Kul: ${inr(b.total)}</p><p class="sm">Dhanyavaad! Phir padharein.</p>`;
+ $('#billBody').innerHTML=`<h3>${esc(b.shop)}</h3><p class="sm">Bill ${esc(b.no)} · ${esc(b.d)}${b.cust?' · '+esc(b.cust):''}</p><table style="margin-top:10px"><tr><th>Item</th><th>Maatra</th><th class="r">Rakam</th></tr>${b.lines.map(l=>`<tr><td>${esc(l.name)}</td><td>${l.q} × ${inr(l.rate)}</td><td class="r">${inr(l.amt)}</td></tr>`).join('')}</table><p class="tot">Kul: ${inr(b.total)}</p><p class="sm">Dhanyavaad! Phir padharein.</p>${b.hash?`<p class="sm noprint" style="margin-top:6px">🔒 ${b.cloud?'Surakshit':'Cloud me bheja ja raha hai'} · ${b.hash.slice(0,10)}</p>`:''}`;
  $('#billView').style.display='flex';$('#billView').dataset.no=b.no}
 $('#bvClose').onclick=()=>{$('#billView').style.display='none'};
 $('#bvPrint').onclick=()=>window.print();
@@ -374,16 +375,74 @@ $('#bvWa').onclick=()=>{const b=db.bills.find(x=>x.no===$('#billView').dataset.n
  const ph=String(b.phone||'').replace(/\D/g,'');const num=ph.length===10?'91'+ph:ph;
  window.open('https://wa.me/'+num+'?text='+encodeURIComponent(billText(b)),'_blank')};
 $('#bHist').onclick=e=>{const r=e.target.closest('[data-bv]');if(!r)return;const b=db.bills.find(x=>x.no===r.dataset.bv);if(b)showBill(b)};
-$('#bDone').onclick=()=>{
+/* ---- v8: surakshit bill (hash chain + cloud, sirf jodna) aur din ka hisaab ---- */
+let billsOk=null;
+const fmtD=ts=>{try{return new Date(ts).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}catch(e){return ts}};
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const canon=b=>JSON.stringify([b.no,b.ts,b.shop,b.cust||'',b.phone||'',(b.lines||[]).map(l=>[l.name,+l.q,+l.rate,+l.amt]),+b.total,b.prev]);
+const r2=n=>Math.round(n*100)/100;
+const rowOf=b=>({no:b.no,ts:b.ts,shop:b.shop,cust:b.cust||'',phone:b.phone||'',lines:b.lines,total:b.total,prev_hash:b.prev,hash:b.hash});
+async function loadBills(){
+ if(!sb||!user)return;
+ const r=await sb.from('nova_bills').select('*').order('created_at');
+ if(r.error){billsOk=false;return}
+ billsOk=true;
+ let pending=db.bills.filter(b=>b.hash&&b.cloud===false);
+ const legacy=db.bills.filter(b=>!b.hash);
+ const have=new Set(r.data.map(b=>b.no));
+ for(const b of pending){if(have.has(b.no))continue;const x=await sb.from('nova_bills').insert(rowOf(b));if(!x.error){b.cloud=true;have.add(b.no)}}
+ const cl=r.data.map(b=>({no:b.no,ts:b.ts,d:fmtD(b.ts),shop:b.shop,cust:b.cust||'',phone:b.phone||'',lines:b.lines,total:+b.total,prev:b.prev_hash,hash:b.hash,cloud:true}));
+ db.bills=[...legacy,...cl,...pending.filter(b=>!cl.some(c=>c.no===b.no))];
+ db.billNo=Math.max(0,...db.bills.map(b=>parseInt(String(b.no).replace(/\D/g,''))||0));
+ const c=await sb.from('nova_closings').select('*').order('created_at');
+ if(!c.error)db.closings=c.data.map(x=>({d:x.day,open:+x.open_cash,expected:+x.expected,counted:+x.counted,diff:+x.diff}));
+}
+$('#bDone').onclick=async()=>{
  const ls=cart.map(l=>({l,it:db.items.find(i=>i.id===l.id)})).filter(x=>x.it);
  if(!ls.length)return toast('Bill khaali hai');
  for(const x of ls)if(x.l.q>x.it.qty)return toast(x.it.name+': stock kam hai (bacha '+x.it.qty+')');
- const lines=ls.map(x=>({name:x.it.name,q:x.l.q,rate:x.it.price,amt:x.l.q*x.it.price}));
+ const lines=ls.map(x=>({name:x.it.name,q:x.l.q,rate:x.it.price,amt:r2(x.l.q*x.it.price)}));
+ const total=r2(lines.reduce((a,l)=>a+l.amt,0));
+ const cust=$('#bCust').value.trim(),phone=$('#bPh').value.trim();
  ls.forEach(x=>doSale(x.it,x.l.q));
  db.billNo=(db.billNo||0)+1;
- const b={no:'NB-'+String(db.billNo).padStart(4,'0'),d:new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}),shop:db.shop,cust:$('#bCust').value.trim(),phone:$('#bPh').value.trim(),lines,total:lines.reduce((a,l)=>a+l.amt,0)};
- db.bills.push(b);db.bills=db.bills.slice(-100);save();
- cart=[];$('#bCust').value='';$('#bPh').value='';$('#bLinkBox').style.display='none';scanMsg('');renderCart();stopScan();showBill(b);toast('Bill ban gaya, bikri darj ho gayi')};
+ const ts=new Date().toISOString(),last=[...db.bills].reverse().find(b=>b.hash);
+ const b={no:'NB-'+String(db.billNo).padStart(4,'0'),ts,d:fmtD(ts),shop:db.shop,cust,phone,lines,total,prev:last?last.hash:'GENESIS'};
+ try{b.hash=await sha(canon(b))}catch(e){b.hash=''}
+ b.cloud=false;
+ db.bills.push(b);db.bills=db.bills.slice(-300);save();
+ cart=[];$('#bCust').value='';$('#bPh').value='';$('#bLinkBox').style.display='none';scanMsg('');renderCart();stopScan();showBill(b);toast('Bill ban gaya, bikri darj ho gayi');
+ if(sb&&user&&b.hash){const x=await sb.from('nova_bills').insert(rowOf(b));
+  if(x.error){toast('Bill cloud me surakshit nahi hua: '+x.error.message+' (nova-secure.sql Run karo)')}
+  else{b.cloud=true;save();renderCart();if($('#billView').dataset.no===b.no)showBill(b)}}};
+$('#bVerify').onclick=async()=>{
+ const ch=db.bills.filter(b=>b.hash);const m=t=>{$('#vMsg').textContent=t};
+ if(!ch.length)return m('Abhi koi surakshit bill nahi hai.');
+ let prev=null,bad=[];
+ for(const b of ch){
+  if(prev!==null&&b.prev!==prev)bad.push(b.no+' (beech ka bill gayab ya badla)');
+  if(await sha(canon(b))!==b.hash)bad.push(b.no+' (bill ki rakam ya item badla hua)');
+  prev=b.hash}
+ const notc=ch.filter(b=>b.cloud===false).length;
+ m(bad.length?'⚠ Gadbad mili: '+bad.join(', '):'✓ Sab '+ch.length+' bill sahi hain, kisi me chhed-chhad nahi.'+(notc?' ('+notc+' bill abhi cloud me nahi gaye)':'')+(billsOk===false?' Cloud surakshit nahi: nova-secure.sql Run karo.':''))};
+
+if(!db.closings)db.closings=[];
+const todayExp=()=>db.exp.filter(e=>e.d===day()).reduce((a,e)=>a+e.amt,0);
+function closeInfo(){const s=stats(),o=+$('#cOpen').value||0,ex=todayExp(),exp=r2(o+s.rev-ex);
+ $('#cInfo').textContent='Aaj ki bikri '+inr(s.rev)+' − kharcha '+inr(ex)+' + subah ka cash '+inr(o)+' = galle me hona chahiye '+inr(exp);return exp}
+$('#cOpen').oninput=closeInfo;
+function renderClose(){closeInfo();
+ const hs=[...db.closings].reverse().slice(0,7);
+ $('#cHist').innerHTML=hs.length?`<table style="margin-top:8px"><tr><th>Din</th><th>Hona chahiye</th><th>Gina</th><th>Fark</th></tr>${hs.map(c=>`<tr><td>${esc(c.d)}</td><td>${inr(c.expected)}</td><td>${inr(c.counted)}</td><td class="${c.diff===0?'pos':'low'}">${c.diff===0?'barabar ✓':(c.diff<0?'−':'+')+inr(Math.abs(c.diff))}</td></tr>`).join('')}</table>`:''}
+$('#cDone').onclick=async()=>{
+ const raw=$('#cCnt').value;if(raw==='')return $('#cMsg').textContent='Pehle galle me gine hue paise likho.';
+ const cnt=+raw,exp=closeInfo(),diff=r2(cnt-exp),rec={d:day(),open:+$('#cOpen').value||0,expected:exp,counted:cnt,diff};
+ db.closings.push(rec);db.closings=db.closings.slice(-60);save();
+ $('#cMsg').textContent=diff===0?'Hisaab barabar hai ✓':'⚠ '+inr(Math.abs(diff))+(diff<0?' kam':' zyada')+' hai. Bill, kharcha aur udhaar ek baar dobara dekho.';
+ $('#cCnt').value='';renderClose();
+ if(sb&&user){const x=await sb.from('nova_closings').insert({day:rec.d,open_cash:rec.open,expected:rec.expected,counted:rec.counted,diff:rec.diff});
+  if(x.error)toast('Din ka hisaab cloud me nahi gaya: '+x.error.message+' (nova-secure.sql Run karo)')}};
+renderClose();
 renderCart();
 $('#bReset').onclick=async()=>{if(!confirm('Cloud aur phone, dono jagah ka sara data hamesha ke liye hat jayega. Pakka?'))return;
  if(sb&&user){await cloud(sb.from('sales').delete().not('id','is',null));await cloud(sb.from('expenses').delete().not('id','is',null));await cloud(sb.from('items').delete().not('id','is',null));await cloud(sb.from('chat_messages').delete().not('id','is',null));await cloud(sb.from('orders').delete().not('id','is',null))}
