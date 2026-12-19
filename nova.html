@@ -118,7 +118,16 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 </section>
 </main>
 <div id="toast"></div>
-<script>
+<script src="nova.js?v=3"></script><script>
+(function(){var d=document.getElementById('dbg');if(!d)return;var errs=[];
+window.addEventListener('error',function(e){errs.push(e.message||'error');show()});
+window.addEventListener('unhandledrejection',function(e){errs.push(String(e.reason&&e.reason.message||e.reason));show()});
+function show(){d.innerHTML=st()+(errs.length?'<br>Error: '+errs.join(' | '):'')}
+function st(){return 'Version: v3 | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
+setTimeout(show,800);setTimeout(show,3000);})();
+</script>
+</body></html>
+
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const K='nova_v1';
 const SB_URL='https://aaaqdkgmmuuretlxglzh.supabase.co',SB_KEY='sb_publishable_wdxUiJ5ENY1rL7ecW-9n5w_ITgYp7Ja';
@@ -240,4 +249,106 @@ async function doAuth(signup){
   else toast('Email me aaya link dabao, phir Login karo');
  }catch(e){toast(e.message||'Login nahi hua')}
 }
-$('#fAuth').onsubm
+$('#fAuth').onsubmit=e=>{e.preventDefault();doAuth(false)};
+$('#bSign').onclick=()=>doAuth(true);
+$('#bOut').onclick=async()=>{if(!confirm('Logout karna hai?'))return;try{await sb.auth.signOut()}catch(e){}
+ db.items=[];db.sales=[];db.exp=[];db.chat=[];db.orders=[];db.store={slug:'',phone:'',base:db.store.base,area:''};db.owner=null;user=null;save();render();showAuth()};
+
+/* ---- Kaam (form aur AI dono yahi use karte hain) ---- */
+const findItem=n=>{n=String(n||'').trim().toLowerCase();if(!n)return null;return db.items.find(i=>i.name.toLowerCase()===n)||db.items.find(i=>i.name.toLowerCase().includes(n)||n.includes(i.name.toLowerCase()))};
+function addItem(name,qty,cost,price){const it={id:uid(),name,qty,cost,price};db.items.push(it);save();render();cloud(sb&&sb.from('items').insert(it));return it}
+function doSale(it,q){it.qty-=q;const s={id:uid(),d:day(),name:it.name,qty:q,rev:q*it.price,profit:q*(it.price-it.cost)};db.sales.push(s);save();render();
+ cloud(sb&&sb.from('items').update({qty:it.qty}).eq('id',it.id));
+ cloud(sb&&sb.from('sales').insert({id:s.id,item_name:s.name,qty:s.qty,revenue:s.rev,profit:s.profit}))}
+function addExp(note,amt){const x={id:uid(),d:day(),note,amt};db.exp.push(x);save();render();cloud(sb&&sb.from('expenses').insert({id:x.id,note:x.note,amount:x.amt}))}
+
+$('#fItem').onsubmit=e=>{e.preventDefault();
+ addItem($('#iN').value.trim(),+$('#iQ').value,+$('#iC').value,+$('#iP').value);e.target.reset();toast('Item jud gaya')};
+$('#fSale').onsubmit=e=>{e.preventDefault();
+ const it=db.items.find(i=>i.id===$('#sI').value),q=+$('#sQ').value;
+ if(!it)return toast('Pehle item chuno');if(q>it.qty)return toast('Itna stock nahi hai (bacha: '+it.qty+')');
+ doSale(it,q);e.target.reset();toast('Bikri darj ho gayi')};
+$('#fExp').onsubmit=e=>{e.preventDefault();
+ addExp($('#eN').value.trim(),+$('#eA').value);e.target.reset();toast('Kharcha jud gaya')};
+document.addEventListener('click',e=>{
+ const a=e.target.closest('[data-di]'),b=e.target.closest('[data-de]');
+ if(a&&confirm('Ye item hatana hai?')){const id=a.dataset.di;db.items=db.items.filter(i=>i.id!==id);save();render();cloud(sb&&sb.from('items').delete().eq('id',id))}
+ if(b&&confirm('Ye kharcha hatana hai?')){const id=b.dataset.de;db.exp=db.exp.filter(i=>i.id!==id);save();render();cloud(sb&&sb.from('expenses').delete().eq('id',id))}});
+
+/* ---- Online store ---- */
+document.addEventListener('change',e=>{const c=e.target.closest('[data-on]');if(!c)return;
+ const it=db.items.find(i=>i.id===c.dataset.on);if(!it)return;
+ it.online=c.checked;save();cloud(sb&&sb.from('items').update({online:it.online}).eq('id',it.id));toast(it.online?'Online dikhega':'Online se hat gaya')});
+function setStatus(id,to){
+ const o=db.orders.find(x=>x.id===id);if(!o)return;const was=o.status;
+ const stock=(it,sign)=>{const m=db.items.find(i=>i.id===it.item_id);if(m){m.qty=Math.max(0,m.qty+sign*it.qty);cloud(sb&&sb.from('items').update({qty:m.qty}).eq('id',m.id))}};
+ if(to==='confirmed'&&was==='new')o.items.forEach(it=>stock(it,-1));
+ else if(to==='cancelled'&&was==='confirmed')o.items.forEach(it=>stock(it,1));
+ else if(to==='delivered'&&was==='confirmed')o.items.forEach(it=>{const m=db.items.find(i=>i.id===it.item_id),x={id:uid(),d:day(),name:it.name,qty:it.qty,rev:it.qty*it.price,profit:it.qty*(it.price-(m?m.cost:0))};db.sales.push(x);cloud(sb&&sb.from('sales').insert({id:x.id,item_name:x.name,qty:x.qty,revenue:x.rev,profit:x.profit}))});
+ else if(!(to==='cancelled'&&was==='new'))return;
+ o.status=to;save();render();cloud(sb&&sb.from('orders').update({status:to}).eq('id',id));toast('Order: '+ST[to])}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-os]');if(b)setStatus(b.dataset.os,b.dataset.to)});
+$('#bStore').onclick=async()=>{
+ const slug=$('#stSlug').value.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');
+ if(slug.length<3)return toast('Store ka naam kam se kam 3 english akshar ka rakho');
+ db.store={...db.store,slug,phone:$('#stPhone').value.trim(),base:$('#stBase').value.trim()};save();
+ if(sb&&user){const r=await sb.from('shops').upsert({user_id:user.id,slug,name:db.shop,phone:db.store.phone},{onConflict:'user_id'});
+  if(r.error)return toast(r.error.code==='23505'?'Ye store naam le liya gaya hai, doosra chuno':'Store save nahi hua: '+r.error.message)}
+ render();toast('Store save ho gaya')};
+$('#bLink').onclick=async()=>{const t=db.store;if(!t.slug||!t.base)return toast('Pehle store naam aur online address save karo');
+ const link=t.base+(t.base.includes('?')?'&':'?')+'s='+encodeURIComponent(t.slug)+'&u='+encodeURIComponent(db.cfg.url)+'&k='+encodeURIComponent(db.cfg.key);
+ try{await navigator.clipboard.writeText(link);toast('Link copy ho gaya')}catch(e){prompt('Ye link copy karo:',link)}};
+
+/* ---- NOVA Market ---- */
+const nmMsg=t=>{$('#nmMsg').textContent=t};
+$('#nmSave').onclick=()=>{
+ if(!sb||!user)return nmMsg('Pehle login karo.');
+ if(!db.store.slug)return nmMsg('Pehle upar Online store me store ka naam daalke "Store save karo" dabao.');
+ if(!navigator.geolocation)return nmMsg('Is phone me location support nahi hai.');
+ nmMsg('Location le raha hoon... (dukaan par khade hokar karo)');
+ navigator.geolocation.getCurrentPosition(async p=>{
+  const area=$('#nmArea').value.trim();
+  const r=await sb.rpc('save_shop',{p_slug:db.store.slug,p_name:db.shop,p_lat:p.coords.latitude,p_lng:p.coords.longitude,p_address:area});
+  if(r.error)return nmMsg('Save nahi hua: '+r.error.message);
+  db.store.area=area;save();
+  nmMsg('Ho gaya ✓ Location save ho gayi (andaza '+Math.round(p.coords.accuracy)+' meter tak sahi)');
+ },()=>nmMsg('Location nahi mili. Chrome me is site ko location ki ijazat do (address bar ka 🔒 → Permissions).'),{enableHighAccuracy:true,timeout:20000});
+};
+$('#nmLink').onclick=async()=>{
+ const l=SITE+'market.html?u='+encodeURIComponent(db.cfg.url)+'&k='+encodeURIComponent(db.cfg.key);
+ try{await navigator.clipboard.writeText(l);nmMsg('Market link copy ho gaya.')}catch(e){prompt('Ye link copy karo:',l)}};
+
+/* ---- AI: baat bhi, kaam bhi ---- */
+const ACT_RULES=`Agar user dukaan ka data badalna chahe (stock jodna, bikri darj karna, kharcha likhna, online order confirm/deliver/cancel karna), to pehle chhota jawab likho ki tum kya karoge, phir jawab ke bilkul aakhir me nayi line me sirf ye likho: ACTION: [ ... ] (sahi JSON list). Types: {"type":"add_item","name":"","qty":0,"cost":0,"price":0} naya item; {"type":"add_stock","name":"","qty":0} maujooda item ka stock badhana; {"type":"sale","name":"","qty":0} bikri; {"type":"expense","note":"","amount":0} kharcha; {"type":"order_status","name":"grahak ka naam","to":"confirmed"} (to: confirmed, delivered ya cancelled). Item ka naam stock list se hi lo. Agar koi jaankari kam ho (jaise naye item ka bhav) to ACTION mat likho, pehle poochho. Normal sawal par ACTION mat likho.`;
+function parseAct(txt){
+ const m=String(txt).match(/ACTION:\s*([\s\S]*)$/);if(!m)return{text:String(txt).trim(),acts:null};
+ const raw=m[1].trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();let acts=null;
+ try{const j=JSON.parse(raw);acts=(Array.isArray(j)?j:[j]).filter(a=>a&&typeof a==='object').slice(0,10)}catch(e){}
+ return{text:String(txt).slice(0,m.index).trim(),acts}}
+function descAct(a){const t=a.type;
+ if(t==='add_item')return'Naya item: '+a.name+' ('+a.qty+' maatra, kharid ₹'+a.cost+', bikri ₹'+a.price+')';
+ if(t==='add_stock')return a.name+' ka stock +'+a.qty;
+ if(t==='sale')return'Bikri: '+a.name+' × '+a.qty;
+ if(t==='expense')return'Kharcha ₹'+a.amount+': '+a.note;
+ if(t==='order_status')return'Order ('+a.name+'): '+({confirmed:'Confirm',delivered:'Delivered',cancelled:'Cancel'}[a.to]||a.to);
+ return'Ek kaam'}
+function runAction(a){const t=a.type;
+ if(t==='add_item'){const n=String(a.name||'').trim(),q=+a.qty,c=+a.cost,p=+a.price;
+  if(!n||!(q>=0)||!(c>=0)||!(p>=0))return'Item jodne ke liye naam, maatra, kharid bhav aur bikri bhav chahiye';
+  if(db.items.some(i=>i.name.toLowerCase()===n.toLowerCase()))return n+' pehle se stock me hai';
+  addItem(n,q,c,p);return n+' stock me jud gaya'}
+ if(t==='add_stock'){const it=findItem(a.name),q=+a.qty;if(!it)return'Item nahi mila: '+a.name;if(!(q>0))return'Maatra galat hai';
+  it.qty+=q;save();render();cloud(sb&&sb.from('items').update({qty:it.qty}).eq('id',it.id));return it.name+' ka stock '+it.qty+' ho gaya'}
+ if(t==='sale'){const it=findItem(a.name),q=+a.qty;if(!it)return'Item nahi mila: '+a.name;if(!(q>0))return'Maatra galat hai';
+  if(q>it.qty)return it.name+': itna stock nahi hai (bacha '+it.qty+')';doSale(it,q);return'Bikri darj: '+it.name+' × '+q}
+ if(t==='expense'){const amt=+a.amount,note=String(a.note||'').trim();if(!note||!(amt>0))return'Kharcha ke liye cheez aur rakam chahiye';addExp(note,amt);return'Kharcha jud gaya: '+note+' ₹'+amt}
+ if(t==='order_status'){const to=a.to,nm=String(a.name||'').toLowerCase();
+  const ok=o=>(to==='confirmed'&&o.status==='new')||(to==='delivered'&&o.status==='confirmed')||(to==='cancelled'&&(o.status==='new'||o.status==='confirmed'));
+  const o=[...db.orders].reverse().find(o=>o.name.toLowerCase().includes(nm)&&ok(o));
+  if(!o)return'Is naam ka koi order nahi mila jo ye badlav le sake: '+a.name;setStatus(o.id,to);return o.name+' ka order: '+ST[to]}
+ return'Ye kaam samajh nahi aaya'}
+function say(role,t){db.chat.push({r:role,t});db.chat=db.chat.slice(-60);save();cloud(sb&&sb.from('chat_messages').insert({role,content:t}))}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pa]');if(!b||!pend)return;
+ const acts=pend;pend=null;
+ if(b.dataset.pa==='y'){say('assistant','Ho gaya:\n'+acts.map(runAction).map(r=>'• '+r).join('\n'))}
+ else say('assistant','Theek hai, kuch nahi badla.'
