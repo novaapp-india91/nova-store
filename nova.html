@@ -118,16 +118,15 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 </section>
 </main>
 <div id="toast"></div>
-<script src="nova.js?v=3"></script><script>
+<script src="nova.js?v=4"></script><script>
 (function(){var d=document.getElementById('dbg');if(!d)return;var errs=[];
 window.addEventListener('error',function(e){errs.push(e.message||'error');show()});
 window.addEventListener('unhandledrejection',function(e){errs.push(String(e.reason&&e.reason.message||e.reason));show()});
 function show(){d.innerHTML=st()+(errs.length?'<br>Error: '+errs.join(' | '):'')}
-function st(){return 'Version: v3 | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
+function st(){return 'Version: v4 | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
 setTimeout(show,800);setTimeout(show,3000);})();
 </script>
 </body></html>
-
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const K='nova_v1';
 const SB_URL='https://aaaqdkgmmuuretlxglzh.supabase.co',SB_KEY='sb_publishable_wdxUiJ5ENY1rL7ecW-9n5w_ITgYp7Ja';
@@ -237,17 +236,21 @@ async function enter(u){
  db.owner=u.id;if(u.user_metadata&&u.user_metadata.shop)db.shop=u.user_metadata.shop;
  save();render();await pull();
 }
+function amsg(t,bad){const d=$('#dbg');if(d)d.innerHTML='<b style="color:'+(bad?'#ff6b6b':'#e6c27a')+'">'+t+'</b>';try{toast(t)}catch(e){}}
 async function doAuth(signup){
  const email=$('#aE').value.trim(),password=$('#aP').value;
- if(!email||password.length<6)return toast('Email aur 6+ akshar ka password daalo');
+ if(!email||password.length<6)return amsg('Email aur 6+ akshar ka password daalo',1);
+ amsg('Login ho raha hai... ruko');
+ let slow=setTimeout(()=>amsg('12 second se zyada lag raha hai. Net ya Supabase URL/key check karo (Supabase connection kholo)',1),12000);
  try{
-  if(typeof supabase==='undefined')throw new Error('Internet/library load nahi hui. Net check karo, page refresh karke dobara try karo');
-  if(!makeClient())return;
+  if(typeof supabase==='undefined')throw new Error('Library load nahi hui, page refresh karo');
+  if(!makeClient())throw new Error('Supabase URL aur key daalo');
   const r=signup?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});
   if(r.error)throw r.error;
-  if(r.data.session)await enter(r.data.user);
-  else toast('Email me aaya link dabao, phir Login karo');
- }catch(e){toast(e.message||'Login nahi hua')}
+  if(r.data.session){amsg('Login ho gaya');await enter(r.data.user)}
+  else amsg('Email me aaya link dabao, phir Login karo');
+ }catch(e){amsg('Error: '+(e.message||e),1)}
+ clearTimeout(slow);
 }
 $('#fAuth').onsubmit=e=>{e.preventDefault();doAuth(false)};
 $('#bSign').onclick=()=>doAuth(true);
