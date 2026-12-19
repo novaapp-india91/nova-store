@@ -60,7 +60,7 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 <details id="dCfg"><summary>Supabase connection</summary>
 <input id="aU" placeholder="Supabase URL (https://xxxx.supabase.co)"><input id="aK" placeholder="Supabase key (sb_publishable... ya eyJ...)">
 </details>
-<div class="row"><button class="btn" id="bLogin" type="submit">Login</button><button class="btn g" id="bSign" type="button">Naya account</button></div>
+<div id="dbg" style="font-size:12px;margin:8px 0;color:#f5a;word-break:break-word">Jaanch: chal rahi hai...</div><div class="row"><button class="btn" id="bLogin" type="submit">Login</button><button class="btn g" id="bSign" type="button">Naya account</button></div>
 </form></div></div>
 
 <nav>
@@ -240,6 +240,4 @@ async function doAuth(signup){
   else toast('Email me aaya link dabao, phir Login karo');
  }catch(e){toast(e.message||'Login nahi hua')}
 }
-$('#fAuth').onsubmit=e=>{e.preventDefault();doAuth(false)};
-$('#bSign').onclick=()=>doAuth(true);
-$('#bOut').onclick=async()=>{if(!
+$('#fAuth').onsubm
