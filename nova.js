@@ -1,4 +1,4 @@
-window.NOVA_JS='v9';
+window.NOVA_JS='v10';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -80,6 +80,7 @@ async function pull(retry){
  else if(cm.data.length)db.chat=cm.data.reverse().map(r=>({r:r.role,t:r.content}));
  await loadStore();
  await loadBills();
+ await loadPlan();
  save();render();
 }
 async function loadStore(){
@@ -379,6 +380,37 @@ function renderWallet(){
  $('#wDays').innerHTML=ks.length?`<table><tr><th>Din</th><th>Order</th><th>Bikri</th><th>Commission</th><th>Aapko</th></tr>${ks.map(k=>`<tr><td>${esc(k)}</td><td>${by[k].n}</td><td>${inr(by[k].b)}</td><td>${inr(by[k].c)}</td><td class="pos">${inr(by[k].m)}</td></tr>`).join('')}</table><p class="small" style="margin-top:8px">Tareekh order aane ki hai. Sirf "Delivered" order gine jaate hain.</p>`:'<p class="empty">Abhi koi delivered online order nahi hai.</p>';
  const lo=[...dl].reverse().slice(0,10);
  $('#wOrd').innerHTML=lo.length?`<table><tr><th>Grahak</th><th>Rakam</th><th>Aapko</th></tr>${lo.map(o=>`<tr><td>${esc(o.name)}</td><td>${inr(o.total)}</td><td class="pos">${inr(net(o))}</td></tr>`).join('')}</table>`:'<p class="empty">Abhi koi delivered order nahi.</p>'}
+
+/* ---- v10: monthly plan (dukaandaar se har mahine fee) ---- */
+const PLAN_PRICE=99;            // ₹ har mahine. Badalna ho to yahan number badlo.
+const NOVA_UPI='';              // apni UPI ID yahan likho, jaise 'naam@upi'. Khaali ho to dukaandaar ko "NOVA se poochho" dikhega.
+let plan=null,planErr='';
+async function loadPlan(){
+ if(!sb||!user)return;
+ const r=await sb.rpc('my_plan');
+ if(r.error){plan=null;planErr=r.error.message}else{plan=r.data;planErr=''}
+ renderPlan()}
+function renderPlan(){
+ const b=$('#planBanner'),t=$('#planTxt');if(!b||!t)return;
+ if(!plan){t.textContent=planErr?'Plan ki jaankari nahi aayi ('+planErr+'). nova-plans.sql Run karna baaki hai.':'Login karke dekho.';b.style.display='none';return}
+ const d=+plan.days_left,pay=NOVA_UPI?'₹'+PLAN_PRICE+' is UPI par bhejo: '+NOVA_UPI+' (jaisa bhejo, NOVA ko screenshot/naam bata do).':'Plan badhwane ke liye NOVA se sampark karo (₹'+PLAN_PRICE+' har mahine).';
+ let msg,bad=false;
+ if(d<0){msg='Aapka plan '+(-d)+' din pehle khatam ho gaya. Market me aapki dukaan abhi chhupi hai. Aapka hisaab-kitaab (stock, bikri, bill) pehle jaisa chal raha hai. '+pay;bad=true}
+ else if(d<=7){msg='Aapka plan '+d+' din me khatam hoga ('+plan.paid_till+'). '+pay;bad=true}
+ else msg='Aapka plan '+plan.paid_till+' tak chalu hai ('+d+' din baaki). Har mahine ₹'+PLAN_PRICE+'.';
+ t.textContent=msg;
+ b.style.display=bad?'block':'none';b.style.borderColor='var(--bad)';b.textContent=msg;
+ $('#admCard').style.display=plan.is_admin?'block':'none'}
+$('#admLoad').onclick=async()=>{
+ const m=t=>{$('#admMsg').textContent=t};m('Aa raha hai...');
+ const r=await sb.rpc('admin_list');if(r.error)return m('Nahi aaya: '+r.error.message);
+ m(r.data.length+' dukaan');
+ $('#admList').innerHTML=r.data.length?`<table><tr><th>Dukaan</th><th>Plan tak</th><th>Din</th><th></th></tr>${r.data.map(x=>`<tr><td>${esc(x.shop)}<div class="small">${esc(x.email)}</div></td><td>${esc(x.paid_till)}</td><td class="${x.days_left<0?'low':''}">${x.days_left}</td><td><button class="btn g" type="button" data-ad="${esc(x.owner_id)}" style="padding:6px 10px">+30 din</button></td></tr>`).join('')}</table>`:''};
+$('#admList').onclick=async e=>{const b=e.target.closest('[data-ad]');if(!b)return;
+ const amt=+prompt('Kitne rupaye mile? (jaise '+PLAN_PRICE+')',String(PLAN_PRICE));if(!(amt>=0))return;
+ if(!confirm('Is dukaan ka plan 30 din badhana hai?'))return;
+ const r=await sb.rpc('admin_extend',{p_owner:b.dataset.ad,p_days:30,p_amount:amt});
+ if(r.error)return toast('Nahi hua: '+r.error.message);toast('Plan badh gaya: '+r.data);$('#admLoad').click()};
 const _show=show;show=function(v){if(v!=='bill')stopScan();_show(v);if(v==='bill'){renderCart();renderClose()}if(v==='wallet')renderWallet()};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
