@@ -1,4 +1,4 @@
-window.NOVA_JS='v11';
+window.NOVA_JS='v12';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -132,6 +132,35 @@ async function doAuth(signup){
  }catch(e){amsg('Error: '+(e.message||e),1)}
  clearTimeout(slow);
 }
+/* ---- v12: email OTP se login / naya account ---- */
+let otpWait=0,otpTimer=null;
+function otpCooldown(){const b=$('#bOtp');clearInterval(otpTimer);otpWait=60;
+ otpTimer=setInterval(()=>{otpWait--;if(otpWait<=0){clearInterval(otpTimer);b.disabled=false;b.textContent='📧 OTP dobara bhejo'}else{b.disabled=true;b.textContent='OTP dobara bhejo ('+otpWait+' sec baad)'}},1000);b.disabled=true}
+$('#bOtp').onclick=async()=>{
+ const email=$('#aE').value.trim();
+ if(!email)return amsg('Pehle upar Email likho, phir OTP bhejo',1);
+ amsg('OTP bhej raha hoon... ruko');
+ try{
+  if(typeof supabase==='undefined')throw new Error('Library load nahi hui, page refresh karo');
+  if(!makeClient())throw new Error('Supabase URL aur key daalo');
+  const r=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:SITE+'nova.html'}});
+  if(r.error)throw r.error;
+  $('#otpBox').style.display='block';$('#oC').focus();otpCooldown();
+  amsg('OTP '+email+' par bhej diya. Email (Inbox ya Spam) dekho aur code yahan likho.')
+ }catch(e){amsg('OTP nahi gaya: '+(e.message||e),1)}};
+async function otpGo(){
+ const email=$('#aE').value.trim(),token=$('#oC').value.replace(/\D/g,'');
+ if(!email)return amsg('Email likho',1);if(token.length<6)return amsg('Email me aaya poora OTP likho',1);
+ amsg('Check kar raha hoon...');
+ try{
+  if(!sb&&!makeClient())throw new Error('Supabase URL aur key daalo');
+  const r=await sb.auth.verifyOtp({email,token,type:'email'});
+  if(r.error)throw r.error;
+  if(!r.data||!r.data.session)throw new Error('Login nahi hua, dobara try karo');
+  amsg('Login ho gaya');$('#oC').value='';$('#otpBox').style.display='none';await enter(r.data.user)
+ }catch(e){amsg('OTP galat ya purana hai: '+(e.message||e),1)}}
+$('#bOtpGo').onclick=otpGo;
+$('#oC').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();otpGo()}};
 $('#fAuth').noValidate=true;
 $('#fAuth').onsubmit=e=>{e.preventDefault();doAuth(false)};
 $('#bLogin').onclick=e=>{e.preventDefault();doAuth(false)};
