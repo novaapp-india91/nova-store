@@ -1,4 +1,4 @@
-window.NOVA_JS='v17';
+window.NOVA_JS='v18';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -615,7 +615,7 @@ document.addEventListener('change',async e=>{
   const r=await sb.storage.from('product-photos').upload(sl+'/'+id+'.jpg',b,{upsert:true,contentType:'image/jpeg',cacheControl:'60'});
   if(r.error)throw r.error;
   db.pv=db.pv||{};db.pv[id]=Date.now();save();render();toast('Photo lag gayi ✓')}
- catch(err){toast(/bucket|not found|policy|row-level/i.test(err.message||'')?'Photo ke liye nova-photos.sql Supabase me Run karo':'Photo nahi gayi: '+(err.message||err))}
+ catch(err){const m=String(err.message||err);const hint=/not found/i.test(m)?'Bucket nahi bana: nova-photos.sql Run karo':/row-level|policy|unauthor|permission/i.test(m)?'Permission nahi mili: Settings ka store slug aur Supabase ka slug match nahi ya SQL poori Run nahi hui':'';toast('Photo nahi gayi: '+m+(hint?' | '+hint:''));console.log('photo error',err)}
  f.value=''});
 
 /* ---- Start ---- */
