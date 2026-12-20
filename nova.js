@@ -1,4 +1,4 @@
-window.NOVA_JS='v14';
+window.NOVA_JS='v15';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -431,7 +431,7 @@ function renderPlan(){
  else msg='Aapka plan '+plan.paid_till+' tak chalu hai ('+d+' din baaki). Har mahine ₹'+PLAN_PRICE+'.';
  t.textContent=msg;
  b.style.display=bad?'block':'none';b.style.borderColor='var(--bad)';b.textContent=msg;
- $('#admCard').style.display=plan.is_admin?'block':'none';$('#rdCard').style.display=plan.is_admin?'block':'none'}
+ $('#admCard').style.display=plan.is_admin?'block':'none'}
 $('#admLoad').onclick=async()=>{
  const m=t=>{$('#admMsg').textContent=t};m('Aa raha hai...');
  const r=await sb.rpc('admin_list');if(r.error)return m('Nahi aaya: '+r.error.message);
@@ -534,6 +534,7 @@ const DELIVERY_FEE=20; // sirf dikhane ke liye; asli charge server me fixed Rs 2
 let delv={},dispBusy=false,dispMsg='';
 const DST={assigned:'Boy ko diya gaya',picked:'Saaman le gaya (raste me)',delivered:'Boy ne deliver kar diya',cancelled:'Delivery band'};
 async function loadDelivery(){
+ rdWho();
  if(!sb||!user)return;
  const r=await sb.rpc('my_dispatches');
  if(r.error){delv={};dispMsg=r.error.message.indexOf('my_dispatches')>=0?'Delivery ke liye nova-riders.sql Run karo':r.error.message;return}
@@ -574,10 +575,13 @@ document.addEventListener('click',async e=>{
  await loadDelivery();render()});
 const _setStatus=setStatus;
 setStatus=function(id,to){_setStatus(id,to);if(to==='cancelled'&&sb)cloud(sb.rpc('dispatch_cancel',{p_order:String(id)})).then(()=>loadDelivery()).then(()=>render())};
-$('#rdLink').onclick=async()=>{const u=SITE+'delivery.html';try{await navigator.clipboard.writeText(u);toast('Link copy ho gaya')}catch(_){prompt('Delivery boy ban-ne ka link:',u)}};
+const rdCopy=async()=>{const u=SITE+'delivery.html';try{await navigator.clipboard.writeText(u);toast('Link copy ho gaya')}catch(_){prompt('Delivery boy ban-ne ka link:',u)}};
+$('#rdLink').onclick=rdCopy;$('#rdLink2').onclick=rdCopy;
+$('#rdWa').href='https://wa.me/?text='+encodeURIComponent('NOVA delivery boy banne ke liye yahan request bhejo: '+SITE+'delivery.html');
+function rdWho(){const w=$('#rdWho');if(w)w.textContent=user?('Aap abhi is email se login ho: '+user.email):''}
 $('#rdLoad').onclick=async()=>{
- const m=t=>{$('#rdMsg').textContent=t};m('Aa raha hai...');
- const r=await sb.rpc('admin_riders');if(r.error)return m('Nahi aaya: '+r.error.message);
+ const m=t=>{$('#rdMsg').textContent=t};rdWho();m('Aa raha hai...');
+ const r=await sb.rpc('admin_riders');if(r.error)return m(/admin/i.test(r.error.message)?'Ye account abhi NOVA admin nahi hai. Supabase me nova-make-admin.sql isi email ke saath Run karo (upar likha email).':/admin_riders|schema cache/i.test(r.error.message)?'nova-riders.sql abhi Run nahi hui. Pehle use Supabase me Run karo.':'Nahi aaya: '+r.error.message);
  m(r.data.length+' delivery boy request / member');
  $('#rdList').innerHTML=r.data.length?r.data.map(x=>'<div class="card" style="margin-bottom:10px"><b>'+esc(x.name)+'</b> · '+esc(x.phone)+'<div class="small">'+esc(x.email||'')+' · '+esc(x.area||'')+'</div><div class="small">Status: <b class="'+(x.status==='approved'?'pos':'low')+'">'+(x.status==='approved'?'Manjoor ('+esc(x.rider_code)+')':x.status==='blocked'?'Band':'Intezaar me')+'</b>'+(x.status==='approved'?' · '+(x.on_duty?'duty par':'duty band')+' · deliver: '+x.delivered:'')+'</div><div class="row" style="margin:8px 0 0">'+(x.status!=='approved'?'<button class="btn" type="button" data-rs="approved" data-rid="'+x.id+'">✅ Manjoor karo, ID do</button>':'')+(x.status!=='blocked'?'<button class="btn g" type="button" data-rs="blocked" data-rid="'+x.id+'">Band karo</button>':'')+'</div></div>').join(''):'<p class="empty">Abhi koi request nahi.</p>'};
 $('#rdList').onclick=async e=>{const b=e.target.closest('[data-rs]');if(!b)return;
