@@ -13,6 +13,7 @@ h1{font:700 38px 'Cormorant Garamond',serif;color:var(--gold);margin-bottom:4px}
 h2{font-size:16px;margin-bottom:12px}
 .s{color:var(--mute);font-size:13px}
 .mk{display:inline-block;margin-top:12px;padding:9px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--gold);text-decoration:none;font-size:14px}
+.lf{display:flex;align-items:center;gap:12px;min-width:0}.ph{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:none;background:var(--line)}
 .it{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:12px}
 .st{display:flex;align-items:center;gap:12px}
 .st button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#0c0f1c;color:var(--text);font-size:20px;cursor:pointer}
@@ -60,7 +61,7 @@ let sb,items=[],cart={};
  }catch(e){$('#nm').textContent='Dukaan khul nahi payi'}
 })();
 function draw(){
- $('#list').innerHTML=items.length?items.map(i=>`<div class="it"><div><b>${esc(i.name)}</b><div class="s">${inr(i.price)}${i.in_stock?'':' · khatam'}</div></div>${i.in_stock?`<div class="st"><button data-m="${i.id}" aria-label="Kam karo">−</button><span>${cart[i.id]||0}</span><button data-p="${i.id}" aria-label="Zyada karo">+</button></div>`:''}</div>`).join(''):'<p class="s" style="margin-top:14px">Abhi koi item nahi hai.</p>';
+ $('#list').innerHTML=items.length?items.map(i=>`<div class="it"><div class="lf"><img class="ph" loading="lazy" alt="" src="${U}/storage/v1/object/public/product-photos/${encodeURIComponent(S)}/${i.id}.jpg" onerror="this.remove()"><div><b>${esc(i.name)}</b><div class="s">${inr(i.price)}${i.in_stock?'':' · khatam'}</div></div></div>${i.in_stock?`<div class="st"><button data-m="${i.id}" aria-label="Kam karo">−</button><span>${cart[i.id]||0}</span><button data-p="${i.id}" aria-label="Zyada karo">+</button></div>`:''}</div>`).join(''):'<p class="s" style="margin-top:14px">Abhi koi item nahi hai.</p>';
  const ids=Object.keys(cart).filter(k=>cart[k]>0);let t=0;
  $('#sum').innerHTML=ids.map(k=>{const i=items.find(x=>x.id===k);t+=i.price*cart[k];return `<div class="r"><span>${esc(i.name)} × ${cart[k]}</span><span>${inr(i.price*cart[k])}</span></div>`}).join('')+`<div class="r"><span>Saaman ka kul</span><span>${inr(t)}</span></div><div class="r"><span>Delivery charge (alag)</span><span>${inr(DFEE)}</span></div><div class="r"><b>Dene hain</b><b>${inr(t+DFEE)}</b></div>`;
  $('#cart').hidden=!ids.length;

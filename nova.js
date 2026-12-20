@@ -1,4 +1,4 @@
-window.NOVA_JS='v16';
+window.NOVA_JS='v17';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -47,7 +47,7 @@ function chart(){
 function render(){
  $('#shopName').textContent=db.shop;
  const s=stats();$('#s1').textContent=inr(s.rev);$('#s2').textContent=inr(s.net);$('#s3').textContent=inr(s.val);$('#s4').textContent=s.low;
- $('#tItems').innerHTML=db.items.length?`<table><tr><th>Item</th><th>Maatra</th><th>Kharid</th><th>Bikri</th><th>Online</th><th></th></tr>${db.items.map(i=>`<tr><td>${esc(i.name)}</td><td class="${i.qty<=5?'low':''}">${i.qty}</td><td>${inr(i.cost)}</td><td>${inr(i.price)}</td><td><input type="checkbox" data-on="${i.id}" ${i.online?'checked':''} aria-label="Online dikhao" style="min-width:0;flex:none"></td><td><button class="x" data-di="${i.id}" aria-label="Hatao">✕</button></td></tr>`).join('')}</table>`:'<p class="empty">Abhi koi item nahi. Upar se pehla item jodo.</p>';
+ $('#tItems').innerHTML=db.items.length?`<table><tr><th>Item</th><th>Maatra</th><th>Kharid</th><th>Bikri</th><th>Photo</th><th>Online</th><th></th></tr>${db.items.map(i=>`<tr><td>${esc(i.name)}</td><td class="${i.qty<=5?'low':''}">${i.qty}</td><td>${inr(i.cost)}</td><td>${inr(i.price)}</td><td>${photoCell(i)}</td><td><input type="checkbox" data-on="${i.id}" ${i.online?'checked':''} aria-label="Online dikhao" style="min-width:0;flex:none"></td><td><button class="x" data-di="${i.id}" aria-label="Hatao">✕</button></td></tr>`).join('')}</table>`:'<p class="empty">Abhi koi item nahi. Upar se pehla item jodo.</p>';
  $('#sI').innerHTML=db.items.length?db.items.map(i=>`<option value="${i.id}">${esc(i.name)} (${i.qty} bacha)</option>`).join(''):'<option value="">Pehle stock me item jodo</option>';
  const rs=[...db.sales].reverse().slice(0,30);
  $('#tSales').innerHTML=rs.length?`<table><tr><th>Tareekh</th><th>Item</th><th>Maatra</th><th>Bikri</th><th>Munafa</th></tr>${rs.map(x=>`<tr><td>${x.d}</td><td>${esc(x.name)}</td><td>${x.qty}</td><td>${inr(x.rev)}</td><td class="pos">${inr(x.profit)}</td></tr>`).join('')}</table>`:'<p class="empty">Abhi koi bikri darj nahi hui.</p>';
@@ -595,6 +595,28 @@ $('#rdList').onclick=async e=>{const b=e.target.closest('[data-rs]');if(!b)retur
  if(!confirm(b.dataset.rs==='approved'?'Is delivery boy ko manjoor karna hai? Use Boy ID mil jayega.':'Is delivery boy ko band karna hai?'))return;
  const r=await sb.rpc('admin_rider_set',{p_id:b.dataset.rid,p_status:b.dataset.rs});
  if(r.error)return toast('Nahi hua: '+r.error.message);toast(b.dataset.rs==='approved'?'Manjoor. Boy ID: '+r.data:'Band kar diya');$('#rdLoad').click()};
+
+/* ---- Product photo (v17) ---- */
+function photoUrl(id){const sl=db.store&&db.store.slug;if(!sl||!db.cfg.url)return '';db.pv=db.pv||{};return db.cfg.url+'/storage/v1/object/public/product-photos/'+encodeURIComponent(sl)+'/'+id+'.jpg'+(db.pv[id]?'?t='+db.pv[id]:'')}
+function photoCell(i){const u=photoUrl(i.id);
+ return '<label class="ph" title="Photo lagao"><img src="'+u+'" alt="" onerror="this.style.display=\'none\'" onload="this.nextElementSibling.style.display=\'none\'"><span>📷</span><input type="file" accept="image/*" data-up="'+i.id+'" hidden></label>'}
+function shrink(file,max=640){return new Promise((res,rej)=>{
+ const im=new Image(),u=URL.createObjectURL(file);
+ im.onload=()=>{const r=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  c.toBlob(b=>b?res(b):rej(new Error('photo nahi bani')),'image/jpeg',0.72)};
+ im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Ye photo khul nahi payi'))};im.src=u})}
+document.addEventListener('change',async e=>{
+ const f=e.target.closest('[data-up]');if(!f||!f.files[0])return;
+ const id=f.dataset.up,sl=db.store&&db.store.slug;
+ if(!sb||!user)return toast('Pehle login karo');
+ if(!sl){f.value='';return toast('Pehle Settings me Online store ka link (slug) banao')}
+ try{toast('Photo bhej raha hun...');const b=await shrink(f.files[0]);
+  const r=await sb.storage.from('product-photos').upload(sl+'/'+id+'.jpg',b,{upsert:true,contentType:'image/jpeg',cacheControl:'60'});
+  if(r.error)throw r.error;
+  db.pv=db.pv||{};db.pv[id]=Date.now();save();render();toast('Photo lag gayi ✓')}
+ catch(err){toast(/bucket|not found|policy|row-level/i.test(err.message||'')?'Photo ke liye nova-photos.sql Supabase me Run karo':'Photo nahi gayi: '+(err.message||err))}
+ f.value=''});
 
 /* ---- Start ---- */
 (async()=>{
