@@ -44,6 +44,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 const q=new URLSearchParams(location.search),S=q.get('s'),U=q.get('u'),K=q.get('k');
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DFEE=20;
 const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:0});
 let sb,items=[],cart={};
 (async()=>{
@@ -61,7 +62,7 @@ let sb,items=[],cart={};
 function draw(){
  $('#list').innerHTML=items.length?items.map(i=>`<div class="it"><div><b>${esc(i.name)}</b><div class="s">${inr(i.price)}${i.in_stock?'':' · khatam'}</div></div>${i.in_stock?`<div class="st"><button data-m="${i.id}" aria-label="Kam karo">−</button><span>${cart[i.id]||0}</span><button data-p="${i.id}" aria-label="Zyada karo">+</button></div>`:''}</div>`).join(''):'<p class="s" style="margin-top:14px">Abhi koi item nahi hai.</p>';
  const ids=Object.keys(cart).filter(k=>cart[k]>0);let t=0;
- $('#sum').innerHTML=ids.map(k=>{const i=items.find(x=>x.id===k);t+=i.price*cart[k];return `<div class="r"><span>${esc(i.name)} × ${cart[k]}</span><span>${inr(i.price*cart[k])}</span></div>`}).join('')+`<div class="r"><b>Kul</b><b>${inr(t)}</b></div>`;
+ $('#sum').innerHTML=ids.map(k=>{const i=items.find(x=>x.id===k);t+=i.price*cart[k];return `<div class="r"><span>${esc(i.name)} × ${cart[k]}</span><span>${inr(i.price*cart[k])}</span></div>`}).join('')+`<div class="r"><span>Saaman ka kul</span><span>${inr(t)}</span></div><div class="r"><span>Delivery charge (alag)</span><span>${inr(DFEE)}</span></div><div class="r"><b>Dene hain</b><b>${inr(t+DFEE)}</b></div>`;
  $('#cart').hidden=!ids.length;
 }
 document.addEventListener('click',e=>{
@@ -79,6 +80,6 @@ $('#go').onclick=async()=>{
  $('#go').disabled=false;
  if(error||!data||data.error){$('#err').textContent=(data&&data.error)||'Order nahi gaya, dobara koshish karo';return}
  cart={};draw();$('#done').hidden=false;
- $('#done').innerHTML=`<h2>Order mil gaya ✓</h2><p>Kul ${inr(data.total)}. Dukaan aapse jaldi baat karegi. Paisa saaman milne par dena hai.</p>`;
+ $('#done').innerHTML=`<h2>Order mil gaya ✓</h2><p>Saaman ${inr(data.total)} + delivery ${inr(DFEE)} = <b>${inr(Number(data.total)+DFEE)}</b>. Dukaan aapse jaldi baat karegi. Paisa saaman milne par dena hai.</p>`;
  scrollTo(0,0)};
 </script></body></html>

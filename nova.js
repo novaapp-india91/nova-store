@@ -1,4 +1,4 @@
-window.NOVA_JS='v12';
+window.NOVA_JS='v13';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -61,7 +61,7 @@ function render(){
  $('#stSlug').value=db.store.slug||'';$('#stPhone').value=db.store.phone||'';$('#stBase').value=db.store.base||'';
  if(document.activeElement!==$('#nmArea'))$('#nmArea').value=db.store.area||'';
  const od=[...db.orders].reverse();
- $('#tOrders').innerHTML=od.length?od.map(o=>`<div class="card" style="margin-bottom:12px"><b>${esc(o.name)}</b> · ${esc(o.phone)} · <span class="${o.status==='new'?'low':'pos'}">${ST[o.status]||o.status}</span><div class="small">${esc(o.address)}</div><div>${o.items.map(i=>esc(i.name)+' × '+i.qty).join(', ')} — <b>${inr(o.total)}</b> (cash on delivery)</div><div class="row" style="margin:10px 0 0">${o.status==='new'?`<button class="btn" data-os="${o.id}" data-to="confirmed">Confirm</button><button class="btn g" data-os="${o.id}" data-to="cancelled">Cancel</button>`:''}${o.status==='confirmed'?`<button class="btn" data-os="${o.id}" data-to="delivered">Delivered</button><button class="btn g" data-os="${o.id}" data-to="cancelled">Cancel</button>`:''}</div></div>`).join(''):'<p class="empty">Abhi koi online order nahi aaya.</p>';
+ $('#tOrders').innerHTML=od.length?od.map(o=>`<div class="card" style="margin-bottom:12px"><b>${esc(o.name)}</b> · ${esc(o.phone)} · <span class="${o.status==='new'?'low':'pos'}">${ST[o.status]||o.status}</span><div class="small">${esc(o.address)}</div><div>${o.items.map(i=>esc(i.name)+' × '+i.qty).join(', ')} — <b>${inr(o.total)}</b> (cash on delivery)</div>${delivHtml(o)}<div class="row" style="margin:10px 0 0">${o.status==='new'?`<button class="btn" data-os="${o.id}" data-to="confirmed">Confirm</button><button class="btn g" data-os="${o.id}" data-to="cancelled">Cancel</button>`:''}${o.status==='confirmed'?`<button class="btn" data-os="${o.id}" data-to="delivered">Delivered</button><button class="btn g" data-os="${o.id}" data-to="cancelled">Cancel</button>`:''}</div></div>`).join(''):'<p class="empty">Abhi koi online order nahi aaya.</p>';
  chart();
 }
 
@@ -81,6 +81,7 @@ async function pull(retry){
  await loadStore();
  await loadBills();
  await loadPlan();
+ await loadDelivery();
  save();render();
 }
 async function loadStore(){
@@ -526,6 +527,58 @@ $('#bReset').onclick=async()=>{if(!confirm('Cloud aur phone, dono jagah ka sara 
  if(sb&&user){await cloud(sb.from('sales').delete().not('id','is',null));await cloud(sb.from('expenses').delete().not('id','is',null));await cloud(sb.from('items').delete().not('id','is',null));await cloud(sb.from('chat_messages').delete().not('id','is',null));await cloud(sb.from('orders').delete().not('id','is',null))}
  db.items=[];db.sales=[];db.exp=[];db.chat=[];db.orders=[];save();render()};
 addEventListener('resize',chart);
+
+/* ---- Delivery boys (v13) ---- */
+const DELIVERY_FEE=20; // grahak se alag se liya jaane wala delivery charge. Poora delivery boy ka.
+let boys=[],delv={};
+const DST={assigned:'Diya gaya',picked:'Saaman utha liya',delivered:'Boy ne deliver kar diya'};
+async function loadDelivery(){
+ if(!sb||!user)return;
+ const a=await sb.from('nova_boys').select('*').order('created_at');
+ if(a.error){boys=[];renderBoys(a.error.message.indexOf('nova_boys')>=0?'Delivery ke liye nova-delivery.sql Run karo':a.error.message);return}
+ boys=a.data||[];
+ const b=await sb.from('nova_deliveries').select('*');
+ delv={};(b.data||[]).forEach(d=>{delv[d.order_id]=d});
+ renderBoys('')}
+function delivHtml(o){
+ const fee=DELIVERY_FEE,pay=Number(o.total||0)+fee;
+ let h='<div class="small" style="margin-top:6px">Grahak se lena: <b>'+inr(o.total)+'</b> + delivery <b>'+inr(fee)+'</b> = <b>'+inr(pay)+'</b></div>';
+ const d=delv[String(o.id)];
+ if(d){const b=boys.find(x=>x.id===d.boy_id);h+='<div class="small" style="margin-top:4px">🛵 '+esc(b?b.name:'Delivery boy')+' — <b>'+(DST[d.status]||d.status)+'</b></div>';
+  if(o.status==='confirmed'&&d.status!=='delivered'&&boys.some(x=>x.active))h+=asgBox(o,true)}
+ else if(o.status==='confirmed'&&boys.some(x=>x.active))h+=asgBox(o,false);
+ else if(o.status==='confirmed')h+='<div class="small" style="margin-top:4px">Delivery boy jodne ke liye Settings me "Delivery boy" card dekho.</div>';
+ return h}
+function asgBox(o,re){
+ const opts=boys.filter(x=>x.active).map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('');
+ return '<div class="row" style="margin:8px 0 0"><select id="sel-'+esc(o.id)+'">'+opts+'</select><button class="btn g" type="button" data-asg="'+esc(o.id)+'">🛵 '+(re?'Doosre boy ko do':'Delivery boy ko do')+'</button></div>'}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-asg]');if(!b)return;
+ const o=db.orders.find(x=>String(x.id)===b.dataset.asg),sel=document.getElementById('sel-'+b.dataset.asg);
+ if(!o||!sel||!sel.value||!sb)return;b.disabled=true;
+ const r=await sb.from('nova_deliveries').upsert({order_id:String(o.id),boy_id:sel.value,fee:DELIVERY_FEE,status:'assigned',cust_name:o.name,cust_phone:o.phone,address:o.address,items_text:o.items.map(i=>i.name+' x'+i.qty).join(', '),order_total:o.total,updated_at:new Date().toISOString()},{onConflict:'order_id'});
+ b.disabled=false;
+ if(r.error){toast('Nahi hua: '+r.error.message);return}
+ await loadDelivery();render();toast('Delivery boy ko order de diya')});
+function boyLink(x){return SITE+'delivery.html?t='+x.token}
+function renderBoys(msg){
+ const el=$('#dbList');if(!el)return;
+ $('#dbMsg').textContent=msg||'';
+ el.innerHTML=boys.length?boys.map(x=>{const n=Object.values(delv).filter(d=>d.boy_id===x.id&&d.status==='delivered').length,fee=n*DELIVERY_FEE;
+  return '<div class="card" style="margin-bottom:10px"><b>'+esc(x.name)+'</b> '+(x.phone?'· '+esc(x.phone):'')+' <span class="'+(x.active?'pos':'low')+'">'+(x.active?'chalu':'band')+'</span><div class="small">Ab tak deliver: '+n+' · Delivery charge ka hisaab: '+inr(fee)+'</div><div class="row" style="margin:8px 0 0"><button class="btn" type="button" data-bl="'+x.id+'">Link copy</button><a class="btn g" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/'+(String(x.phone||'').replace(/\D/g,'').length===10?'91'+String(x.phone).replace(/\D/g,''):'')+'?text='+encodeURIComponent('NOVA delivery page: '+boyLink(x))+'">WhatsApp</a><button class="btn g" type="button" data-bt="'+x.id+'">'+(x.active?'Band karo':'Chalu karo')+'</button><button class="btn g" type="button" data-bx="'+x.id+'" style="color:var(--bad)">Hatao</button></div></div>'}).join(''):'<p class="empty">Abhi koi delivery boy nahi.</p>'}
+$('#dbAdd').onclick=async()=>{
+ const n=$('#dbN').value.trim(),p=$('#dbP').value.trim();
+ if(!n){toast('Delivery boy ka naam likho');return}
+ if(!sb||!user){toast('Pehle login karo');return}
+ const r=await sb.from('nova_boys').insert({name:n,phone:p});
+ if(r.error){toast('Nahi hua: '+r.error.message);return}
+ $('#dbN').value='';$('#dbP').value='';await loadDelivery();toast('Delivery boy jud gaya')};
+document.addEventListener('click',async e=>{
+ const c=e.target.closest('[data-bl]'),t=e.target.closest('[data-bt]'),x=e.target.closest('[data-bx]');
+ if(c){const b=boys.find(y=>y.id===c.dataset.bl);if(!b)return;
+  try{await navigator.clipboard.writeText(boyLink(b));toast('Link copy ho gaya')}catch(_){prompt('Ye link delivery boy ko bhejo:',boyLink(b))}}
+ if(t){const b=boys.find(y=>y.id===t.dataset.bt);if(!b)return;const r=await sb.from('nova_boys').update({active:!b.active}).eq('id',b.id);if(r.error)toast(r.error.message);await loadDelivery();render()}
+ if(x){if(!confirm('Is delivery boy ko hata dein? Uske diye hue order bhi list se hat jayenge.'))return;const r=await sb.from('nova_boys').delete().eq('id',x.dataset.bx);if(r.error)toast(r.error.message);await loadDelivery();render()}});
 
 /* ---- Start ---- */
 (async()=>{
