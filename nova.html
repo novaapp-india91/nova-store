@@ -154,7 +154,7 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 <p class="small" id="nmMsg"></p></div>
 <div class="card"><h2>Delivery (NOVA ke delivery boy)</h2><p class="small" style="margin-bottom:10px">Naya online order aate hi NOVA apne aap use delivery boy ko de deta hai. Aapko kuch nahi karna. Har order par ek <b>Pickup code</b> dikhta hai: boy ko saaman tabhi do jab wo ye code apne phone me daale. Delivery charge ₹20 grahak se alag liya jata hai aur poora boy ka hai. Kaam tabhi hota hai jab NOVA app khula ho.</p>
 <div class="row"><a class="btn" href="delivery.html" style="text-decoration:none">🛵 Delivery boy page kholo</a><button class="btn g" id="rdLink2" type="button">Link copy karo</button><a class="btn g" id="rdWa" target="_blank" rel="noopener" style="text-decoration:none" href="#">WhatsApp se bhejo</a></div><p class="small" id="dlvMsg">Jo delivery boy banna chahta hai, use ye link bhejo. Wo apne phone se request bhejega.</p></div>
-<div class="card" id="rdCard"><h2>Delivery boy requests (NOVA admin)</h2><p class="small" id="rdWho" style="margin-bottom:6px"></p><p class="small" style="margin-bottom:10px">Jo log delivery boy banna chahte hain unka link: <button class="btn g" id="rdLink" type="button">Link copy karo</button></p><div class="row"><button class="btn g" id="rdLoad" type="button">Delivery boy dikhao</button></div><p class="small" id="rdMsg"></p><div id="rdList"></div></div>
+<div class="card" id="rdCard"><h2>Delivery boy requests (NOVA admin)</h2><p class="small" id="rdWho" style="margin-bottom:6px"></p><div class="row"><button class="btn" id="adClaim" type="button">👑 Mujhe NOVA admin banao (pehli baar)</button></div><p class="small" style="margin-bottom:10px">Jo log delivery boy banna chahte hain unka link: <button class="btn g" id="rdLink" type="button">Link copy karo</button></p><div class="row"><button class="btn g" id="rdLoad" type="button">Delivery boy dikhao</button></div><p class="small" id="rdMsg"></p><div id="rdList"></div></div>
 <div class="card"><h2>NOVA Plan</h2><p class="small" id="planTxt">Plan ki jaankari aa rahi hai...</p></div>
 <div class="card" id="admCard" style="display:none"><h2>Admin: dukaandaar aur unke plan</h2><div class="row"><button class="btn g" id="admLoad" type="button">Sab dukaanein dikhao</button></div><p class="small" id="admMsg"></p><div id="admList"></div></div>
 <div class="card"><h2>Dikhawat</h2><div class="row"><button class="btn g" id="bTheme" type="button">Light / Dark badlo</button></div></div>
@@ -167,12 +167,12 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 <div id="billView"><div class="paper"><div id="billBody"></div>
 <div class="row noprint" style="margin-top:14px"><button class="btn" id="bvWa" type="button">WhatsApp par bhejo</button><button class="btn g" id="bvPrint" type="button" style="color:#111;border-color:#999">Print / PDF</button><button class="btn g" id="bvClose" type="button" style="color:#111;border-color:#999">Band karo</button></div></div></div>
 <div id="toast"></div>
-<script src="nova.js?v=15"></script><script>
+<script src="nova.js?v=16"></script><script>
 (function(){var d=document.getElementById('dbg');if(!d)return;var errs=[];
 window.addEventListener('error',function(e){errs.push(e.message||'error');show()});
 window.addEventListener('unhandledrejection',function(e){errs.push(String(e.reason&&e.reason.message||e.reason));show()});
 function show(){d.innerHTML=st()+(errs.length?'<br>Error: '+errs.join(' | '):'')}
-function st(){return 'Page v15 | JS: '+(window.NOVA_JS||'<b>PURANI/NAHI MILI</b>')+' | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
+function st(){return 'Page v16 | JS: '+(window.NOVA_JS||'<b>PURANI/NAHI MILI</b>')+' | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
 setTimeout(show,800);setTimeout(show,3000);})();
 </script>
 </body></html>

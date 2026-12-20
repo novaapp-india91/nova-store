@@ -1,4 +1,4 @@
-window.NOVA_JS='v15';
+window.NOVA_JS='v16';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -576,6 +576,13 @@ document.addEventListener('click',async e=>{
 const _setStatus=setStatus;
 setStatus=function(id,to){_setStatus(id,to);if(to==='cancelled'&&sb)cloud(sb.rpc('dispatch_cancel',{p_order:String(id)})).then(()=>loadDelivery()).then(()=>render())};
 const rdCopy=async()=>{const u=SITE+'delivery.html';try{await navigator.clipboard.writeText(u);toast('Link copy ho gaya')}catch(_){prompt('Delivery boy ban-ne ka link:',u)}};
+$('#adClaim').onclick=async()=>{
+ if(!sb||!user)return toast('Pehle login karo');
+ if(!confirm('Is account ('+user.email+') ko NOVA admin banana hai? Ye sirf tab hota hai jab abhi koi admin na ho.'))return;
+ const r=await sb.rpc('claim_admin');
+ if(r.error)return toast(/claim_admin|schema cache/i.test(r.error.message)?'Pehle nova-admin-claim.sql Supabase me Run karo':'Nahi hua: '+r.error.message);
+ if(!r.data)return toast('Admin pehle se bana hua hai (agar aap hi ho to "Delivery boy dikhao" dabao, warna us account se login karo).');
+ toast('Aap ab NOVA admin ho ✓');await loadPlan();$('#rdLoad').click()};
 $('#rdLink').onclick=rdCopy;$('#rdLink2').onclick=rdCopy;
 $('#rdWa').href='https://wa.me/?text='+encodeURIComponent('NOVA delivery boy banne ke liye yahan request bhejo: '+SITE+'delivery.html');
 function rdWho(){const w=$('#rdWho');if(w)w.textContent=user?('Aap abhi is email se login ho: '+user.email):''}
