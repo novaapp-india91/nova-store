@@ -79,5 +79,5 @@ document.addEventListener('click',async e=>{
   if(r.error)return E(r.error.message);if(r.data!=='ok')return E(r.data);E('');start()}});
 (async()=>{
  if(!await lib()){return E('Library nahi mili. Internet check karo aur page dobara kholo.')}
- sb=supabase.createClient(U,K);start()})();
+ sb=supabase.createClient(U,K,{auth:{storageKey:'nova-rider-login',persistSession:true}});start()})();
 </script></body></html>
