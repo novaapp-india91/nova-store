@@ -1,4 +1,4 @@
-window.NOVA_JS='v10';
+window.NOVA_JS='v11';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -125,10 +125,10 @@ async function doAuth(signup){
  try{
   if(typeof supabase==='undefined')throw new Error('Library load nahi hui, page refresh karo');
   if(!makeClient())throw new Error('Supabase URL aur key daalo');
-  const r=signup?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});
+  const r=signup?await sb.auth.signUp({email,password,options:{emailRedirectTo:SITE+'nova.html'}}):await sb.auth.signInWithPassword({email,password});
   if(r.error)throw r.error;
   if(r.data.session){amsg('Login ho gaya');await enter(r.data.user)}
-  else amsg('Email me aaya link dabao, phir Login karo');
+  else amsg('Account ban gaya. Email me aaya link dabao, phir yahan wapas aakar Login karo');
  }catch(e){amsg('Error: '+(e.message||e),1)}
  clearTimeout(slow);
 }
@@ -304,7 +304,7 @@ function renderCart(){
  const tot=ls.reduce((a,x)=>a+x.l.q*x.it.price,0);
  $('#bCart').innerHTML=ls.length?`<table><tr><th>Item</th><th>Maatra</th><th>Bhav</th><th class="r">Rakam</th><th></th></tr>${ls.map(x=>`<tr><td>${esc(x.it.name)}</td><td><span class="cartq"><button type="button" data-cm="${x.it.id}" aria-label="Kam">−</button>${x.l.q}<button type="button" data-cp="${x.it.id}" aria-label="Badhao">+</button></span></td><td>${inr(x.it.price)}</td><td class="r">${inr(x.l.q*x.it.price)}</td><td><button class="x" type="button" data-cx="${x.it.id}" aria-label="Hatao">✕</button></td></tr>`).join('')}</table><p style="text-align:right;font:700 28px 'Cormorant Garamond',serif;color:var(--gold);margin:10px 0">Kul: ${inr(tot)}</p>`:'<p class="empty">Bill khaali hai. Barcode scan karo ya naam likhke jodo.</p>';
  const hs=[...db.bills].reverse().slice(0,15);
- $('#bHist').innerHTML=hs.length?`<table><tr><th>No.</th><th>Tareekh</th><th>Grahak</th><th class="r">Rakam</th></tr>${hs.map(b=>`<tr data-bv="${b.no}" style="cursor:pointer"><td>${b.hash?'🔒 ':''}${esc(b.no)}</td><td>${esc(b.d)}</td><td>${esc(b.cust||'-')}</td><td class="r">${inr(b.total)}</td></tr>`).join('')}</table><p class="small" style="margin-top:8px">Bill dekhne ke liye us par dabao. Bill ki list is phone me rehti hai, bikri ka hisaab cloud me jata hai.</p>`:'<p class="empty">Abhi koi bill nahi bana.</p>'}
+ $('#bHist').innerHTML=hs.length?`<table><tr><th>No.</th><th>Tareekh</th><th>Grahak</th><th class="r">Rakam</th></tr>${hs.map(b=>`<tr data-bv="${b.no}" style="cursor:pointer"><td>${b.hash?'🔒 ':''}${esc(b.no)}</td><td>${esc(b.d)}</td><td>${esc(b.cust||'-')}</td><td class="r">${inr(b.total)}</td></tr>`).join('')}</table><p class="small" style="margin-top:8px">Bill dekhne ke liye us par dabao. 🔒 wale bill cloud me surakshit hain.</p>`:'<p class="empty">Abhi koi bill nahi bana.</p>'}
 $('#bCart').onclick=e=>{const m=e.target.closest('[data-cm]'),p=e.target.closest('[data-cp]'),x=e.target.closest('[data-cx]');
  if(m){const l=cart.find(a=>a.id===m.dataset.cm);if(l){l.q--;if(l.q<1)cart=cart.filter(a=>a!==l);renderCart()}}
  if(p){const it=db.items.find(i=>i.id===p.dataset.cp);if(it)addCart(it)}
