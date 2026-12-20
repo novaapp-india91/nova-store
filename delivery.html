@@ -1,44 +1,83 @@
 <!doctype html>
 <html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NOVA Delivery</title>
+<title>NOVA Delivery Boy</title>
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--tx:#1b1f24;--mut:#667;--ac:#2563eb;--ok:#16a34a;--bd:#dde1e7}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1318;--card:#1a2028;--tx:#eef1f5;--mut:#9aa6b4;--ac:#5b8def;--ok:#34c759;--bd:#2b3440}}
+:root{--bg:#f4f5f7;--card:#fff;--tx:#1b1f24;--mut:#667;--ac:#2563eb;--ok:#16a34a;--bad:#dc2626;--bd:#dde1e7}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1318;--card:#1a2028;--tx:#eef1f5;--mut:#9aa6b4;--ac:#5b8def;--ok:#34c759;--bad:#ff6b6b;--bd:#2b3440}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,sans-serif;padding:16px;max-width:560px;margin:auto}
-h1{font-size:20px;margin:4px 0 2px}.s{color:var(--mut);font-size:14px}
+h1{font-size:20px;margin:4px 0 2px}h2{font-size:17px;margin:0 0 8px}.s{color:var(--mut);font-size:14px}
 .c{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}
-.b{display:inline-block;border:0;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:600;color:#fff;background:var(--ac);text-decoration:none;margin:8px 8px 0 0}
-.b.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}.b.ok{background:var(--ok)}
-.t{font-size:13px;font-weight:700;color:var(--ac)}.big{font-size:18px;font-weight:700}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:16px;margin:6px 0}
+.b{display:inline-block;border:0;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:600;color:#fff;background:var(--ac);text-decoration:none;margin:8px 8px 0 0;cursor:pointer}
+.b.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}.b.ok{background:var(--ok)}.b[disabled]{opacity:.5}
+.t{font-size:13px;font-weight:700;color:var(--ac)}.big{font-size:18px;font-weight:700}.err{color:var(--bad);font-size:14px;margin-top:6px}
+.id{font-size:26px;font-weight:800;letter-spacing:2px}
 </style></head><body>
-<h1>🛵 NOVA Delivery</h1><div class="s" id="who">Load ho raha hai...</div>
-<div id="list"></div><div class="s" id="msg"></div>
+<h1>🛵 NOVA Delivery Boy</h1><div class="s" id="top"></div>
+<div id="v"></div><div class="err" id="err"></div><div class="s" id="dbg"></div>
 <script>
 const U='https://aaaqdkgmmuuretlxglzh.supabase.co',K='sb_publishable_wdxUiJ5ENY1rL7ecW-9n5w_ITgYp7Ja';
-const T=new URLSearchParams(location.search).get('t')||'';
+const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:0});
-async function rpc(f,b){const r=await fetch(U+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+let sb=null,timer=null,mail='',cool=0;
+const V=h=>{$('#v').innerHTML=h};const E=m=>{$('#err').textContent=m||''};
+function lib(){return new Promise(res=>{if(window.supabase)return res(true);
+ const s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2.45.0/dist/umd/supabase.js';s.onload=()=>res(!!window.supabase);s.onerror=()=>res(false);document.head.appendChild(s)})}
+function loginView(){V('<div class="c"><h2>Login</h2><div class="s">Apna email likho. Aapke email par 6 number ka code aayega, wahi password hai. Pehli baar hai to bhi yahi karo, naya delivery boy request ban jayegi.</div><input id="em" type="email" placeholder="Email" autocomplete="email" value="'+esc(mail)+'"><button class="b" id="send">Code bhejo</button><div id="ob" style="display:none"><input id="cd" inputmode="numeric" maxlength="8" placeholder="Email wala code"><button class="b ok" id="go">Login</button></div></div>');
+ $('#send').onclick=async()=>{mail=$('#em').value.trim();if(!mail||mail.indexOf('@')<1)return E('Sahi email likho');
+  if(Date.now()<cool)return E('Thoda ruko, '+Math.ceil((cool-Date.now())/1000)+' second baad dobara');
+  E('');$('#send').disabled=true;
+  const r=await sb.auth.signInWithOtp({email:mail});$('#send').disabled=false;
+  if(r.error)return E('Code nahi gaya: '+r.error.message);
+  cool=Date.now()+60000;$('#ob').style.display='block';E('Code bhej diya. Email (aur Spam) dekho.')};
+ $('#go').onclick=async()=>{const c=$('#cd').value.trim();if(!c)return E('Code likho');E('');
+  const r=await sb.auth.verifyOtp({email:mail,token:c,type:'email'});
+  if(r.error||!r.data||!r.data.session)return E('Code galat ya purana hai');start()}}
+async function start(){
+ E('');clearInterval(timer);
+ const s=await sb.auth.getSession();if(!s.data.session){$('#top').textContent='';return loginView()}
+ const r=await sb.rpc('rider_me');
+ if(r.error){V('');return E('Setup baaki hai: '+r.error.message+' (dukaandaar/NOVA se nova-riders.sql Run karne ko kaho)')}
+ const me=(r.data||[])[0];
+ if(!me)return applyView(s.data.session.user.email);
+ if(me.status==='pending'){$('#top').textContent='';return V('<div class="c"><h2>Namaste '+esc(me.name)+'</h2><div>Aapki request NOVA ke paas hai. Manjoori milte hi yahan aapko <b>Boy ID</b> dikhegi aur kaam shuru kar sakoge.</div><button class="b g" id="rf">Dobara dekho</button> <button class="b g" id="lo">Logout</button></div>'),$('#rf').onclick=start,$('#lo').onclick=out}
+ if(me.status==='blocked'){return V('<div class="c"><h2>Account band hai</h2><div>NOVA se baat karo.</div><button class="b g" id="lo">Logout</button></div>'),$('#lo').onclick=out}
+ dash(me);timer=setInterval(()=>{if(!document.hidden)jobs()},20000)}
+const out=async()=>{clearInterval(timer);await sb.auth.signOut();start()};
+function applyView(email){$('#top').textContent=email;V('<div class="c"><h2>Delivery boy banne ki request</h2><div class="s">NOVA aapki request dekhega. Manjoor hone par aapko ek Boy ID milegi, aur hamesha usi se login karke kaam karna hoga.</div><input id="nm" placeholder="Poora naam"><input id="ph" inputmode="numeric" placeholder="Mobile number (10 number)"><input id="ar" placeholder="Kis area me kaam karoge (jaise Bopal)"><button class="b ok" id="ap">Request bhejo</button> <button class="b g" id="lo">Logout</button></div>');
+ $('#lo').onclick=out;
+ $('#ap').onclick=async()=>{$('#ap').disabled=true;const r=await sb.rpc('rider_apply',{p_name:$('#nm').value,p_phone:$('#ph').value,p_area:$('#ar').value});$('#ap').disabled=false;if(r.error)return E(r.error.message);start()}}
+function dash(me){
+ $('#top').textContent='';
+ V('<div class="c"><div class="s">Namaste</div><div class="big">'+esc(me.name)+'</div><div class="s">Aapki Boy ID</div><div class="id">'+esc(me.rider_code)+'</div><div class="s">Ab tak deliver: <b>'+me.delivered+'</b> · Kamai (delivery charge): <b>'+inr(me.earned)+'</b></div>'
+ +'<button class="b '+(me.on_duty?'ok':'')+'" id="du">'+(me.on_duty?'✅ Duty chalu (band karo)':'Duty shuru karo')+'</button><button class="b g" id="lo">Logout</button><div class="s" style="margin-top:8px">'+(me.on_duty?'Naye order aapko apne aap milenge. Page khula rakho.':'Duty chalu karoge tabhi order milenge.')+'</div></div><div id="jobs"></div>');
+ $('#lo').onclick=out;
+ $('#du').onclick=async()=>{$('#du').disabled=true;await sb.rpc('rider_duty',{p_on:!me.on_duty});start()};
+ jobs()}
+async function jobs(){
+ const el=$('#jobs');if(!el)return;
+ const r=await sb.rpc('rider_jobs');if(r.error)return E('Net/server dikkat: '+r.error.message);E('');
+ el.innerHTML=r.data.length?r.data.map(card).join(''):'<div class="s">Abhi koi kaam nahi.</div>'}
 function card(j){
- const done=j.status==='delivered',ph=String(j.cust_phone||'').replace(/[^\d+]/g,'');
- const pay=Number(j.order_total||0)+Number(j.fee||0);
- return '<div class="c"><div class="t">'+(done?'DELIVER HO GAYA ✓':j.status==='picked'?'RASTE ME':'NAYA KAAM')+(j.shop?' · '+esc(j.shop):'')+'</div>'
+ const ph=String(j.cust_phone||'').replace(/[^\d+]/g,''),pay=Number(j.order_total||0)+Number(j.fee||0);
+ const lab={assigned:'NAYA KAAM · pehle dukaan par jao',picked:'RASTE ME · grahak ko do',delivered:'DELIVER HO GAYA ✓',cancelled:'ORDER BAND HO GAYA'}[j.status]||j.status;
+ let h='<div class="c"><div class="t">'+lab+'</div><div class="s">🏪 '+esc(j.shop)+(j.shop_address?' · '+esc(j.shop_address):'')+'</div>'
  +'<div class="big">'+esc(j.cust_name)+'</div><div>'+esc(j.address)+'</div><div class="s">'+esc(j.items_text)+'</div>'
- +'<div style="margin-top:8px">Grahak se lena: <b>'+inr(pay)+'</b> <span class="s">(saaman '+inr(j.order_total)+' + delivery '+inr(j.fee)+')</span></div>'
- +'<div class="s">Aapka delivery charge: <b>'+inr(j.fee)+'</b></div>'
- +(done?'':'<div>'
-  +(ph?'<a class="b g" href="tel:'+esc(ph)+'">📞 Call</a>':'')
-  +'<a class="b g" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(j.address||'')+'">🗺️ Map</a>'
-  +(j.status==='assigned'?'<button class="b" data-o="'+esc(j.order_id)+'" data-s="picked">Saaman utha liya</button>':'')
-  +'<button class="b ok" data-o="'+esc(j.order_id)+'" data-s="delivered">Delivered ✓</button></div>')+'</div>'}
-async function load(){
- if(!T){document.getElementById('who').textContent='Link galat hai. Dukaandaar se naya link maango.';return}
- try{const r=await rpc('boy_jobs',{p_token:T});
-  document.getElementById('who').textContent=r.length?('Namaste '+r[0].boy_name+'!'):'Abhi koi kaam nahi. Ye page khula rakho, kaam aate hi dikhega.';
-  document.getElementById('list').innerHTML=r.map(card).join('');document.getElementById('msg').textContent=''}
- catch(e){document.getElementById('msg').textContent='Net/server dikkat: '+e.message}}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-o]');if(!b)return;
- if(b.dataset.s==='delivered'&&!confirm('Pakka deliver ho gaya aur paisa mil gaya?'))return;
- b.disabled=true;try{await rpc('boy_update',{p_token:T,p_order:b.dataset.o,p_status:b.dataset.s})}catch(x){alert('Nahi hua, dobara try karo')}load()});
-load();setInterval(load,30000);
+ +'<div style="margin-top:8px">Grahak se lena: <b>'+inr(pay)+'</b> <span class="s">(saaman '+inr(j.order_total)+' + delivery '+inr(j.fee)+')</span></div><div class="s">Aapka delivery charge: <b>'+inr(j.fee)+'</b></div>';
+ if(j.status==='assigned')h+='<div style="margin-top:10px"><div class="s">Dukaandaar se Pickup code maango aur yahan daalo. Code ke bina saaman nahi milega.</div><input id="pc-'+esc(j.order_id)+'" inputmode="numeric" maxlength="4" placeholder="4 number ka Pickup code"><button class="b" data-pk="'+esc(j.order_id)+'">Saaman liya ✓</button></div>';
+ if(j.status==='picked')h+='<button class="b ok" data-dl="'+esc(j.order_id)+'">Delivered ✓ (paisa le liya)</button>';
+ if(j.status==='assigned'||j.status==='picked')h+='<div>'+(ph?'<a class="b g" href="tel:'+esc(ph)+'">📞 Grahak ko call</a>':'')+'<a class="b g" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(j.address||'')+'">🗺️ Map</a></div>';
+ return h+'</div>'}
+document.addEventListener('click',async e=>{
+ const p=e.target.closest('[data-pk]'),d=e.target.closest('[data-dl]');
+ if(p){const id=p.dataset.pk,c=(document.getElementById('pc-'+id)||{}).value||'';if(c.trim().length<4)return E('4 number ka code likho');p.disabled=true;
+  const r=await sb.rpc('rider_pickup',{p_order:id,p_code:c.trim()});p.disabled=false;
+  if(r.error)return E(r.error.message);if(r.data!=='ok')return E(r.data);E('');jobs()}
+ if(d){if(!confirm('Pakka deliver ho gaya aur paisa mil gaya?'))return;d.disabled=true;
+  const r=await sb.rpc('rider_deliver',{p_order:d.dataset.dl});d.disabled=false;
+  if(r.error)return E(r.error.message);if(r.data!=='ok')return E(r.data);E('');start()}});
+(async()=>{
+ if(!await lib()){return E('Library nahi mili. Internet check karo aur page dobara kholo.')}
+ sb=supabase.createClient(U,K);start()})();
 </script></body></html>
