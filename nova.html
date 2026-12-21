@@ -2,6 +2,9 @@
 <html lang="hi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0a0c14">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NOVA">
+<script>window.__ip=null;addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__ip=e})</script>
 <title>NOVA</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
@@ -152,6 +155,8 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 <div class="row"><input id="nmArea" placeholder="Area / mohalla (jaise Naranpura, Ahmedabad)"></div>
 <div class="row"><button class="btn" id="nmSave" type="button">📍 Dukaan ki location save karo</button><button class="btn g" id="nmLink" type="button">Market link copy karo</button></div>
 <p class="small" id="nmMsg"></p></div>
+<div class="card" id="instCard"><h2>📲 NOVA app install karo</h2><p class="small" style="margin-bottom:10px">Phone ki home screen par NOVA ka icon aa jayega, aur ye bina Chrome ke address bar ke asli app ki tarah khulega.</p>
+<div class="row"><button class="btn" id="instBtn" type="button">📲 App install karo</button></div><p class="small" id="instMsg"></p></div>
 <div class="card"><h2>🔔 Order ki notification</h2><p class="small" style="margin-bottom:10px">Naya order aate hi phone par turant ping aayegi, taaki aap saaman pack kar sako. Boy ke saaman lene aur deliver karne par bhi ping aayegi. Har phone par ek baar "chalu karo" dabana hai.</p>
 <div class="row"><button class="btn" id="pnOn" type="button">🔔 Notification chalu karo</button><button class="btn g" id="pnTest" type="button">Test bhejo</button></div><p class="small" id="pnMsg"></p></div>
 <div class="card"><h2>Delivery (NOVA ke delivery boy)</h2><p class="small" style="margin-bottom:10px">Naya online order aate hi NOVA apne aap use delivery boy ko de deta hai. Aapko kuch nahi karna. Har order par ek <b>Pickup code</b> dikhta hai: boy ko saaman tabhi do jab wo ye code apne phone me daale. Delivery charge ₹20 grahak se alag liya jata hai aur poora boy ka hai. Kaam tabhi hota hai jab NOVA app khula ho.</p>
@@ -169,12 +174,12 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 <div id="billView"><div class="paper"><div id="billBody"></div>
 <div class="row noprint" style="margin-top:14px"><button class="btn" id="bvWa" type="button">WhatsApp par bhejo</button><button class="btn g" id="bvPrint" type="button" style="color:#111;border-color:#999">Print / PDF</button><button class="btn g" id="bvClose" type="button" style="color:#111;border-color:#999">Band karo</button></div></div></div>
 <div id="toast"></div>
-<script src="nova.js?v=20"></script><script>
+<script src="nova.js?v=21"></script><script>
 (function(){var d=document.getElementById('dbg');if(!d)return;var errs=[];
 window.addEventListener('error',function(e){errs.push(e.message||'error');show()});
 window.addEventListener('unhandledrejection',function(e){errs.push(String(e.reason&&e.reason.message||e.reason));show()});
 function show(){d.innerHTML=st()+(errs.length?'<br>Error: '+errs.join(' | '):'')}
-function st(){return 'Page v20 | JS: '+(window.NOVA_JS||'<b>PURANI/NAHI MILI</b>')+' | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
+function st(){return 'Page v21 | JS: '+(window.NOVA_JS||'<b>PURANI/NAHI MILI</b>')+' | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
 setTimeout(show,800);setTimeout(show,3000);})();
 </script>
 </body></html>

@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NOVA Delivery Boy</title>
+<link rel="manifest" href="manifest-delivery.json"><link rel="icon" href="icon-d-192.png"><link rel="apple-touch-icon" href="icon-d-192.png">
+<meta name="theme-color" content="#0f1318"><meta name="mobile-web-app-capable" content="yes">
+<script>window.__ip=null;addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__ip=e})</script>
 <style>
 :root{--bg:#f4f5f7;--card:#fff;--tx:#1b1f24;--mut:#667;--ac:#2563eb;--ok:#16a34a;--bad:#dc2626;--bd:#dde1e7}
 @media(prefers-color-scheme:dark){:root{--bg:#0f1318;--card:#1a2028;--tx:#eef1f5;--mut:#9aa6b4;--ac:#5b8def;--ok:#34c759;--bad:#ff6b6b;--bd:#2b3440}}
@@ -14,6 +17,7 @@ input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--bd);back
 .id{font-size:26px;font-weight:800;letter-spacing:2px}
 </style></head><body>
 <h1>🛵 NOVA Delivery Boy</h1><div class="s" id="top"></div>
+<div class="c" id="inst" style="display:none"><div class="s" style="margin-bottom:8px">📲 Is page ko app bana lo: home screen par icon aayega aur app ki tarah khulega.</div><button class="b" id="instBtn" type="button">📲 App install karo</button><div class="s" id="instMsg"></div></div>
 <div id="v"></div><div class="err" id="err"></div><div class="s" id="dbg"></div>
 <script>
 const U='https://aaaqdkgmmuuretlxglzh.supabase.co',K='sb_publishable_wdxUiJ5ENY1rL7ecW-9n5w_ITgYp7Ja';
@@ -102,4 +106,17 @@ document.addEventListener('click',async e=>{
 (async()=>{
  if(!await lib()){return E('Library nahi mili. Internet check karo aur page dobara kholo.')}
  sb=supabase.createClient(U,K,{auth:{storageKey:'nova-rider-login',persistSession:true}});start()})();
+
+/* ---- asli app (PWA) ---- */
+(function(){
+ const isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'delivery.html'}).catch(()=>{})}catch(e){}
+ const c=document.getElementById('inst'),b=document.getElementById('instBtn'),m=document.getElementById('instMsg');
+ if(!c||isApp())return;c.style.display='block';
+ b.onclick=async()=>{
+  if(window.__ip){window.__ip.prompt();let r;try{r=await window.__ip.userChoice}catch(e){}window.__ip=null;
+   m.textContent=r&&r.outcome==='accepted'?'✅ Install ho gaya. Home screen / app list me "NOVA Boy" dhundo.':'Install nahi hua. Dobara dabao.';return}
+  m.textContent='Chrome ⋮ (teen dot) dabao → "Install app" ya "Add to Home screen" → Install.'};
+ addEventListener('appinstalled',()=>{c.style.display='none'});
+})();
 </script></body></html>

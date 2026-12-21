@@ -1,6 +1,12 @@
 // NOVA notification service worker
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', (e) => {
+  if (e.request.mode !== 'navigate') return;
+  e.respondWith(fetch(e.request).catch(() => new Response(
+    '<meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:sans-serif;padding:24px;background:#0a0c14;color:#e9ecf5"><h2>Internet nahi hai</h2><p>NOVA chalane ke liye internet chalu karo, phir app dobara kholo.</p>',
+    { headers: { 'Content-Type': 'text/html; charset=utf-8' } })));
+});
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: 'NOVA', body: e.data ? e.data.text() : '' }; }

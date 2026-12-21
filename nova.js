@@ -1,4 +1,4 @@
-window.NOVA_JS='v20';
+window.NOVA_JS='v21';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -660,3 +660,16 @@ $('#pnTest').onclick=async()=>{const m=$('#pnMsg');if(!sb||!user){m.textContent=
  if(location.hash==='#orders'&&typeof user!=='undefined'&&user){clearInterval(t);try{show('orders')}catch(e){}}
  else if(n>40||location.hash!=='#orders')clearInterval(t)},500);
  window.addEventListener('hashchange',()=>{if(location.hash==='#orders'){try{show('orders')}catch(e){}}})})();
+
+/* ---- v21: asli app (PWA) install + app ki tarah chalna ---- */
+(function(){
+ const isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'nova.html'}).catch(()=>{})}catch(e){}
+ const c=$('#instCard'),b=$('#instBtn'),m=$('#instMsg');if(!c||!b)return;
+ if(isApp()){c.style.display='none';return}
+ b.onclick=async()=>{
+  if(window.__ip){window.__ip.prompt();let r;try{r=await window.__ip.userChoice}catch(e){}window.__ip=null;
+   m.textContent=r&&r.outcome==='accepted'?'✅ Install ho gaya. Home screen / app list me "NOVA" dhundo.':'Install nahi hua. Dobara dabao.';return}
+  m.textContent='Chrome ⋮ (teen dot) dabao → "Install app" ya "Add to Home screen" → Install. Agar ye option na dikhe to pehle page ek baar refresh karo.'};
+ addEventListener('appinstalled',()=>{c.style.display='none'});
+})();
