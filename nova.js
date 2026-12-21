@@ -1,4 +1,4 @@
-window.NOVA_JS='v19';
+window.NOVA_JS='v20';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -654,3 +654,9 @@ $('#pnTest').onclick=async()=>{const m=$('#pnMsg');if(!sb||!user){m.textContent=
  }catch(e){}
  showAuth();
 })();
+
+/* ---- v20: notification dabate hi Orders tab khule (nova.html#orders) ---- */
+(function(){let n=0;const t=setInterval(()=>{n++;
+ if(location.hash==='#orders'&&typeof user!=='undefined'&&user){clearInterval(t);try{show('orders')}catch(e){}}
+ else if(n>40||location.hash!=='#orders')clearInterval(t)},500);
+ window.addEventListener('hashchange',()=>{if(location.hash==='#orders'){try{show('orders')}catch(e){}}})})();
