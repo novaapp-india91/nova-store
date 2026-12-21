@@ -1,4 +1,4 @@
-window.NOVA_JS='v18';
+window.NOVA_JS='v19';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -83,6 +83,7 @@ async function pull(retry){
  await loadPlan();
  await loadDelivery();
  await autoDispatch();
+ pnSync('nova.html');
  save();render();
 }
 async function loadStore(){
@@ -617,6 +618,29 @@ document.addEventListener('change',async e=>{
   db.pv=db.pv||{};db.pv[id]=Date.now();save();render();toast('Photo lag gayi ✓')}
  catch(err){const m=String(err.message||err);const hint=/not found/i.test(m)?'Bucket nahi bana: nova-photos.sql Run karo':/row-level|policy|unauthor|permission/i.test(m)?'Permission nahi mili: Settings ka store slug aur Supabase ka slug match nahi ya SQL poori Run nahi hui':'';toast('Photo nahi gayi: '+m+(hint?' | '+hint:''));console.log('photo error',err)}
  f.value=''});
+
+/* ---- Push notification (v19) ---- */
+const VAPID_PUB='BOMAyZcXPINkoitNxL11WgPkaWHrd0_oiAhEFCvDyuDDY2aqS-AjyFswjgy4-z5Sj7GtCgjx3nZNtaMTpFyfIy8';
+function pnKey(){const p='='.repeat((4-VAPID_PUB.length%4)%4),b=(VAPID_PUB+p).replace(/-/g,'+').replace(/_/g,'/'),r=atob(b);return Uint8Array.from(r,c=>c.charCodeAt(0))}
+async function pnActive(reg){if(reg.active)return reg;const w=reg.installing||reg.waiting;if(!w)return reg;await new Promise(r=>{if(w.state==='activated')return r();w.addEventListener('statechange',()=>{if(w.state==='activated')r()})});return reg}
+function pnOk(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window}
+async function pnSave(sub){const j=sub.toJSON();return sb.rpc('save_push',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth})}
+async function pnEnable(page){
+ if(!pnOk())return 'Ye browser notification nahi deta. Chrome me kholo.';
+ if(!sb||!user)return 'Pehle login karo.';
+ const perm=await Notification.requestPermission();
+ if(perm!=='granted')return 'Notification band hai. Chrome ⋮ → Settings → Site settings → Notifications me is site ko Allow karo, phir dobara dabao.';
+ const reg=await pnActive(await navigator.serviceWorker.register('sw.js',{scope:page}));
+ let sub=await reg.pushManager.getSubscription();
+ if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pnKey()});
+ const r=await pnSave(sub);if(r.error)return 'Save nahi hua: '+r.error.message+(/save_push/.test(r.error.message)?' (nova-push.sql Run karo)':'');
+ return 'ok'}
+async function pnSync(page){try{if(!pnOk()||Notification.permission!=='granted'||!sb||!user)return;const reg=await navigator.serviceWorker.getRegistration(page);if(!reg)return;const sub=await reg.pushManager.getSubscription();if(sub)await pnSave(sub)}catch(_){}}
+
+$('#pnOn').onclick=async()=>{const m=$('#pnMsg');m.textContent='Chalu ho raha hai...';
+ try{const r=await pnEnable('nova.html');m.textContent=r==='ok'?'✅ Is phone par notification chalu hai. Naye order par turant ping aayegi. "Test bhejo" dabake dekho. Agar ping na aaye to Chrome ki battery "Unrestricted" karo.':r}catch(e){m.textContent='Nahi hua: '+(e.message||e)}};
+$('#pnTest').onclick=async()=>{const m=$('#pnMsg');if(!sb||!user){m.textContent='Pehle login karo.';return}
+ const r=await sb.rpc('push_test');m.textContent=r.error?(/push_test/.test(r.error.message)?'nova-push.sql abhi Run nahi hui.':r.error.message):(r.data?'Test bhej diya. 5-10 second me notification aana chahiye. Na aaye to function (nova-push) deploy aur "Verify JWT" band hai ya nahi dekho.':'Is phone ki subscription nahi mili. Pehle "Notification chalu karo" dabao.')};
 
 /* ---- Start ---- */
 (async()=>{
