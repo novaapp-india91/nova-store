@@ -1,4 +1,4 @@
-window.NOVA_JS='v25';
+window.NOVA_JS='v26';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -61,7 +61,7 @@ function render(){
  $('#stSlug').value=db.store.slug||'';$('#stPhone').value=db.store.phone||'';$('#stBase').value=db.store.base||'';
  if(document.activeElement!==$('#nmArea'))$('#nmArea').value=db.store.area||'';
  const od=[...db.orders].reverse();
- $('#tOrders').innerHTML=od.length?od.map(o=>`<div class="card" style="margin-bottom:12px"><b>${esc(o.name)}</b> · ${esc(o.phone)} · <span class="${o.status==='new'?'low':'pos'}">${ST[o.status]||o.status}</span><div class="small">${esc(o.address)}</div><div>${o.items.map(i=>esc(i.name)+' × '+i.qty).join(', ')} — <b>${inr(o.total)}</b> (cash on delivery)</div>${delivHtml(o)}<div class="row" style="margin:10px 0 0">${o.status==='new'?`<button class="btn" data-os="${o.id}" data-to="confirmed">Confirm</button><button class="btn g" data-os="${o.id}" data-to="cancelled">Cancel</button>`:''}${o.status==='confirmed'?`<button class="btn" data-os="${o.id}" data-to="delivered">Delivered</button><button class="btn g" data-os="${o.id}" data-to="cancelled">Cancel</button>`:''}</div></div>`).join(''):'<p class="empty">Abhi koi online order nahi aaya.</p>';
+ $('#tOrders').innerHTML=od.length?od.map(o=>`<div class="card" style="margin-bottom:12px"><b>${esc(o.name)}</b> · ${esc(o.phone)} · <span class="${o.status==='new'?'low':'pos'}">${ST[o.status]||o.status}</span><div class="small">${esc(o.address)}</div><div>${o.items.map(i=>esc(i.name)+' × '+i.qty).join(', ')} — <b>${inr(o.total)}</b> ${o.kind==='pickup'?'(pickup)':'(cash on delivery)'}</div>${delivHtml(o)}<div class="row" style="margin:10px 0 0">${o.status==='new'?`<button class="btn" data-os="${o.id}" data-to="confirmed">Confirm</button><button class="btn g" data-os="${o.id}" data-to="cancelled">Cancel</button>`:''}${o.status==='confirmed'?`<button class="btn" data-os="${o.id}" data-to="delivered">${o.kind==='pickup'?'Saaman de diya ✓':'Delivered'}</button><button class="btn g" data-os="${o.id}" data-to="cancelled">Cancel</button>`:''}</div></div>`).join(''):'<p class="empty">Abhi koi online order nahi aaya.</p>';
  chart();
 }
 
@@ -89,7 +89,7 @@ async function pull(retry){
 async function loadStore(){
  const od=await sb.from('orders').select('*,order_items(*)').order('created_at');
  if(od.error)toast('Orders ke liye store.sql Run karo');
- else db.orders=od.data.map(o=>({id:o.id,name:o.customer_name,phone:o.phone,address:o.address,total:+o.total,status:o.status,d:day(new Date(o.created_at)),items:(o.order_items||[]).map(i=>({item_id:i.item_id,name:i.item_name,qty:+i.qty,price:+i.price}))}));
+ else db.orders=od.data.map(o=>({id:o.id,name:o.customer_name,phone:o.phone,address:o.address,total:+o.total,status:o.status,kind:o.kind||'delivery',d:day(new Date(o.created_at)),items:(o.order_items||[]).map(i=>({item_id:i.item_id,name:i.item_name,qty:+i.qty,price:+i.price}))}));
  const sh=await sb.from('shops').select('*').maybeSingle();
  if(sh.data)db.store={...db.store,slug:sh.data.slug,phone:sh.data.phone||''};
  save();render();
@@ -558,12 +558,13 @@ async function pollOrders(){
  const od=await sb.from('orders').select('*,order_items(*)').order('created_at');
  if(od.error)return;
  const old=db.orders.length;
- db.orders=od.data.map(o=>({id:o.id,name:o.customer_name,phone:o.phone,address:o.address,total:+o.total,status:o.status,d:day(new Date(o.created_at)),items:(o.order_items||[]).map(i=>({item_id:i.item_id,name:i.item_name,qty:+i.qty,price:+i.price}))}));
+ db.orders=od.data.map(o=>({id:o.id,name:o.customer_name,phone:o.phone,address:o.address,total:+o.total,status:o.status,kind:o.kind||'delivery',d:day(new Date(o.created_at)),items:(o.order_items||[]).map(i=>({item_id:i.item_id,name:i.item_name,qty:+i.qty,price:+i.price}))}));
  await loadDelivery();await autoDispatch();save();
  if(db.orders.length!==old&&!$('#set').classList.contains('on'))render();
  else if($('#orders').classList.contains('on'))render()}
 setInterval(()=>{if(user&&!document.hidden)pollOrders()},25000);
 function delivHtml(o){
+ if(o.kind==='pickup')return '<div class="card" style="margin:8px 0 0;border-color:var(--ac)"><b>🏪 PICKUP order</b><div class="small">Grahak khud dukaan par aayega. Delivery boy nahi lagega aur delivery charge nahi hai. Saaman taiyaar karke grahak ko phone karo, fir Confirm dabao. Saaman dene par "Saaman de diya" dabao.</div><div class="small">Grahak se lena: <b>'+inr(o.total)+'</b></div></div>';
  const fee=DELIVERY_FEE,pay=Number(o.total||0)+fee;
  let h='<div class="small" style="margin-top:6px">Grahak se lena: <b>'+inr(o.total)+'</b> + delivery <b>'+inr(fee)+'</b> = <b>'+inr(pay)+'</b></div>';
  const d=delv[String(o.id)];
