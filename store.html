@@ -79,7 +79,7 @@ $('#go').onclick=async()=>{
  $('#go').disabled=true;
  const {data,error}=await sb.rpc('place_order',{p_slug:S,p_name:n,p_phone:p,p_address:a,p_items:arr});
  $('#go').disabled=false;
- if(error||!data||data.error){$('#err').textContent=(data&&data.error)||'Order nahi gaya, dobara koshish karo';return}
+ if(error||!data||data.error){$('#err').textContent=(data&&data.error)||(error&&/zyada|bahut|do baar/i.test(error.message||'')?error.message:'Order nahi gaya, dobara koshish karo');return}
  cart={};draw();$('#done').hidden=false;
  $('#done').innerHTML=`<h2>Order mil gaya ✓</h2><p>Saaman ${inr(data.total)} + delivery ${inr(DFEE)} = <b>${inr(Number(data.total)+DFEE)}</b>. Dukaan aapse jaldi baat karegi. Paisa saaman milne par dena hai.</p>`;
  scrollTo(0,0)};
