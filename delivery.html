@@ -16,7 +16,7 @@ input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--bd);back
 .t{font-size:13px;font-weight:700;color:var(--ac)}.big{font-size:18px;font-weight:700}.err{color:var(--bad);font-size:14px;margin-top:6px}
 .id{font-size:26px;font-weight:800;letter-spacing:2px}
 </style></head><body>
-<h1>🛵 Kwiknook Delivery Boy</h1><div class="s" id="top"></div>
+<h1 style="display:flex;align-items:center;gap:10px"><img src="icon-d-192.png" alt="" style="width:44px;height:44px;border-radius:11px">Kwiknook Delivery Boy</h1><div class="s" id="top"></div>
 <div class="c" id="inst" style="display:none"><div class="s" style="margin-bottom:8px">📲 Is page ko app bana lo: home screen par icon aayega aur app ki tarah khulega.</div><button class="b" id="instBtn" type="button">📲 App install karo</button><div class="s" id="instMsg"></div></div>
 <div id="v"></div><div class="err" id="err"></div><div class="s" id="dbg"></div>
 <script>
@@ -92,7 +92,7 @@ function card(j){
  +'<div class="big">'+esc(j.cust_name)+'</div><div>'+esc(j.address)+'</div><div class="s">'+esc(j.items_text)+'</div>'
  +'<div style="margin-top:8px">Grahak se lena: <b>'+inr(pay)+'</b> <span class="s">(saaman '+inr(j.order_total)+' + delivery '+inr(j.fee)+')</span></div><div class="s">Aapka delivery charge: <b>'+inr(j.fee)+'</b></div>';
  if(j.status==='assigned')h+='<div style="margin-top:10px"><div class="s">Dukaandaar se Pickup code maango aur yahan daalo. Code ke bina saaman nahi milega.</div><input id="pc-'+esc(j.order_id)+'" inputmode="numeric" maxlength="4" placeholder="4 number ka Pickup code"><button class="b" data-pk="'+esc(j.order_id)+'">Saaman liya ✓</button></div>';
- if(j.status==='picked')h+='<button class="b ok" data-dl="'+esc(j.order_id)+'">Delivered ✓ (paisa le liya)</button>';
+ if(j.status==='picked')h+=(j.has_code?'<div class="small" style="margin:8px 0 4px">Grahak ke phone me 4 ank ka Delivery Code hai. Saaman dene par wo code maango:</div><input id="dc-'+esc(j.order_id)+'" inputmode="numeric" maxlength="4" placeholder="Grahak ka code" style="width:100%;padding:12px;font-size:22px;letter-spacing:6px;text-align:center;box-sizing:border-box;margin-bottom:6px">':'')+'<button class="b ok" data-dl="'+esc(j.order_id)+'">Delivered ✓ (paisa le liya)</button>';
  if(j.status==='assigned'||j.status==='picked')h+='<div>'+(ph?'<a class="b g" href="tel:'+esc(ph)+'">📞 Grahak ko call</a>':'')+'<a class="b g" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(j.address||'')+'">🗺️ Map</a></div>';
  return h+'</div>'}
 document.addEventListener('click',async e=>{
@@ -100,8 +100,8 @@ document.addEventListener('click',async e=>{
  if(p){const id=p.dataset.pk,c=(document.getElementById('pc-'+id)||{}).value||'';if(c.trim().length<4)return E('4 number ka code likho');p.disabled=true;
   const r=await sb.rpc('rider_pickup',{p_order:id,p_code:c.trim()});p.disabled=false;
   if(r.error)return E(r.error.message);if(r.data!=='ok')return E(r.data);E('');jobs()}
- if(d){if(!confirm('Pakka deliver ho gaya aur paisa mil gaya?'))return;d.disabled=true;
-  const r=await sb.rpc('rider_deliver',{p_order:d.dataset.dl});d.disabled=false;
+ if(d){const ci=document.getElementById('dc-'+d.dataset.dl),cv=ci?ci.value.trim():null;if(ci&&cv.length<4)return E('Grahak se 4 ank ka Delivery Code maango');if(!confirm('Pakka deliver ho gaya aur paisa mil gaya?'))return;d.disabled=true;
+  const r=await sb.rpc('rider_deliver',cv===null?{p_order:d.dataset.dl}:{p_order:d.dataset.dl,p_code:cv});d.disabled=false;
   if(r.error)return E(r.error.message);if(r.data!=='ok')return E(r.data);E('');start()}});
 (async()=>{
  if(!await lib()){return E('Library nahi mili. Internet check karo aur page dobara kholo.')}

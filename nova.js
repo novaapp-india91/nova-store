@@ -1,4 +1,4 @@
-window.NOVA_JS='v24';
+window.NOVA_JS='v25';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -537,7 +537,7 @@ addEventListener('resize',chart);
 /* ---- Kwiknook delivery boys: auto dispatch (v14) ---- */
 const DELIVERY_FEE=20; // sirf dikhane ke liye; asli charge server me fixed Rs 20 hai (nova-riders.sql)
 let delv={},dispBusy=false,dispMsg='';
-const DST={assigned:'Boy ko diya gaya',picked:'Saaman le gaya (raste me)',delivered:'Boy ne deliver kar diya',cancelled:'Delivery band'};
+const DST={assigned:'Boy ko diya gaya',picked:'Saaman le gaya (raste me) · grahak ke code se hi deliver hoga',delivered:'Boy ne deliver kar diya',cancelled:'Delivery band'};
 async function loadDelivery(){
  rdWho();
  if(!sb||!user)return;
@@ -579,7 +579,7 @@ document.addEventListener('click',async e=>{
  if(r.error)toast('Nahi hua: '+r.error.message);else if(!r.data)toast('Abhi doosra boy available nahi hai');else toast('Doosre boy ko de diya');
  await loadDelivery();render()});
 const _setStatus=setStatus;
-setStatus=function(id,to){_setStatus(id,to);if(to==='cancelled'&&sb)cloud(sb.rpc('dispatch_cancel',{p_order:String(id)})).then(()=>loadDelivery()).then(()=>render())};
+setStatus=function(id,to){_setStatus(id,to);if(to==='delivered'&&sb)cloud(sb.rpc('dispatch_close',{p_order:String(id)})).then(()=>loadDelivery()).then(()=>render());if(to==='cancelled'&&sb)cloud(sb.rpc('dispatch_cancel',{p_order:String(id)})).then(()=>loadDelivery()).then(()=>render())};
 const rdCopy=async()=>{const u=SITE+'delivery.html';try{await navigator.clipboard.writeText(u);toast('Link copy ho gaya')}catch(_){prompt('Delivery boy ban-ne ka link:',u)}};
 $('#adClaim').onclick=async()=>{
  if(!sb||!user)return toast('Pehle login karo');

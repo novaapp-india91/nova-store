@@ -39,7 +39,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 <button class="btn" id="go">Order karo (cash on delivery)</button>
 <p class="s" style="margin-top:10px">Paisa saaman milne par dena hai.</p>
 </div>
-<div class="card" id="done" hidden></div>
+<div class="card" id="done" hidden></div><script>try{var _lc=JSON.parse(localStorage.getItem('kwik-last-code')||'null');if(_lc&&Date.now()-_lc.t<864e5)document.write('<div class="card" style="border:2px dashed #1aa05a;text-align:center"><div class="small">🔐 Pichle order ka Delivery Code (sirf saaman milne par boy ko batao)</div><div style="font-size:34px;font-weight:800;letter-spacing:8px">'+String(_lc.c).replace(/\D/g,'')+'</div></div>')}catch(e){}</script>
 </main>
 <script>
 const q=new URLSearchParams(location.search),S=q.get('s'),U=q.get('u'),K=q.get('k');
@@ -81,6 +81,6 @@ $('#go').onclick=async()=>{
  $('#go').disabled=false;
  if(error||!data||data.error){$('#err').textContent=(data&&data.error)||(error&&/zyada|bahut|do baar/i.test(error.message||'')?error.message:'Order nahi gaya, dobara koshish karo');return}
  cart={};draw();$('#done').hidden=false;
- $('#done').innerHTML=`<h2>Order mil gaya ✓</h2><p>Saaman ${inr(data.total)} + delivery ${inr(DFEE)} = <b>${inr(Number(data.total)+DFEE)}</b>. Dukaan aapse jaldi baat karegi. Paisa saaman milne par dena hai.</p>`;
+ $('#done').innerHTML=`<h2>Order mil gaya ✓</h2><p>Saaman ${inr(data.total)} + delivery ${inr(DFEE)} = <b>${inr(Number(data.total)+DFEE)}</b>. Dukaan aapse jaldi baat karegi. Paisa saaman milne par dena hai.</p>${data.code?`<div style="margin:10px 0;padding:12px;border:2px dashed #1aa05a;border-radius:12px;text-align:center"><div class="small">🔐 Aapka Delivery Code</div><div style="font-size:38px;font-weight:800;letter-spacing:10px">${data.code}</div><div class="small">Ye code sirf tab delivery boy ko batao jab saaman haath me aa jaye. Pehle mat batana.</div></div>`:''}`;try{if(data.code)localStorage.setItem('kwik-last-code',JSON.stringify({c:data.code,t:Date.now(),s:S}))}catch(e){}
  scrollTo(0,0)};
 </script></body></html>
