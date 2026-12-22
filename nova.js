@@ -1,4 +1,4 @@
-window.NOVA_JS='v26';
+window.NOVA_JS='v27';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -136,7 +136,7 @@ async function doAuth(signup){
  clearTimeout(slow);
 }
 /* ---- v12: email OTP se login / naya account ---- */
-let otpWait=0,otpTimer=null;
+let otpWait=0,otpTimer=null,resetMode=false;
 function otpCooldown(){const b=$('#bOtp');clearInterval(otpTimer);otpWait=60;
  otpTimer=setInterval(()=>{otpWait--;if(otpWait<=0){clearInterval(otpTimer);b.disabled=false;b.textContent='📧 OTP dobara bhejo'}else{b.disabled=true;b.textContent='OTP dobara bhejo ('+otpWait+' sec baad)'}},1000);b.disabled=true}
 $('#bOtp').onclick=async()=>{
@@ -146,11 +146,11 @@ $('#bOtp').onclick=async()=>{
  try{
   if(typeof supabase==='undefined')throw new Error('Library load nahi hui, page refresh karo');
   if(!makeClient())throw new Error('Supabase URL aur key daalo');
-  const r=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:SITE+'nova.html'}});
+  const r=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:!resetMode,emailRedirectTo:SITE+'nova.html'}});
   if(r.error)throw r.error;
   $('#otpBox').style.display='block';$('#oC').focus();otpCooldown();
   amsg('OTP '+email+' par bhej diya. Email (Inbox ya Spam) dekho aur code yahan likho.')
- }catch(e){amsg('OTP nahi gaya: '+(e.message||e),1)}};
+ }catch(e){amsg(resetMode&&/signup|not allowed|not found/i.test(e.message||'')?'Is email se koi account nahi mila. Email sahi likho ya "Naya account" banao':'OTP nahi gaya: '+(e.message||e),1)}};
 async function otpGo(){
  const email=$('#aE').value.trim(),token=$('#oC').value.replace(/\D/g,'');
  if(!email)return amsg('Email likho',1);if(token.length<6)return amsg('Email me aaya poora OTP likho',1);
@@ -160,14 +160,35 @@ async function otpGo(){
   const r=await sb.auth.verifyOtp({email,token,type:'email'});
   if(r.error)throw r.error;
   if(!r.data||!r.data.session)throw new Error('Login nahi hua, dobara try karo');
-  amsg('Login ho gaya');$('#oC').value='';$('#otpBox').style.display='none';await enter(r.data.user)
+  $('#oC').value='';$('#otpBox').style.display='none';
+  if(resetMode){pendingUser=r.data.user;$('#npBox').style.display='block';$('#nP').focus();return amsg('OTP sahi hai. Ab naya password rakho')}
+  amsg('Login ho gaya');await enter(r.data.user)
  }catch(e){amsg('OTP galat ya purana hai: '+(e.message||e),1)}}
+let pendingUser=null;
+let fgClick=false;
+$('#bOtp').addEventListener('click',()=>{resetMode=fgClick;fgClick=false},true);
+$('#bForgot').onclick=()=>{
+ const email=$('#aE').value.trim();
+ if(!email)return amsg('Pehle upar apna Email likho, phir "Password bhool gaye" dabao',1);
+ $('#npBox').style.display='none';amsg('Password reset: aapke email par OTP bhej raha hoon...');fgClick=true;$('#bOtp').click()};
+$('#bNpGo').onclick=async()=>{
+ const a=$('#nP').value,b=$('#nP2').value;
+ if(a.length<6)return amsg('Password kam se kam 6 akshar ka rakho',1);
+ if(a!==b)return amsg('Dono password alag hain, dobara likho',1);
+ amsg('Password set ho raha hai...');
+ try{const r=await sb.auth.updateUser({password:a});if(r.error)throw r.error;
+  resetMode=false;$('#nP').value='';$('#nP2').value='';$('#npBox').style.display='none';$('#aP').value='';
+  amsg('Naya password set ho gaya ✓ Login ho gaya');await enter(pendingUser||(r.data&&r.data.user));pendingUser=null
+ }catch(e){amsg('Password nahi badla: '+(e.message||e)+(/same|different/i.test(e.message||'')?'':' (OTP purana ho gaya ho to "Password bhool gaye" dobara dabao)'),1)}};
 $('#bOtpGo').onclick=otpGo;
 $('#oC').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();otpGo()}};
 $('#fAuth').noValidate=true;
 $('#fAuth').onsubmit=e=>{e.preventDefault();doAuth(false)};
 $('#bLogin').onclick=e=>{e.preventDefault();doAuth(false)};
 $('#bSign').onclick=()=>doAuth(true);
+$('#bPw').onclick=async()=>{const p=prompt('Naya password likho (kam se kam 6 akshar):');if(p===null)return;if(p.length<6)return toast('Password kam se kam 6 akshar ka ho');
+ if(prompt('Naya password dobara likho:')!==p)return toast('Dono password alag the, dobara try karo');
+ const r=await sb.auth.updateUser({password:p});toast(r.error?'Nahi badla: '+r.error.message:'Password badal gaya ✓')};
 $('#bOut').onclick=async()=>{if(!confirm('Logout karna hai?'))return;try{await sb.auth.signOut()}catch(e){}
  db.items=[];db.sales=[];db.exp=[];db.chat=[];db.orders=[];db.store={slug:'',phone:'',base:db.store.base,area:''};db.owner=null;user=null;save();render();showAuth()};
 
