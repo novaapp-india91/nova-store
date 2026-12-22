@@ -1,4 +1,4 @@
-window.NOVA_JS='v28';
+window.NOVA_JS='v29';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -732,3 +732,46 @@ $('#pnTest').onclick=async()=>{const m=$('#pnMsg');if(!sb||!user){m.textContent=
 })();
 
 window.addEventListener('hashchange',()=>{try{renderPlan()}catch(e){}});
+
+/* ---- v29: Digital Khata (udhaar) ---- */
+let kh=[],khOpen=null;
+async function khLoad(){
+ if(!sb||!user){$('#khList').innerHTML='<p class="empty">Pehle login karo.</p>';return}
+ const r=await sb.from('khata_entries').select('*').order('created_at');
+ if(r.error){$('#khList').innerHTML='<p class="empty">'+(/khata_entries|schema cache|does not exist/i.test(r.error.message)?'Pehle kwiknook-khata.sql Supabase me Run karo.':esc(r.error.message))+'</p>';return}
+ kh=r.data||[];khRender()}
+function khParties(){
+ const m={};kh.forEach(e=>{const k=e.party.trim().toLowerCase();const p=m[k]||(m[k]={name:e.party.trim(),phone:'',bal:0,last:e.created_at,rows:[]});
+  p.bal+=(e.kind==='udhaar'?1:-1)*Number(e.amount);if(e.phone)p.phone=e.phone;if(e.created_at>p.last)p.last=e.created_at;p.rows.push(e)});
+ return Object.values(m)}
+function khRender(){
+ const ps=khParties(),q=($('#kQ').value||'').trim().toLowerCase(),all=$('#kAll').checked;
+ $('#khTot').textContent=inr(ps.reduce((s,p)=>s+Math.max(0,p.bal),0));
+ $('#kNames').innerHTML=ps.map(p=>'<option value="'+esc(p.name)+'">').join('');
+ const list=ps.filter(p=>(all||p.bal>0.005)&&(!q||p.name.toLowerCase().includes(q))).sort((a,b)=>b.bal-a.bal);
+ $('#khList').innerHTML=list.length?list.map(p=>{const k=p.name.toLowerCase(),open=khOpen===k;
+  return '<div class="card" style="margin-bottom:10px"><b>'+esc(p.name)+'</b>'+(p.phone?' · '+esc(p.phone):'')+'<div style="font-size:20px;font-weight:800" class="'+(p.bal>0.005?'low':'pos')+'">'+(p.bal>0.005?inr(p.bal)+' baaki':p.bal<-0.005?inr(-p.bal)+' zyada mila':'Hisaab barabar ✓')+'</div>'+
+  '<div class="row" style="margin:8px 0 0"><button class="btn g" data-kp="'+esc(k)+'">✅ Paisa mila</button><button class="btn g" data-kx="'+esc(k)+'">➕ Udhaar</button>'+(p.bal>0.005&&p.phone?'<button class="btn g" data-kw="'+esc(k)+'">📲 WhatsApp yaad</button>':'')+'<button class="btn g" data-ko="'+esc(k)+'">'+(open?'Chhupao':'Hisaab dekho')+'</button></div>'+
+  (open?'<div style="margin-top:8px">'+p.rows.slice().reverse().map(e=>'<div class="small" style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--line,#333)"><span>'+new Date(e.created_at).toLocaleDateString('en-IN',{day:'numeric',month:'short'})+' · '+(e.kind==='udhaar'?'Udhaar':'Mila')+(e.note?' · '+esc(e.note):'')+'</span><span><b class="'+(e.kind==='udhaar'?'low':'pos')+'">'+inr(e.amount)+'</b> <button class="btn g" style="padding:2px 8px" data-kd="'+e.id+'" aria-label="Ye entry hatao">✕</button></span></div>').join('')+'</div>':'')+'</div>'}).join(''):'<p class="empty">'+(kh.length?'Koi udhaar baaki nahi 🎉':'Abhi khata khaali hai. Upar se pehla hisaab jodo.')+'</p>'}
+async function khAdd(kind,name,phone,amt,note){
+ name=String(name||'').trim();amt=Number(amt);
+ if(!name)return toast('Grahak ka naam likho');if(!(amt>0))return toast('Rakam sahi likho');
+ if(!sb||!user)return toast('Pehle login karo');
+ const r=await sb.from('khata_entries').insert({party:name.slice(0,60),phone:(phone||'').replace(/[^\d+]/g,'').slice(0,15)||null,kind,amount:amt,note:(note||'').trim().slice(0,200)||null});
+ if(r.error)return toast('Nahi hua: '+r.error.message);
+ toast(kind==='udhaar'?'Udhaar likh liya ✓':'Paisa mila, hisaab kam ho gaya ✓');await khLoad();return true}
+$('#fKh').onsubmit=async e=>{e.preventDefault();if(await khAdd('udhaar',$('#kN').value,$('#kP').value,$('#kA').value,$('#kT').value)){$('#fKh').reset()}};
+$('#kJ').onclick=async()=>{if(await khAdd('jama',$('#kN').value,$('#kP').value,$('#kA').value,$('#kT').value)){$('#fKh').reset()}};
+$('#kQ').oninput=khRender;$('#kAll').onchange=khRender;
+$('#khList').onclick=async e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ const P=k=>khParties().find(p=>p.name.toLowerCase()===k);
+ if(d.ko!==undefined){khOpen=khOpen===d.ko?null:d.ko;return khRender()}
+ if(d.kp!==undefined){const p=P(d.kp),a=prompt(p.name+' ne kitna paisa diya? (₹)',p.bal>0?String(Math.round(p.bal)):'');if(a)await khAdd('jama',p.name,p.phone,a,'');return}
+ if(d.kx!==undefined){const p=P(d.kx),a=prompt(p.name+' ko kitna naya udhaar diya? (₹)');if(a)await khAdd('udhaar',p.name,p.phone,a,'');return}
+ if(d.kw!==undefined){const p=P(d.kw);let n=p.phone.replace(/\D/g,'');if(n.length===10)n='91'+n;
+  const t='Namaste '+p.name+' ji, '+db.shop+' me aapka '+inr(p.bal)+' udhaar baaki hai. Jab suvidha ho tab de dijiye. Dhanyavaad 🙏';
+  window.open('https://wa.me/'+n+'?text='+encodeURIComponent(t),'_blank','noopener');return}
+ if(d.kd!==undefined){if(!confirm('Ye entry hata dein? (galti se likhi ho tabhi)'))return;
+  const r=await sb.from('khata_entries').delete().eq('id',d.kd);if(r.error)return toast('Nahi hata: '+r.error.message);toast('Entry hat gayi');await khLoad()}};
+(function(){const _s2=show;show=function(v){_s2(v);if(v==='khata')khLoad()}})();

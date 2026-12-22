@@ -82,7 +82,7 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 
 <nav>
 <div class="logo">Kwiknook</div>
-<button data-v="home" class="on">Overview</button><button data-v="stock">Stock</button><button data-v="bill">Bill</button><button data-v="sales">Bikri</button><button data-v="exp">Kharcha</button><button data-v="orders">Orders</button><button data-v="wallet">Wallet</button><button data-v="ai">AI Assistant</button><button data-v="set">Settings</button>
+<button data-v="home" class="on">Overview</button><button data-v="stock">Stock</button><button data-v="bill">Bill</button><button data-v="sales">Bikri</button><button data-v="exp">Kharcha</button><button data-v="orders">Orders</button><button data-v="khata">Khata</button><button data-v="wallet">Wallet</button><button data-v="ai">AI Assistant</button><button data-v="set">Settings</button>
 </nav>
 <main>
 <section id="home" class="on">
@@ -136,6 +136,16 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 <div class="card"><form id="fExp" class="row"><input id="eN" placeholder="Kis cheez ka kharcha" required><input id="eA" type="number" min="0" step="any" placeholder="Rakam" required><button class="btn">Kharcha jodo</button></form>
 <div id="tExp"></div></div></section>
 
+<section id="khata"><h1>Digital Khata (udhaar)</h1>
+<div class="card stat" style="margin-bottom:14px"><b id="khTot">₹0</b><span>Kul udhaar baaki (grahakon se lena hai)</span></div>
+<div class="card"><h2>Naya hisaab</h2>
+<form id="fKh"><input id="kN" list="kNames" placeholder="Grahak ka naam" maxlength="60" required autocomplete="off"><datalist id="kNames"></datalist>
+<input id="kP" type="tel" placeholder="Phone (WhatsApp yaad dilane ke liye, zaroori nahi)" maxlength="15">
+<input id="kA" type="number" min="1" step="any" placeholder="Rakam ₹" required>
+<input id="kT" placeholder="Kis cheez ka (zaroori nahi)" maxlength="200">
+<div class="row"><button class="btn" id="kU" type="submit">➕ Udhaar diya</button><button class="btn g" id="kJ" type="button">✅ Paisa mila</button></div></form></div>
+<div class="card" style="margin-top:14px"><div class="row" style="margin-bottom:10px"><input id="kQ" type="search" placeholder="Naam se khojo..." autocomplete="off"><label class="small" style="white-space:nowrap"><input type="checkbox" id="kAll"> Chuke hue bhi</label></div><div id="khList"></div></div></section>
+
 <section id="orders"><h1>Online Orders</h1><div class="card"><div id="tOrders"></div></div></section>
 
 <section id="ai"><h1>AI Assistant</h1>
@@ -176,12 +186,12 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 <div id="billView"><div class="paper"><div id="billBody"></div>
 <div class="row noprint" style="margin-top:14px"><button class="btn" id="bvWa" type="button">WhatsApp par bhejo</button><button class="btn g" id="bvPrint" type="button" style="color:#111;border-color:#999">Print / PDF</button><button class="btn g" id="bvClose" type="button" style="color:#111;border-color:#999">Band karo</button></div></div></div>
 <div id="toast"></div>
-<script src="nova.js?v=28"></script><script>
+<script src="nova.js?v=29"></script><script>
 (function(){var d=document.getElementById('dbg');if(!d)return;var errs=[];
 window.addEventListener('error',function(e){errs.push(e.message||'error');show()});
 window.addEventListener('unhandledrejection',function(e){errs.push(String(e.reason&&e.reason.message||e.reason));show()});
 function show(){d.innerHTML=st()+(errs.length?'<br>Error: '+errs.join(' | '):'')}
-function st(){return 'Page v28 | JS: '+(window.NOVA_JS||'<b>PURANI/NAHI MILI</b>')+' | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
+function st(){return 'Page v29 | JS: '+(window.NOVA_JS||'<b>PURANI/NAHI MILI</b>')+' | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
 setTimeout(show,800);setTimeout(show,3000);})();
 </script>
 </body></html>
