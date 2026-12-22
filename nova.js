@@ -1,4 +1,4 @@
-window.NOVA_JS='v29';
+window.NOVA_JS='v30';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -441,7 +441,7 @@ function renderWallet(){
  $('#wOrd').innerHTML=lo.length?`<table><tr><th>Grahak</th><th>Rakam</th><th>Aapko</th></tr>${lo.map(o=>`<tr><td>${esc(o.name)}</td><td>${inr(o.total)}</td><td class="pos">${inr(net(o))}</td></tr>`).join('')}</table>`:'<p class="empty">Abhi koi delivered order nahi.</p>'}
 
 /* ---- v10: monthly plan (dukaandaar se har mahine fee) ---- */
-const PLAN_PRICE=99;            // ₹ har mahine. Badalna ho to yahan number badlo.
+const PLAN_PRICE=299;            // ₹ har mahine. Badalna ho to yahan number badlo.
 const NOVA_UPI='';              // apni UPI ID yahan likho, jaise 'naam@upi'. Khaali ho to dukaandaar ko "Kwiknook se poochho" dikhega.
 let plan=null,planErr='';
 async function loadPlan(){
