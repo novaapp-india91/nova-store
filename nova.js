@@ -1,4 +1,4 @@
-window.NOVA_JS='v22';
+window.NOVA_JS='v24';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -432,7 +432,11 @@ function renderPlan(){
  else msg='Aapka plan '+plan.paid_till+' tak chalu hai ('+d+' din baaki). Har mahine ₹'+PLAN_PRICE+'.';
  t.textContent=msg;
  b.style.display=bad?'block':'none';b.style.borderColor='var(--bad)';b.textContent=msg;
- $('#admCard').style.display=plan.is_admin?'block':'none'}
+ $('#admCard').style.display=plan.is_admin?'block':'none';
+ /* v24: admin wala delivery-boy card sirf admin ko. Pehli baar admin banne ke liye link ke aakhir me #admin lagao */
+ const rc=$('#rdCard'),cl=$('#adClaim');
+ if(rc)rc.style.display=(plan.is_admin||location.hash==='#admin')?'block':'none';
+ if(cl&&cl.parentElement)cl.parentElement.style.display=plan.is_admin?'none':''}
 $('#admLoad').onclick=async()=>{
  const m=t=>{$('#admMsg').textContent=t};m('Aa raha hai...');
  const r=await sb.rpc('admin_list');if(r.error)return m('Nahi aaya: '+r.error.message);
@@ -673,3 +677,5 @@ $('#pnTest').onclick=async()=>{const m=$('#pnMsg');if(!sb||!user){m.textContent=
   m.textContent='Chrome ⋮ (teen dot) dabao → "Install app" ya "Add to Home screen" → Install. Agar ye option na dikhe to pehle page ek baar refresh karo.'};
  addEventListener('appinstalled',()=>{c.style.display='none'});
 })();
+
+window.addEventListener('hashchange',()=>{try{renderPlan()}catch(e){}});
