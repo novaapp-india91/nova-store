@@ -1,4 +1,4 @@
-window.NOVA_JS='v27';
+window.NOVA_JS='v28';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -8,6 +8,8 @@ const K='nova_v1';
 const SB_URL='https://aaaqdkgmmuuretlxglzh.supabase.co',SB_KEY='sb_publishable_wdxUiJ5ENY1rL7ecW-9n5w_ITgYp7Ja';
 const SITE='https://novaapp-india91.github.io/nova-store/';
 let db={shop:'Meri Dukaan',items:[],sales:[],exp:[],chat:[],owner:null,store:{slug:'',phone:'',base:SITE+'store.html',area:''},orders:[],cfg:{url:SB_URL,key:SB_KEY,fn:'rapid-task'}};
+let actx=null,alarmT=null,alarmOn=true,seenOrd=null;
+try{alarmOn=localStorage.getItem('kwik-alarm')!=='0'}catch(e){}
 try{const s=localStorage.getItem(K);if(s)db={...db,...JSON.parse(s)}}catch(e){}
 if(!db.cfg.fn||db.cfg.fn==='ai-chat')db.cfg.fn='rapid-task';
 if(!db.cfg.url)db.cfg.url=SB_URL;if(!db.cfg.key)db.cfg.key=SB_KEY;
@@ -186,6 +188,10 @@ $('#fAuth').noValidate=true;
 $('#fAuth').onsubmit=e=>{e.preventDefault();doAuth(false)};
 $('#bLogin').onclick=e=>{e.preventDefault();doAuth(false)};
 $('#bSign').onclick=()=>doAuth(true);
+const syncAl=()=>{$('#bAl').textContent='🔔 Order alarm: '+(alarmOn?'CHALU':'BAND')};
+$('#bAl').onclick=()=>{aUnlock();alarmOn=!alarmOn;try{localStorage.setItem('kwik-alarm',alarmOn?'1':'0')}catch(e){}if(!alarmOn&&alarmT)alarmStop();syncAl();if(alarmOn)beep()};
+$('#bAlT').onclick=()=>{aUnlock();setTimeout(()=>{beep();try{navigator.vibrate&&navigator.vibrate([400,150,400])}catch(e){}toast('Ye alarm ki awaaz hai. Awaaz na aaye to phone ka media volume badhao')},150)};
+syncAl();
 $('#bPw').onclick=async()=>{const p=prompt('Naya password likho (kam se kam 6 akshar):');if(p===null)return;if(p.length<6)return toast('Password kam se kam 6 akshar ka ho');
  if(prompt('Naya password dobara likho:')!==p)return toast('Dono password alag the, dobara try karo');
  const r=await sb.auth.updateUser({password:p});toast(r.error?'Nahi badla: '+r.error.message:'Password badal gaya ✓')};
@@ -555,6 +561,30 @@ $('#bReset').onclick=async()=>{if(!confirm('Cloud aur phone, dono jagah ka sara 
  db.items=[];db.sales=[];db.exp=[];db.chat=[];db.orders=[];save();render()};
 addEventListener('resize',chart);
 
+/* ---- v28: naye order ka tez alarm (app khula ho tab) ---- */
+function aUnlock(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
+addEventListener('pointerdown',aUnlock,{passive:true});
+function beep(){if(!actx)return;try{const t=actx.currentTime;[0,.28,.56].forEach((d,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=i%2?1100:1500;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.9,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.24);o.connect(g);g.connect(actx.destination);o.start(t+d);o.stop(t+d+.26)})}catch(e){}}
+function alarmStart(n){
+ if(!alarmOn||alarmT)return;
+ let b=document.getElementById('alarmBar');
+ if(!b){b=document.createElement('div');b.id='alarmBar';b.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#d62828;color:#fff;font-weight:800;font-size:18px;padding:16px;border-radius:14px;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.5)';document.body.appendChild(b)}
+ b.textContent='🔔 NAYA ORDER AAYA! Dabao aur dekho'+(n>1?' ('+n+')':'');b.style.display='block';
+ b.onclick=alarmStop;
+ const ring=()=>{beep();try{navigator.vibrate&&navigator.vibrate([400,150,400,150,400])}catch(e){}};
+ ring();alarmT=setInterval(ring,2200)}
+function alarmStop(){
+ clearInterval(alarmT);alarmT=null;try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}
+ const b=document.getElementById('alarmBar');if(b)b.style.display='none';
+ try{show('orders')}catch(e){}}
+function checkAlarm(){
+ const ids=db.orders.map(o=>String(o.id));
+ if(!seenOrd){seenOrd=new Set(ids);return}
+ const fresh=db.orders.filter(o=>o.status==='new'&&!seenOrd.has(String(o.id)));
+ ids.forEach(i=>seenOrd.add(i));
+ if(fresh.length)alarmStart(fresh.length);
+ if(alarmT&&!db.orders.some(o=>o.status==='new'))alarmStop()}
+document.addEventListener('click',e=>{if(e.target.closest('[data-os]')&&alarmT)alarmStop()},true);
 /* ---- Kwiknook delivery boys: auto dispatch (v14) ---- */
 const DELIVERY_FEE=20; // sirf dikhane ke liye; asli charge server me fixed Rs 20 hai (nova-riders.sql)
 let delv={},dispBusy=false,dispMsg='';
@@ -580,6 +610,7 @@ async function pollOrders(){
  if(od.error)return;
  const old=db.orders.length;
  db.orders=od.data.map(o=>({id:o.id,name:o.customer_name,phone:o.phone,address:o.address,total:+o.total,status:o.status,kind:o.kind||'delivery',d:day(new Date(o.created_at)),items:(o.order_items||[]).map(i=>({item_id:i.item_id,name:i.item_name,qty:+i.qty,price:+i.price}))}));
+ checkAlarm();
  await loadDelivery();await autoDispatch();save();
  if(db.orders.length!==old&&!$('#set').classList.contains('on'))render();
  else if($('#orders').classList.contains('on'))render()}
