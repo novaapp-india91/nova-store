@@ -1,4 +1,4 @@
-window.NOVA_JS='v21';
+window.NOVA_JS='v22';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -216,7 +216,7 @@ $('#bLink').onclick=async()=>{const t=db.store;if(!t.slug||!t.base)return toast(
  const link=t.base+(t.base.includes('?')?'&':'?')+'s='+encodeURIComponent(t.slug)+'&u='+encodeURIComponent(db.cfg.url)+'&k='+encodeURIComponent(db.cfg.key);
  try{await navigator.clipboard.writeText(link);toast('Link copy ho gaya')}catch(e){prompt('Ye link copy karo:',link)}};
 
-/* ---- NOVA Market ---- */
+/* ---- Kwiknook Market ---- */
 const nmMsg=t=>{$('#nmMsg').textContent=t};
 $('#nmSave').onclick=()=>{
  if(!sb||!user)return nmMsg('Pehle login karo.');
@@ -282,7 +282,7 @@ $('#fChat').onsubmit=async e=>{e.preventDefault();
  cloud(sb&&sb.from('chat_messages').insert({role:'user',content:v}));
  const s=stats(),t=day(),sold=db.sales.filter(x=>x.d===t).map(x=>x.name+' '+x.qty+' bika').join(', ')||'kuch nahi';
  const orders=db.orders.filter(o=>o.status==='new'||o.status==='confirmed').map(o=>o.name+' ('+ST[o.status]+'): '+o.items.map(i=>i.name+' x'+i.qty).join(', ')+' ₹'+o.total).join('; ')||'koi pending nahi';
- const ctx=`Dukaan: ${db.shop}. Stock: ${db.items.map(i=>i.name+': '+i.qty+' bacha, kharid bhav ₹'+i.cost+', bikri bhav ₹'+i.price).join('; ')||'khali'}. Aaj ki bikri ₹${s.rev}, aaj ka munafa ₹${s.net} (kharcha ghatakar). Aaj bika: ${sold}. Kam stock (5 ya kam bacha): ${db.items.filter(i=>i.qty<=5).map(i=>i.name).join(', ')||'koi nahi'}. Online orders (pending): ${orders}. Dukaan ke sawal ho to sirf isi data se jawab do, andaza mat lagao. Dukaan se alag sawal par aam jaankari se sikhao. ${ACT_RULES}`;
+ const ctx=`Zaroori: is app ka naam Kwiknook hai (pehle NOVA tha). Apne aap ko hamesha Kwiknook bolo, NOVA nahi. Dukaan: ${db.shop}. Stock: ${db.items.map(i=>i.name+': '+i.qty+' bacha, kharid bhav ₹'+i.cost+', bikri bhav ₹'+i.price).join('; ')||'khali'}. Aaj ki bikri ₹${s.rev}, aaj ka munafa ₹${s.net} (kharcha ghatakar). Aaj bika: ${sold}. Kam stock (5 ya kam bacha): ${db.items.filter(i=>i.qty<=5).map(i=>i.name).join(', ')||'koi nahi'}. Online orders (pending): ${orders}. Dukaan ke sawal ho to sirf isi data se jawab do, andaza mat lagao. Dukaan se alag sawal par aam jaankari se sikhao. ${ACT_RULES}`;
  try{const rep=await ask(db.chat.filter(m=>!/^Ho gaya:|^Theek hai, kuch nahi/.test(m.t)).slice(-30).map(m=>({role:m.r,content:m.t})),ctx);
   const p=parseAct(rep);say('assistant',p.text||'Theek hai');
   if(p.acts&&p.acts.length)pend=p.acts}
@@ -396,7 +396,7 @@ $('#bScan').onclick=async()=>{
    zxr.decodeFromVideoDevice(undefined,'scanV',(r)=>{if(r)onCode(r.getText())}).catch(e=>scanMsg('Scanner nahi chala: '+e.message));
   }catch(e){stopScan();scanMsg('Scanner nahi chala: '+e.message+'. Neeche barcode haath se likh sakte ho.')}}};
 
-/* ---- v9: NOVA Wallet (hisaab) ---- */
+/* ---- v9: Kwiknook Wallet (hisaab) ---- */
 const COMMISSION_PCT=0; // dukaandaar se commission: 0%. Badalna ho to yahan number badlo.
 function renderWallet(){
  const dl=db.orders.filter(o=>o.status==='delivered'),t=day(),mo=t.slice(0,7);
@@ -406,7 +406,7 @@ function renderWallet(){
  $('#w2').textContent=inr(sum(dl.filter(o=>(o.d||'').startsWith(mo)),net));
  $('#w3').textContent=inr(sum(dl,net));
  $('#w4').textContent=inr(sum(dl,com));
- $('#wNote').innerHTML=(COMMISSION_PCT>0?'NOVA har online order par <b>'+COMMISSION_PCT+'%</b> commission leta hai.':'NOVA aapse <b>koi commission nahi</b> leta. Online order ki poori rakam aapki hai.')+'<br>Abhi saare online order <b>cash on delivery</b> hain: grahak ka paisa aapko seedha milta hai, isliye wallet abhi sirf hisaab dikhata hai. Jab grahak UPI se online payment karne lagenge, tab ye paisa NOVA se guzarkar roz shaam aapke bank me jayega (ye hissa abhi baaki hai).';
+ $('#wNote').innerHTML=(COMMISSION_PCT>0?'Kwiknook har online order par <b>'+COMMISSION_PCT+'%</b> commission leta hai.':'Kwiknook aapse <b>koi commission nahi</b> leta. Online order ki poori rakam aapki hai.')+'<br>Abhi saare online order <b>cash on delivery</b> hain: grahak ka paisa aapko seedha milta hai, isliye wallet abhi sirf hisaab dikhata hai. Jab grahak UPI se online payment karne lagenge, tab ye paisa Kwiknook se guzarkar roz shaam aapke bank me jayega (ye hissa abhi baaki hai).';
  const by={};dl.forEach(o=>{const k=o.d||'-';(by[k]=by[k]||{n:0,b:0,c:0,m:0});by[k].n++;by[k].b+=o.total;by[k].c+=com(o);by[k].m+=net(o)});
  const ks=Object.keys(by).sort().reverse().slice(0,14);
  $('#wDays').innerHTML=ks.length?`<table><tr><th>Din</th><th>Order</th><th>Bikri</th><th>Commission</th><th>Aapko</th></tr>${ks.map(k=>`<tr><td>${esc(k)}</td><td>${by[k].n}</td><td>${inr(by[k].b)}</td><td>${inr(by[k].c)}</td><td class="pos">${inr(by[k].m)}</td></tr>`).join('')}</table><p class="small" style="margin-top:8px">Tareekh order aane ki hai. Sirf "Delivered" order gine jaate hain.</p>`:'<p class="empty">Abhi koi delivered online order nahi hai.</p>';
@@ -415,7 +415,7 @@ function renderWallet(){
 
 /* ---- v10: monthly plan (dukaandaar se har mahine fee) ---- */
 const PLAN_PRICE=99;            // ₹ har mahine. Badalna ho to yahan number badlo.
-const NOVA_UPI='';              // apni UPI ID yahan likho, jaise 'naam@upi'. Khaali ho to dukaandaar ko "NOVA se poochho" dikhega.
+const NOVA_UPI='';              // apni UPI ID yahan likho, jaise 'naam@upi'. Khaali ho to dukaandaar ko "Kwiknook se poochho" dikhega.
 let plan=null,planErr='';
 async function loadPlan(){
  if(!sb||!user)return;
@@ -425,7 +425,7 @@ async function loadPlan(){
 function renderPlan(){
  const b=$('#planBanner'),t=$('#planTxt');if(!b||!t)return;
  if(!plan){t.textContent=planErr?'Plan ki jaankari nahi aayi ('+planErr+'). nova-plans.sql Run karna baaki hai.':'Login karke dekho.';b.style.display='none';return}
- const d=+plan.days_left,pay=NOVA_UPI?'₹'+PLAN_PRICE+' is UPI par bhejo: '+NOVA_UPI+' (jaisa bhejo, NOVA ko screenshot/naam bata do).':'Plan badhwane ke liye NOVA se sampark karo (₹'+PLAN_PRICE+' har mahine).';
+ const d=+plan.days_left,pay=NOVA_UPI?'₹'+PLAN_PRICE+' is UPI par bhejo: '+NOVA_UPI+' (jaisa bhejo, Kwiknook ko screenshot/naam bata do).':'Plan badhwane ke liye Kwiknook se sampark karo (₹'+PLAN_PRICE+' har mahine).';
  let msg,bad=false;
  if(d<0){msg='Aapka plan '+(-d)+' din pehle khatam ho gaya. Market me aapki dukaan abhi chhupi hai. Aapka hisaab-kitaab (stock, bikri, bill) pehle jaisa chal raha hai. '+pay;bad=true}
  else if(d<=7){msg='Aapka plan '+d+' din me khatam hoga ('+plan.paid_till+'). '+pay;bad=true}
@@ -530,7 +530,7 @@ $('#bReset').onclick=async()=>{if(!confirm('Cloud aur phone, dono jagah ka sara 
  db.items=[];db.sales=[];db.exp=[];db.chat=[];db.orders=[];save();render()};
 addEventListener('resize',chart);
 
-/* ---- NOVA delivery boys: auto dispatch (v14) ---- */
+/* ---- Kwiknook delivery boys: auto dispatch (v14) ---- */
 const DELIVERY_FEE=20; // sirf dikhane ke liye; asli charge server me fixed Rs 20 hai (nova-riders.sql)
 let delv={},dispBusy=false,dispMsg='';
 const DST={assigned:'Boy ko diya gaya',picked:'Saaman le gaya (raste me)',delivered:'Boy ne deliver kar diya',cancelled:'Delivery band'};
@@ -540,7 +540,7 @@ async function loadDelivery(){
  const r=await sb.rpc('my_dispatches');
  if(r.error){delv={};dispMsg=r.error.message.indexOf('my_dispatches')>=0?'Delivery ke liye nova-riders.sql Run karo':r.error.message;return}
  dispMsg='';delv={};(r.data||[]).forEach(d=>{delv[d.order_id]=d})}
-// Naya order aate hi NOVA apne aap delivery boy ko de deta hai (jo boy duty par hai aur sabse kam kaam wala)
+// Naya order aate hi Kwiknook apne aap delivery boy ko de deta hai (jo boy duty par hai aur sabse kam kaam wala)
 async function autoDispatch(){
  if(!sb||!user||dispBusy||dispMsg)return;dispBusy=true;let changed=false;
  try{for(const o of db.orders){
@@ -566,7 +566,7 @@ function delivHtml(o){
  if(d&&d.status!=='cancelled'){
   h+='<div style="margin-top:6px">🛵 <b>'+esc(d.rider_name||'Delivery boy')+'</b> · Boy ID <b>'+esc(d.rider_code||'-')+'</b>'+(d.rider_phone?' · <a href="tel:'+esc(d.rider_phone)+'">'+esc(d.rider_phone)+'</a>':'')+' — '+(DST[d.status]||d.status)+'</div>';
   if(d.status==='assigned')h+='<div class="card" style="margin:8px 0 0;border-color:var(--ac)"><div class="small">🔐 Pickup code (sirf dukaandaar ko dikhta hai)</div><div style="font-size:28px;font-weight:800;letter-spacing:6px">'+esc(d.pickup_code)+'</div><div class="small">Saaman tabhi do jab boy ka Boy ID <b>'+esc(d.rider_code||'')+'</b> ho aur wo ye code apne phone me daale. Boy ko ye code mat bolo, wo aapse maangega.</div><div class="row" style="margin:8px 0 0"><button class="btn g" type="button" data-rea="'+esc(o.id)+'">Doosra boy do</button></div></div>';
- }else if(o.status==='new'||o.status==='confirmed')h+='<div class="small" style="margin-top:6px">⏳ '+(dispMsg||'Abhi koi delivery boy duty par nahi hai. NOVA apne aap dhoondhta rahega.')+'</div>';
+ }else if(o.status==='new'||o.status==='confirmed')h+='<div class="small" style="margin-top:6px">⏳ '+(dispMsg||'Abhi koi delivery boy duty par nahi hai. Kwiknook apne aap dhoondhta rahega.')+'</div>';
  return h}
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-rea]');if(!b||!sb)return;
@@ -579,17 +579,17 @@ setStatus=function(id,to){_setStatus(id,to);if(to==='cancelled'&&sb)cloud(sb.rpc
 const rdCopy=async()=>{const u=SITE+'delivery.html';try{await navigator.clipboard.writeText(u);toast('Link copy ho gaya')}catch(_){prompt('Delivery boy ban-ne ka link:',u)}};
 $('#adClaim').onclick=async()=>{
  if(!sb||!user)return toast('Pehle login karo');
- if(!confirm('Is account ('+user.email+') ko NOVA admin banana hai? Ye sirf tab hota hai jab abhi koi admin na ho.'))return;
+ if(!confirm('Is account ('+user.email+') ko Kwiknook admin banana hai? Ye sirf tab hota hai jab abhi koi admin na ho.'))return;
  const r=await sb.rpc('claim_admin');
  if(r.error)return toast(/claim_admin|schema cache/i.test(r.error.message)?'Pehle nova-admin-claim.sql Supabase me Run karo':'Nahi hua: '+r.error.message);
  if(!r.data)return toast('Admin pehle se bana hua hai (agar aap hi ho to "Delivery boy dikhao" dabao, warna us account se login karo).');
- toast('Aap ab NOVA admin ho ✓');await loadPlan();$('#rdLoad').click()};
+ toast('Aap ab Kwiknook admin ho ✓');await loadPlan();$('#rdLoad').click()};
 $('#rdLink').onclick=rdCopy;$('#rdLink2').onclick=rdCopy;
-$('#rdWa').href='https://wa.me/?text='+encodeURIComponent('NOVA delivery boy banne ke liye yahan request bhejo: '+SITE+'delivery.html');
+$('#rdWa').href='https://wa.me/?text='+encodeURIComponent('Kwiknook delivery boy banne ke liye yahan request bhejo: '+SITE+'delivery.html');
 function rdWho(){const w=$('#rdWho');if(w)w.textContent=user?('Aap abhi is email se login ho: '+user.email):''}
 $('#rdLoad').onclick=async()=>{
  const m=t=>{$('#rdMsg').textContent=t};rdWho();m('Aa raha hai...');
- const r=await sb.rpc('admin_riders');if(r.error)return m(/admin/i.test(r.error.message)?'Ye account abhi NOVA admin nahi hai. Supabase me nova-make-admin.sql isi email ke saath Run karo (upar likha email).':/admin_riders|schema cache/i.test(r.error.message)?'nova-riders.sql abhi Run nahi hui. Pehle use Supabase me Run karo.':'Nahi aaya: '+r.error.message);
+ const r=await sb.rpc('admin_riders');if(r.error)return m(/admin/i.test(r.error.message)?'Ye account abhi Kwiknook admin nahi hai. Supabase me nova-make-admin.sql isi email ke saath Run karo (upar likha email).':/admin_riders|schema cache/i.test(r.error.message)?'nova-riders.sql abhi Run nahi hui. Pehle use Supabase me Run karo.':'Nahi aaya: '+r.error.message);
  m(r.data.length+' delivery boy request / member');
  $('#rdList').innerHTML=r.data.length?r.data.map(x=>'<div class="card" style="margin-bottom:10px"><b>'+esc(x.name)+'</b> · '+esc(x.phone)+'<div class="small">'+esc(x.email||'')+' · '+esc(x.area||'')+'</div><div class="small">Status: <b class="'+(x.status==='approved'?'pos':'low')+'">'+(x.status==='approved'?'Manjoor ('+esc(x.rider_code)+')':x.status==='blocked'?'Band':'Intezaar me')+'</b>'+(x.status==='approved'?' · '+(x.on_duty?'duty par':'duty band')+' · deliver: '+x.delivered:'')+'</div><div class="row" style="margin:8px 0 0">'+(x.status!=='approved'?'<button class="btn" type="button" data-rs="approved" data-rid="'+x.id+'">✅ Manjoor karo, ID do</button>':'')+(x.status!=='blocked'?'<button class="btn g" type="button" data-rs="blocked" data-rid="'+x.id+'">Band karo</button>':'')+'</div></div>').join(''):'<p class="empty">Abhi koi request nahi.</p>'};
 $('#rdList').onclick=async e=>{const b=e.target.closest('[data-rs]');if(!b)return;
@@ -669,7 +669,7 @@ $('#pnTest').onclick=async()=>{const m=$('#pnMsg');if(!sb||!user){m.textContent=
  if(isApp()){c.style.display='none';return}
  b.onclick=async()=>{
   if(window.__ip){window.__ip.prompt();let r;try{r=await window.__ip.userChoice}catch(e){}window.__ip=null;
-   m.textContent=r&&r.outcome==='accepted'?'✅ Install ho gaya. Home screen / app list me "NOVA" dhundo.':'Install nahi hua. Dobara dabao.';return}
+   m.textContent=r&&r.outcome==='accepted'?'✅ Install ho gaya. Home screen / app list me "Kwiknook" dhundo.':'Install nahi hua. Dobara dabao.';return}
   m.textContent='Chrome ⋮ (teen dot) dabao → "Install app" ya "Add to Home screen" → Install. Agar ye option na dikhe to pehle page ek baar refresh karo.'};
  addEventListener('appinstalled',()=>{c.style.display='none'});
 })();

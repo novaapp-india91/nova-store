@@ -3,9 +3,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0a0c14">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NOVA">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kwiknook">
 <script>window.__ip=null;addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__ip=e})</script>
-<title>NOVA</title>
+<title>Kwiknook</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
 <script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"><\/script>')</script>
@@ -64,7 +64,7 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 .ph{display:inline-flex;width:44px;height:44px;border:1px dashed var(--line,#999);border-radius:10px;overflow:hidden;align-items:center;justify-content:center;cursor:pointer;position:relative}.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}</style></head><body>
 
 <div id="auth"><div class="card">
-<div class="logo">NOVA</div>
+<div class="logo">Kwiknook</div>
 <p class="small" style="text-align:center;margin-bottom:16px">Apni dukaan me login karo</p>
 <form id="fAuth">
 <input id="aE" type="email" placeholder="Email" autocomplete="email" required>
@@ -79,12 +79,12 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 </form></div></div>
 
 <nav>
-<div class="logo">NOVA</div>
+<div class="logo">Kwiknook</div>
 <button data-v="home" class="on">Overview</button><button data-v="stock">Stock</button><button data-v="bill">Bill</button><button data-v="sales">Bikri</button><button data-v="exp">Kharcha</button><button data-v="orders">Orders</button><button data-v="wallet">Wallet</button><button data-v="ai">AI Assistant</button><button data-v="set">Settings</button>
 </nav>
 <main>
 <section id="home" class="on">
-<h1 id="shopName">NOVA</h1>
+<h1 id="shopName">Kwiknook</h1>
 <div id="planBanner" class="card" style="display:none"></div>
 <div class="grid">
 <div class="card stat"><b id="s1">₹0</b><span>Aaj ki bikri</span></div>
@@ -102,8 +102,8 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 <button class="btn">Item jodo</button></form>
 <div id="tItems"></div></div></section>
 
-<section id="wallet"><h1>NOVA Wallet</h1>
-<div class="grid"><div class="card stat"><b id="w1">₹0</b><span>Aaj ki online kamai</span></div><div class="card stat"><b id="w2">₹0</b><span>Is mahine ki online kamai</span></div><div class="card stat"><b id="w3">₹0</b><span>Ab tak ki kul kamai</span></div><div class="card stat"><b id="w4">₹0</b><span>NOVA ka commission</span></div></div>
+<section id="wallet"><h1>Kwiknook Wallet</h1>
+<div class="grid"><div class="card stat"><b id="w1">₹0</b><span>Aaj ki online kamai</span></div><div class="card stat"><b id="w2">₹0</b><span>Is mahine ki online kamai</span></div><div class="card stat"><b id="w3">₹0</b><span>Ab tak ki kul kamai</span></div><div class="card stat"><b id="w4">₹0</b><span>Kwiknook ka commission</span></div></div>
 <div class="card"><h2>Wallet kaise kaam karta hai</h2><p class="small" id="wNote"></p></div>
 <div class="card"><h2>Roz ka settlement</h2><div id="wDays"></div></div>
 <div class="card"><h2>Pichhle delivered orders</h2><div id="wOrd"></div></div></section>
@@ -121,7 +121,7 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 <div class="row"><button class="btn" id="bDone" type="button">✔ Bill banao</button><button class="btn g" id="bClr" type="button">Bill saaf karo</button></div>
 </div>
 <div class="card"><h2>Pichhle bill</h2><div id="bHist"></div><div class="row" style="margin-top:10px"><button class="btn g" id="bVerify" type="button">🔒 Bill jaanch (kisi ne badla to nahi?)</button></div><p class="small" id="vMsg"></p></div>
-<div class="card"><h2>Din ka hisaab (galle ka cash milan)</h2><p class="small" style="margin-bottom:10px">Roz shaam ko galla gin kar likho. NOVA batayega ki hisaab se kitna hona chahiye aur fark kitna hai.</p>
+<div class="card"><h2>Din ka hisaab (galle ka cash milan)</h2><p class="small" style="margin-bottom:10px">Roz shaam ko galla gin kar likho. Kwiknook batayega ki hisaab se kitna hona chahiye aur fark kitna hai.</p>
 <div class="row"><input id="cOpen" type="number" min="0" step="any" placeholder="Subah galle me kitna tha (₹)"><input id="cCnt" type="number" min="0" step="any" placeholder="Abhi galle me gina hua (₹)"></div>
 <p class="small" id="cInfo" style="margin-bottom:10px"></p>
 <div class="row"><button class="btn" id="cDone" type="button">Din band karo aur save karo</button></div><p class="small" id="cMsg"></p><div id="cHist"></div></div></section>
@@ -151,18 +151,18 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 <div class="row"><input id="stSlug" placeholder="Store ka naam (english, jaise meri-dukaan)"><input id="stPhone" placeholder="Dukaan ka phone"></div>
 <div class="row"><input id="stBase" placeholder="store.html ka online address (https://...)"></div>
 <div class="row"><button class="btn" id="bStore">Store save karo</button><button class="btn g" id="bLink">Store link copy karo</button></div></div>
-<div class="card"><h2>NOVA Market (paas ki dukaan)</h2><p class="small" style="margin-bottom:10px">Dukaan par khade hokar location save karo, taaki paas ke grahak aapko Market me dekh sakein.</p>
+<div class="card"><h2>Kwiknook Market (paas ki dukaan)</h2><p class="small" style="margin-bottom:10px">Dukaan par khade hokar location save karo, taaki paas ke grahak aapko Market me dekh sakein.</p>
 <div class="row"><input id="nmArea" placeholder="Area / mohalla (jaise Naranpura, Ahmedabad)"></div>
 <div class="row"><button class="btn" id="nmSave" type="button">📍 Dukaan ki location save karo</button><button class="btn g" id="nmLink" type="button">Market link copy karo</button></div>
 <p class="small" id="nmMsg"></p></div>
-<div class="card" id="instCard"><h2>📲 NOVA app install karo</h2><p class="small" style="margin-bottom:10px">Phone ki home screen par NOVA ka icon aa jayega, aur ye bina Chrome ke address bar ke asli app ki tarah khulega.</p>
+<div class="card" id="instCard"><h2>📲 Kwiknook app install karo</h2><p class="small" style="margin-bottom:10px">Phone ki home screen par Kwiknook ka icon aa jayega, aur ye bina Chrome ke address bar ke asli app ki tarah khulega.</p>
 <div class="row"><button class="btn" id="instBtn" type="button">📲 App install karo</button></div><p class="small" id="instMsg"></p></div>
 <div class="card"><h2>🔔 Order ki notification</h2><p class="small" style="margin-bottom:10px">Naya order aate hi phone par turant ping aayegi, taaki aap saaman pack kar sako. Boy ke saaman lene aur deliver karne par bhi ping aayegi. Har phone par ek baar "chalu karo" dabana hai.</p>
 <div class="row"><button class="btn" id="pnOn" type="button">🔔 Notification chalu karo</button><button class="btn g" id="pnTest" type="button">Test bhejo</button></div><p class="small" id="pnMsg"></p></div>
-<div class="card"><h2>Delivery (NOVA ke delivery boy)</h2><p class="small" style="margin-bottom:10px">Naya online order aate hi NOVA apne aap use delivery boy ko de deta hai. Aapko kuch nahi karna. Har order par ek <b>Pickup code</b> dikhta hai: boy ko saaman tabhi do jab wo ye code apne phone me daale. Delivery charge ₹20 grahak se alag liya jata hai aur poora boy ka hai. Kaam tabhi hota hai jab NOVA app khula ho.</p>
+<div class="card"><h2>Delivery (Kwiknook ke delivery boy)</h2><p class="small" style="margin-bottom:10px">Naya online order aate hi Kwiknook apne aap use delivery boy ko de deta hai. Aapko kuch nahi karna. Har order par ek <b>Pickup code</b> dikhta hai: boy ko saaman tabhi do jab wo ye code apne phone me daale. Delivery charge ₹20 grahak se alag liya jata hai aur poora boy ka hai. Kaam tabhi hota hai jab Kwiknook app khula ho.</p>
 <div class="row"><a class="btn" href="delivery.html" style="text-decoration:none">🛵 Delivery boy page kholo</a><button class="btn g" id="rdLink2" type="button">Link copy karo</button><a class="btn g" id="rdWa" target="_blank" rel="noopener" style="text-decoration:none" href="#">WhatsApp se bhejo</a></div><p class="small" id="dlvMsg">Jo delivery boy banna chahta hai, use ye link bhejo. Wo apne phone se request bhejega.</p></div>
-<div class="card" id="rdCard"><h2>Delivery boy requests (NOVA admin)</h2><p class="small" id="rdWho" style="margin-bottom:6px"></p><div class="row"><button class="btn" id="adClaim" type="button">👑 Mujhe NOVA admin banao (pehli baar)</button></div><p class="small" style="margin-bottom:10px">Jo log delivery boy banna chahte hain unka link: <button class="btn g" id="rdLink" type="button">Link copy karo</button></p><div class="row"><button class="btn g" id="rdLoad" type="button">Delivery boy dikhao</button></div><p class="small" id="rdMsg"></p><div id="rdList"></div></div>
-<div class="card"><h2>NOVA Plan</h2><p class="small" id="planTxt">Plan ki jaankari aa rahi hai...</p></div>
+<div class="card" id="rdCard"><h2>Delivery boy requests (Kwiknook admin)</h2><p class="small" id="rdWho" style="margin-bottom:6px"></p><div class="row"><button class="btn" id="adClaim" type="button">👑 Mujhe Kwiknook admin banao (pehli baar)</button></div><p class="small" style="margin-bottom:10px">Jo log delivery boy banna chahte hain unka link: <button class="btn g" id="rdLink" type="button">Link copy karo</button></p><div class="row"><button class="btn g" id="rdLoad" type="button">Delivery boy dikhao</button></div><p class="small" id="rdMsg"></p><div id="rdList"></div></div>
+<div class="card"><h2>Kwiknook Plan</h2><p class="small" id="planTxt">Plan ki jaankari aa rahi hai...</p></div>
 <div class="card" id="admCard" style="display:none"><h2>Admin: dukaandaar aur unke plan</h2><div class="row"><button class="btn g" id="admLoad" type="button">Sab dukaanein dikhao</button></div><p class="small" id="admMsg"></p><div id="admList"></div></div>
 <div class="card"><h2>Dikhawat</h2><div class="row"><button class="btn g" id="bTheme" type="button">Light / Dark badlo</button></div></div>
 <div class="card"><h2>Privacy aur suraksha</h2><p class="small" style="margin-bottom:10px">Aapka data sirf aapke account me hai. Aap use kabhi bhi hata sakte ho.</p>
@@ -174,12 +174,12 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 <div id="billView"><div class="paper"><div id="billBody"></div>
 <div class="row noprint" style="margin-top:14px"><button class="btn" id="bvWa" type="button">WhatsApp par bhejo</button><button class="btn g" id="bvPrint" type="button" style="color:#111;border-color:#999">Print / PDF</button><button class="btn g" id="bvClose" type="button" style="color:#111;border-color:#999">Band karo</button></div></div></div>
 <div id="toast"></div>
-<script src="nova.js?v=21"></script><script>
+<script src="nova.js?v=22"></script><script>
 (function(){var d=document.getElementById('dbg');if(!d)return;var errs=[];
 window.addEventListener('error',function(e){errs.push(e.message||'error');show()});
 window.addEventListener('unhandledrejection',function(e){errs.push(String(e.reason&&e.reason.message||e.reason));show()});
 function show(){d.innerHTML=st()+(errs.length?'<br>Error: '+errs.join(' | '):'')}
-function st(){return 'Page v21 | JS: '+(window.NOVA_JS||'<b>PURANI/NAHI MILI</b>')+' | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
+function st(){return 'Page v22 | JS: '+(window.NOVA_JS||'<b>PURANI/NAHI MILI</b>')+' | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
 setTimeout(show,800);setTimeout(show,3000);})();
 </script>
 </body></html>

@@ -1,8 +1,8 @@
 {
  "id": "/nova-store/nova.html",
- "name": "NOVA",
- "short_name": "NOVA",
- "description": "NOVA dukaan aur delivery app",
+ "name": "Kwiknook",
+ "short_name": "Kwiknook",
+ "description": "Kwiknook: aapke mohalle ki dukaan, ab ghar tak",
  "start_url": "nova.html",
  "scope": "./",
  "display": "standalone",

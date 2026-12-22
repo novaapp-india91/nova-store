@@ -1,8 +1,8 @@
 {
  "id": "/nova-store/delivery.html",
- "name": "NOVA Delivery",
- "short_name": "NOVA Boy",
- "description": "NOVA dukaan aur delivery app",
+ "name": "Kwiknook Delivery",
+ "short_name": "Kwiknook Boy",
+ "description": "Kwiknook: aapke mohalle ki dukaan, ab ghar tak",
  "start_url": "delivery.html",
  "scope": "./",
  "display": "standalone",

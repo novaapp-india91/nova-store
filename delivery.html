@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NOVA Delivery Boy</title>
+<title>Kwiknook Delivery Boy</title>
 <link rel="manifest" href="manifest-delivery.json"><link rel="icon" href="icon-d-192.png"><link rel="apple-touch-icon" href="icon-d-192.png">
 <meta name="theme-color" content="#0f1318"><meta name="mobile-web-app-capable" content="yes">
 <script>window.__ip=null;addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__ip=e})</script>
@@ -16,7 +16,7 @@ input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--bd);back
 .t{font-size:13px;font-weight:700;color:var(--ac)}.big{font-size:18px;font-weight:700}.err{color:var(--bad);font-size:14px;margin-top:6px}
 .id{font-size:26px;font-weight:800;letter-spacing:2px}
 </style></head><body>
-<h1>🛵 NOVA Delivery Boy</h1><div class="s" id="top"></div>
+<h1>🛵 Kwiknook Delivery Boy</h1><div class="s" id="top"></div>
 <div class="c" id="inst" style="display:none"><div class="s" style="margin-bottom:8px">📲 Is page ko app bana lo: home screen par icon aayega aur app ki tarah khulega.</div><button class="b" id="instBtn" type="button">📲 App install karo</button><div class="s" id="instMsg"></div></div>
 <div id="v"></div><div class="err" id="err"></div><div class="s" id="dbg"></div>
 <script>
@@ -42,11 +42,11 @@ async function start(){
  E('');clearInterval(timer);
  const s=await sb.auth.getSession();if(!s.data.session){user=null;$('#top').textContent='';return loginView()}user=s.data.session.user;
  const r=await sb.rpc('rider_me');
- if(r.error){V('');return E('Setup baaki hai: '+r.error.message+' (dukaandaar/NOVA se nova-riders.sql Run karne ko kaho)')}
+ if(r.error){V('');return E('Setup baaki hai: '+r.error.message+' (dukaandaar/Kwiknook se nova-riders.sql Run karne ko kaho)')}
  const me=(r.data||[])[0];
  if(!me)return applyView(s.data.session.user.email);
- if(me.status==='pending'){$('#top').textContent='';return V('<div class="c"><h2>Namaste '+esc(me.name)+'</h2><div>Aapki request NOVA ke paas hai. Manjoori milte hi yahan aapko <b>Boy ID</b> dikhegi aur kaam shuru kar sakoge.</div><button class="b g" id="rf">Dobara dekho</button> <button class="b g" id="lo">Logout</button></div>'),$('#rf').onclick=start,$('#lo').onclick=out}
- if(me.status==='blocked'){return V('<div class="c"><h2>Account band hai</h2><div>NOVA se baat karo.</div><button class="b g" id="lo">Logout</button></div>'),$('#lo').onclick=out}
+ if(me.status==='pending'){$('#top').textContent='';return V('<div class="c"><h2>Namaste '+esc(me.name)+'</h2><div>Aapki request Kwiknook ke paas hai. Manjoori milte hi yahan aapko <b>Boy ID</b> dikhegi aur kaam shuru kar sakoge.</div><button class="b g" id="rf">Dobara dekho</button> <button class="b g" id="lo">Logout</button></div>'),$('#rf').onclick=start,$('#lo').onclick=out}
+ if(me.status==='blocked'){return V('<div class="c"><h2>Account band hai</h2><div>Kwiknook se baat karo.</div><button class="b g" id="lo">Logout</button></div>'),$('#lo').onclick=out}
  dash(me);timer=setInterval(()=>{if(!document.hidden)jobs()},20000)}
 
 /* ---- Push notification (v19) ---- */
@@ -68,7 +68,7 @@ async function pnEnable(page){
 async function pnSync(page){try{if(!pnOk()||Notification.permission!=='granted'||!sb||!user)return;const reg=await navigator.serviceWorker.getRegistration(page);if(!reg)return;const sub=await reg.pushManager.getSubscription();if(sub)await pnSave(sub)}catch(_){}}
 
 const out=async()=>{clearInterval(timer);await sb.auth.signOut();start()};
-function applyView(email){$('#top').textContent=email;V('<div class="c"><h2>Delivery boy banne ki request</h2><div class="s">NOVA aapki request dekhega. Manjoor hone par aapko ek Boy ID milegi, aur hamesha usi se login karke kaam karna hoga.</div><input id="nm" placeholder="Poora naam"><input id="ph" inputmode="numeric" placeholder="Mobile number (10 number)"><input id="ar" placeholder="Kis area me kaam karoge (jaise Bopal)"><button class="b ok" id="ap">Request bhejo</button> <button class="b g" id="lo">Logout</button></div>');
+function applyView(email){$('#top').textContent=email;V('<div class="c"><h2>Delivery boy banne ki request</h2><div class="s">Kwiknook aapki request dekhega. Manjoor hone par aapko ek Boy ID milegi, aur hamesha usi se login karke kaam karna hoga.</div><input id="nm" placeholder="Poora naam"><input id="ph" inputmode="numeric" placeholder="Mobile number (10 number)"><input id="ar" placeholder="Kis area me kaam karoge (jaise Bopal)"><button class="b ok" id="ap">Request bhejo</button> <button class="b g" id="lo">Logout</button></div>');
  $('#lo').onclick=out;
  $('#ap').onclick=async()=>{$('#ap').disabled=true;const r=await sb.rpc('rider_apply',{p_name:$('#nm').value,p_phone:$('#ph').value,p_area:$('#ar').value});$('#ap').disabled=false;if(r.error)return E(r.error.message);start()}}
 function dash(me){
@@ -115,7 +115,7 @@ document.addEventListener('click',async e=>{
  if(!c||isApp())return;c.style.display='block';
  b.onclick=async()=>{
   if(window.__ip){window.__ip.prompt();let r;try{r=await window.__ip.userChoice}catch(e){}window.__ip=null;
-   m.textContent=r&&r.outcome==='accepted'?'✅ Install ho gaya. Home screen / app list me "NOVA Boy" dhundo.':'Install nahi hua. Dobara dabao.';return}
+   m.textContent=r&&r.outcome==='accepted'?'✅ Install ho gaya. Home screen / app list me "Kwiknook Boy" dhundo.':'Install nahi hua. Dobara dabao.';return}
   m.textContent='Chrome ⋮ (teen dot) dabao → "Install app" ya "Add to Home screen" → Install.'};
  addEventListener('appinstalled',()=>{c.style.display='none'});
 })();
