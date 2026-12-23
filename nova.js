@@ -1,4 +1,4 @@
-window.NOVA_JS='v40';
+window.NOVA_JS='v41';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -475,7 +475,7 @@ $('#admList').onclick=async e=>{const b=e.target.closest('[data-ad]');if(!b)retu
  if(!confirm('Is dukaan ka plan 30 din badhana hai?'))return;
  const r=await sb.rpc('admin_extend',{p_owner:b.dataset.ad,p_days:30,p_amount:amt});
  if(r.error)return toast('Nahi hua: '+r.error.message);toast('Plan badh gaya: '+r.data);$('#admLoad').click()};
-const _show=show;show=function(v){if(v!=='bill')stopScan();_show(v);if(v==='bill'){renderCart();renderClose()}if(v==='wallet'){renderWallet();cashLoad()}};
+const _show=show;show=function(v){if(v!=='bill')stopScan();_show(v);if(v==='bill'){renderCart();renderClose()}if(v==='wallet'){renderWallet();cashLoad()}if(v==='set')openLoad()};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
 function billText(b){return b.shop+'\nBill '+b.no+' | '+b.d+(b.cust?'\nGrahak: '+b.cust:'')+'\n'+b.lines.map(l=>l.name+' x '+l.q+' = '+inr(l.amt)).join('\n')+'\nKul: '+inr(b.total)+'\nDhanyavaad!'}
@@ -892,6 +892,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-cs]'
  const amt=Number(String(v).replace(/[^\d.]/g,''));if(!(amt>0))return toast('Rakam sahi daalo');
  b.disabled=true;const r=await sb.rpc('owner_cash_settle',{p_rider:b.dataset.cs,p_amount:amt});b.disabled=false;
  if(r.error)return toast('Nahi hua: '+r.error.message);if(r.data!=='ok')return toast(r.data);toast('Jama ho gaya ✓');cashLoad()});
+/* ---- v41: dukaan khuli/band ---- */
+let shopOpen=true;
+function openPaint(){const b=$('#openTg');if(!b)return;b.textContent=shopOpen?'✅ Dukaan khuli hai (band karo)':'⛔ Dukaan band hai (kholo)';b.classList.toggle('g',!shopOpen)}
+async function openLoad(){if(!sb||!user)return;const r=await sb.rpc('my_shop_open');if(r.error){const m=$('#openMsg');if(m)m.textContent=/my_shop_open|schema cache/i.test(r.error.message)?'Pehle kwiknook-open-close.sql Run karo':'';return}shopOpen=r.data!==false;openPaint()}
+document.addEventListener('click',async e=>{if(!e.target.closest('#openTg'))return;const m=$('#openMsg');m.textContent='Ho raha hai...';
+ const want=!shopOpen,r=await sb.rpc('shop_set_open',{p_open:want});
+ if(r.error)return m.textContent='Nahi hua: '+r.error.message;if(r.data!=='ok')return m.textContent=r.data;
+ shopOpen=want;openPaint();m.textContent=want?'Dukaan khul gayi ✓ Grahak order de sakte hain':'Dukaan band ✓ Grahak naya order nahi de payega'});
 (function(){const _rp=renderPlan;renderPlan=function(){_rp();payRender().catch(()=>{})};if(plan)payRender().catch(()=>{})})();
 $('#upiSave').onclick=async()=>{const r=await sb.rpc('admin_set_upi',{p_upi:$('#upiId').value,p_name:$('#upiNm').value});
  $('#payMsg').textContent=r.error?'Nahi hua: '+r.error.message:(r.data==='ok'?'UPI ID save ho gayi ✓':r.data);if(!r.error&&r.data==='ok')payInfo=null};

@@ -29,6 +29,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 </style></head><body><main>
 <h1 id="nm">Dukaan</h1><p class="s" id="ph"></p>
 <a class="mk" id="mk" href="#" hidden>📍 Paas ki aur dukaan dekho</a>
+<div id="closed" class="card" hidden style="border:2px solid #d33;color:#d33;font-weight:700;text-align:center">⛔ Dukaan abhi band hai. Thodi der baad order karo.</div>
+<button type="button" id="reo" hidden style="width:100%;margin:8px 0;padding:10px;border-radius:10px;border:1px solid #1aa05a;background:transparent;color:inherit;font-size:15px">🔁 Pichhla order dobara mangao</button>
+<input id="q" type="search" placeholder="🔍 Saaman dhoondho" style="width:100%;margin:8px 0;padding:11px;border-radius:10px;border:1px solid #1aa05a;background:transparent;color:inherit;font-size:15px" autocomplete="off">
 <div id="list"></div>
 <div class="card" id="cart" hidden>
 <h2>Aapka order</h2><div id="sum"></div>
@@ -62,7 +65,8 @@ let sb,items=[],cart={};
  }catch(e){$('#nm').textContent='Dukaan khul nahi payi'}
 })();
 function draw(){
- $('#list').innerHTML=items.length?items.map(i=>`<div class="it"><div class="lf"><img class="ph" loading="lazy" alt="" src="${U}/storage/v1/object/public/product-photos/${encodeURIComponent(S)}/${i.id}.jpg" onerror="this.remove()"><div><b>${esc(i.name)}</b><div class="s">${inr(i.price)}${i.in_stock?'':' · khatam'}</div></div></div>${i.in_stock?`<div class="st"><button data-m="${i.id}" aria-label="Kam karo">−</button><span>${cart[i.id]||0}</span><button data-p="${i.id}" aria-label="Zyada karo">+</button></div>`:''}</div>`).join(''):'<p class="s" style="margin-top:14px">Abhi koi item nahi hai.</p>';
+ const _q=(($('#q')||{}).value||'').trim().toLowerCase(),_vis=_q?items.filter(i=>String(i.name||'').toLowerCase().includes(_q)):items;
+ $('#list').innerHTML=_vis.length?_vis.map(i=>`<div class="it"><div class="lf"><img class="ph" loading="lazy" alt="" src="${U}/storage/v1/object/public/product-photos/${encodeURIComponent(S)}/${i.id}.jpg" onerror="this.remove()"><div><b>${esc(i.name)}</b><div class="s">${inr(i.price)}${i.in_stock?'':' · khatam'}</div></div></div>${i.in_stock?`<div class="st"><button data-m="${i.id}" aria-label="Kam karo">−</button><span>${cart[i.id]||0}</span><button data-p="${i.id}" aria-label="Zyada karo">+</button></div>`:''}</div>`).join(''):'<p class="s" style="margin-top:14px">'+(_q?'Ye saaman nahi mila.':'Abhi koi item nahi hai.')+'</p>';
  const ids=Object.keys(cart).filter(k=>cart[k]>0);let t=0;
  $('#sum').innerHTML=ids.map(k=>{const i=items.find(x=>x.id===k);t+=i.price*cart[k];return `<div class="r"><span>${esc(i.name)} × ${cart[k]}</span><span>${inr(i.price*cart[k])}</span></div>`}).join('')+`<div class="r"><span>Saaman ka kul</span><span>${inr(t)}</span></div>${KD()==='pickup'?'':`<div class="r"><span>Delivery charge (alag)</span><span>${inr(DFEE)}</span></div>`}<div class="r"><b>Dene hain</b><b>${inr(t+(KD()==='pickup'?0:DFEE))}</b></div>`;
  qSched();
@@ -85,6 +89,14 @@ async function trkRun(){
  $('#trk').innerHTML=h;$('#trk').hidden=false;
  if(d.stage>=0&&d.stage<4)TKT=setTimeout(()=>{if(!document.hidden)trkRun();else TKT=setTimeout(trkRun,15000)},15000)}
 setTimeout(()=>{try{trkRun()}catch(e){}},900);
+/* ---- search, dukaan band, dobara order ---- */
+let SHOPCLOSED=false;
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='q')draw()});
+async function openCheck(){try{const r=await sb.rpc('store_status',{p_slug:S});if(r.data&&r.data.open===false){SHOPCLOSED=true;$('#closed').hidden=false;$('#go').disabled=true;$('#go').textContent='Dukaan abhi band hai'}}catch(e){}}
+function reoInit(){let x=null;try{x=JSON.parse(localStorage.getItem('kwik-lastcart')||'null')}catch(e){}
+ if(!x||x.s!==S||!x.c||!items.length)return;
+ const ok=x.c.filter(a=>items.some(i=>i.id===a.id&&i.in_stock));if(!ok.length)return;$('#reo').hidden=false;$('#reo').onclick=()=>{ok.forEach(a=>{cart[a.id]=Math.min(20,a.qty)});draw();scrollTo(0,document.body.scrollHeight);$('#reo').hidden=true}}
+setTimeout(function w(){if(typeof sb==='undefined'||!sb||!items.length){return setTimeout(w,500)}openCheck();reoInit()},800);
 let QT=0,QSEQ=0,TOOFAR='';
 function cartTotal(){let t=0;for(const k of Object.keys(cart)){const i=items.find(x=>x.id===k);if(i&&cart[k]>0)t+=i.price*cart[k]}return t}
 function qSched(){clearTimeout(QT);QT=setTimeout(qNow,250)}
@@ -114,12 +126,13 @@ $('#go').onclick=async()=>{
  const n=$('#n').value.trim(),p=$('#p').value.trim(),a=$('#a').value.trim();
  $('#err').textContent='';
  const pk=KD()==='pickup';if(!arr.length||!n||!p||(!pk&&!a)){$('#err').textContent='Naam, phone (aur ghar delivery ke liye pata) daalo';return}
+ if(SHOPCLOSED){$('#err').textContent='Dukaan abhi band hai. Thodi der baad order karo.';return}
  if(!pk&&TOOFAR){$('#err').textContent=TOOFAR;return}
  $('#go').disabled=true;
  const {data,error}=await sb.rpc('place_order',{p_slug:S,p_name:n,p_phone:p,p_address:pk?'Dukaan se pickup':a,p_items:arr,p_kind:pk?'pickup':'delivery',p_lat:(!pk&&CL)?CL.lat:null,p_lng:(!pk&&CL)?CL.lng:null});
  $('#go').disabled=false;
  if(error||!data||data.error){$('#err').textContent=(data&&data.error)||(error&&/zyada|bahut|do baar/i.test(error.message||'')?error.message:'Order nahi gaya, dobara koshish karo');return}
- cart={};draw();$('#done').hidden=false;try{if(data.order_id){trkSave(data.order_id,p);trkRun()}}catch(e){}
+ try{localStorage.setItem('kwik-lastcart',JSON.stringify({s:S,c:arr.map(a=>({id:a.id,qty:a.qty}))}))}catch(e){}cart={};draw();$('#done').hidden=false;try{if(data.order_id){trkSave(data.order_id,p);trkRun()}}catch(e){}
  $('#done').innerHTML=`<h2>Order mil gaya ✓</h2>${pk?`<p>Saaman <b>${inr(data.total)}</b> (delivery charge nahi). Dukaan taiyaar karke aapko phone karegi. Phir dukaan se jaakar lein aur wahin paisa dein.</p>`:`<p>Saaman ${inr(data.total)} + delivery ${inr(data.dfee!=null?data.dfee:DFEE)} = <b>${inr(Number(data.total)+Number(data.dfee!=null?data.dfee:DFEE))}</b>. Dukaan aapse jaldi baat karegi. Paisa saaman milne par dena hai.</p>`}${data.code?`<div style="margin:10px 0;padding:12px;border:2px dashed #1aa05a;border-radius:12px;text-align:center"><div class="small">🔐 Aapka Delivery Code</div><div style="font-size:38px;font-weight:800;letter-spacing:10px">${data.code}</div><div class="small">Ye code sirf tab delivery boy ko batao jab saaman haath me aa jaye. Pehle mat batana.</div></div>`:''}`;try{if(data.code)localStorage.setItem('kwik-last-code',JSON.stringify({c:data.code,t:Date.now(),s:S}))}catch(e){}
  scrollTo(0,0)};
 </script></body></html>
