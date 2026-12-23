@@ -1,4 +1,4 @@
-window.NOVA_JS='v39';
+window.NOVA_JS='v40';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -475,7 +475,7 @@ $('#admList').onclick=async e=>{const b=e.target.closest('[data-ad]');if(!b)retu
  if(!confirm('Is dukaan ka plan 30 din badhana hai?'))return;
  const r=await sb.rpc('admin_extend',{p_owner:b.dataset.ad,p_days:30,p_amount:amt});
  if(r.error)return toast('Nahi hua: '+r.error.message);toast('Plan badh gaya: '+r.data);$('#admLoad').click()};
-const _show=show;show=function(v){if(v!=='bill')stopScan();_show(v);if(v==='bill'){renderCart();renderClose()}if(v==='wallet')renderWallet()};
+const _show=show;show=function(v){if(v!=='bill')stopScan();_show(v);if(v==='bill'){renderCart();renderClose()}if(v==='wallet'){renderWallet();cashLoad()}};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
 function billText(b){return b.shop+'\nBill '+b.no+' | '+b.d+(b.cust?'\nGrahak: '+b.cust:'')+'\n'+b.lines.map(l=>l.name+' x '+l.q+' = '+inr(l.amt)).join('\n')+'\nKul: '+inr(b.total)+'\nDhanyavaad!'}
@@ -869,7 +869,7 @@ $('#payBox').onclick=async e=>{
   if(r.data!=='ok'){mm.textContent=r.data;return}
   toast('Bhej diya. Admin jaanch karke plan badhayega');payRender()}};
 /* ---- v39: delivery fee ke niyam (admin) ---- */
-const DR=[['base_fee','Base fee (₹)'],['base_km','Base fee kitne km tak'],['per_km','Uske baad har km (₹)'],['max_km','Sabse zyada km delivery'],['free_above','Is rakam se upar free (0 = band)'],['small_below','Chhota order: isse kam'],['small_fee','Chhote order par extra (₹)'],['night_fee','Raat ka extra (₹)'],['night_from','Raat shuru (baje, 0-23)'],['night_to','Raat khatam (baje, 0-23)'],['rain_fee','Baarish ka extra (₹)']];
+const DR=[['base_fee','Base fee (₹)'],['base_km','Base fee kitne km tak'],['per_km','Uske baad har km (₹)'],['max_km','Sabse zyada km delivery'],['free_above','Is rakam se upar free (0 = band)'],['small_below','Chhota order: isse kam'],['small_fee','Chhote order par extra (₹)'],['night_fee','Raat ka extra (₹)'],['night_from','Raat shuru (baje, 0-23)'],['night_to','Raat khatam (baje, 0-23)'],['rain_fee','Baarish ka extra (₹)'],['cash_limit','Boy ke cash ki limit (0 = band)']];
 $('#drLoad').onclick=async()=>{const m=$('#drMsg');m.textContent='Aa raha hai...';
  const r=await sb.rpc('delivery_rules');if(r.error||!r.data)return m.textContent=/delivery_rules|schema cache/i.test((r.error&&r.error.message)||'')?'Pehle kwiknook-delivery-rules.sql Run karo':'Nahi aaya: '+((r.error&&r.error.message)||'');
  const d=r.data;m.textContent='';
@@ -881,6 +881,17 @@ $('#drBox').onclick=async e=>{if(!e.target.closest('#drSave'))return;const m=$('
  document.querySelectorAll('[data-dr]').forEach(i=>{if(i.value!=='')p[i.dataset.dr]=Number(i.value)});
  p.night_on=$('#drNight').checked;p.rain_on=$('#drRain').checked;m.textContent='Save ho raha hai...';
  const r=await sb.rpc('admin_set_rules',{p});m.textContent=r.error?'Nahi hua: '+r.error.message:(r.data==='ok'?'Niyam save ho gaye ✓ Naye orders par lagenge':r.data)};
+/* ---- v40: delivery boy ka cash (dukaandaar) ---- */
+async function cashLoad(){
+ const el=$('#cashBox');if(!el||!sb||!user)return;
+ const r=await sb.rpc('owner_cash');
+ if(r.error){el.innerHTML='<div class="small">'+(/owner_cash|schema cache/i.test(r.error.message)?'Pehle kwiknook-cash-track.sql Run karo':'Nahi aaya: '+esc(r.error.message))+'</div>';return}
+ el.innerHTML=r.data.length?r.data.map(x=>'<div class="card" style="margin:8px 0"><b>'+esc(x.rider_name||'Boy')+'</b> · ID '+esc(x.rider_code||'-')+(x.rider_phone?' · <a href="tel:'+esc(x.rider_phone)+'">'+esc(x.rider_phone)+'</a>':'')+'<div style="font-size:22px;font-weight:800">'+inr(x.due)+' <span class="small">baaki</span></div><div class="row" style="margin-top:6px"><button class="btn" data-cs="'+esc(x.rider_id)+'" data-due="'+Number(x.due)+'" type="button">Jama mila</button></div></div>').join(''):'<div class="small">Kisi boy ke paas aapka cash baaki nahi ✓</div>'}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-cs]');if(!b)return;
+ const due=Number(b.dataset.due),v=prompt('Boy ne kitna paisa diya? (baaki '+due+')',String(due));if(v===null)return;
+ const amt=Number(String(v).replace(/[^\d.]/g,''));if(!(amt>0))return toast('Rakam sahi daalo');
+ b.disabled=true;const r=await sb.rpc('owner_cash_settle',{p_rider:b.dataset.cs,p_amount:amt});b.disabled=false;
+ if(r.error)return toast('Nahi hua: '+r.error.message);if(r.data!=='ok')return toast(r.data);toast('Jama ho gaya ✓');cashLoad()});
 (function(){const _rp=renderPlan;renderPlan=function(){_rp();payRender().catch(()=>{})};if(plan)payRender().catch(()=>{})})();
 $('#upiSave').onclick=async()=>{const r=await sb.rpc('admin_set_upi',{p_upi:$('#upiId').value,p_name:$('#upiNm').value});
  $('#payMsg').textContent=r.error?'Nahi hua: '+r.error.message:(r.data==='ok'?'UPI ID save ho gayi ✓':r.data);if(!r.error&&r.data==='ok')payInfo=null};

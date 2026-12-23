@@ -40,7 +40,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 <button class="btn" id="go">Order karo (cash on delivery)</button>
 <p class="s" style="margin-top:10px">Paisa saaman milne par dena hai.</p>
 </div>
-<div class="card" id="done" hidden></div><script>try{var _lc=JSON.parse(localStorage.getItem('kwik-last-code')||'null');if(_lc&&Date.now()-_lc.t<864e5)document.write('<div class="card" style="border:2px dashed #1aa05a;text-align:center"><div class="small">🔐 Pichle order ka Delivery Code (sirf saaman milne par boy ko batao)</div><div style="font-size:34px;font-weight:800;letter-spacing:8px">'+String(_lc.c).replace(/\D/g,'')+'</div></div>')}catch(e){}</script>
+<div class="card" id="trk" hidden></div><div class="card" id="done" hidden></div><script>try{var _lc=JSON.parse(localStorage.getItem('kwik-last-code')||'null');if(_lc&&Date.now()-_lc.t<864e5)document.write('<div class="card" style="border:2px dashed #1aa05a;text-align:center"><div class="small">🔐 Pichle order ka Delivery Code (sirf saaman milne par boy ko batao)</div><div style="font-size:34px;font-weight:800;letter-spacing:8px">'+String(_lc.c).replace(/\D/g,'')+'</div></div>')}catch(e){}</script>
 </main>
 <script>
 const q=new URLSearchParams(location.search),S=q.get('s'),U=q.get('u'),K=q.get('k');
@@ -70,6 +70,21 @@ function draw(){
  $('#cart').hidden=!ids.length;
 }
 document.addEventListener('change',e=>{if(e.target.name==='kd')draw()});
+/* ---- order track ---- */
+const TK='kwik-track';let TKT=0;
+function trkSave(o,p){try{localStorage.setItem(TK,JSON.stringify({o:o,p:p,s:S,t:Date.now()}))}catch(e){}}
+async function trkRun(){
+ clearTimeout(TKT);if(typeof sb==='undefined'||!sb){TKT=setTimeout(trkRun,600);return}let x=null;try{x=JSON.parse(localStorage.getItem(TK)||'null')}catch(e){}
+ if(!x||x.s!==S||Date.now()-x.t>2*864e5){$('#trk').hidden=true;return}
+ let d=null;try{const r=await sb.rpc('order_track',{p_order:x.o,p_phone:x.p});d=r.data}catch(e){}
+ if(!d||d.error){$('#trk').hidden=true;return}
+ const pk=d.kind==='pickup',L=pk?['Order mil gaya','Dukaan taiyaar kar rahi hai','Saaman taiyaar hai, lene aao','Saaman mil gaya']:['Order mil gaya','Dukaan pack kar rahi hai','Delivery boy raste me hai','Deliver ho gaya'];
+ let h='<h2>Aapka order'+(d.shop?' · '+esc(d.shop):'')+'</h2>';
+ if(d.stage<0)h+='<p style="color:#d33;font-weight:700">Ye order cancel ho gaya. Dukaan se baat karo.</p>';
+ else h+=L.map((t,i)=>{const n=i+1,on=d.stage>=n,cur=d.stage===n;return '<div style="display:flex;gap:10px;align-items:center;margin:8px 0;opacity:'+(on?1:.45)+'"><span style="width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;background:'+(on?'#1aa05a':'transparent')+';border:2px solid #1aa05a;color:'+(on?'#fff':'inherit')+'">'+(on?'✓':n)+'</span><span style="font-weight:'+(cur?800:500)+'">'+t+(cur&&n===3&&!pk&&d.rider?' · '+esc(d.rider):'')+'</span></div>'}).join('');
+ $('#trk').innerHTML=h;$('#trk').hidden=false;
+ if(d.stage>=0&&d.stage<4)TKT=setTimeout(()=>{if(!document.hidden)trkRun();else TKT=setTimeout(trkRun,15000)},15000)}
+setTimeout(()=>{try{trkRun()}catch(e){}},900);
 let QT=0,QSEQ=0,TOOFAR='';
 function cartTotal(){let t=0;for(const k of Object.keys(cart)){const i=items.find(x=>x.id===k);if(i&&cart[k]>0)t+=i.price*cart[k]}return t}
 function qSched(){clearTimeout(QT);QT=setTimeout(qNow,250)}
@@ -104,7 +119,7 @@ $('#go').onclick=async()=>{
  const {data,error}=await sb.rpc('place_order',{p_slug:S,p_name:n,p_phone:p,p_address:pk?'Dukaan se pickup':a,p_items:arr,p_kind:pk?'pickup':'delivery',p_lat:(!pk&&CL)?CL.lat:null,p_lng:(!pk&&CL)?CL.lng:null});
  $('#go').disabled=false;
  if(error||!data||data.error){$('#err').textContent=(data&&data.error)||(error&&/zyada|bahut|do baar/i.test(error.message||'')?error.message:'Order nahi gaya, dobara koshish karo');return}
- cart={};draw();$('#done').hidden=false;
+ cart={};draw();$('#done').hidden=false;try{if(data.order_id){trkSave(data.order_id,p);trkRun()}}catch(e){}
  $('#done').innerHTML=`<h2>Order mil gaya ✓</h2>${pk?`<p>Saaman <b>${inr(data.total)}</b> (delivery charge nahi). Dukaan taiyaar karke aapko phone karegi. Phir dukaan se jaakar lein aur wahin paisa dein.</p>`:`<p>Saaman ${inr(data.total)} + delivery ${inr(data.dfee!=null?data.dfee:DFEE)} = <b>${inr(Number(data.total)+Number(data.dfee!=null?data.dfee:DFEE))}</b>. Dukaan aapse jaldi baat karegi. Paisa saaman milne par dena hai.</p>`}${data.code?`<div style="margin:10px 0;padding:12px;border:2px dashed #1aa05a;border-radius:12px;text-align:center"><div class="small">🔐 Aapka Delivery Code</div><div style="font-size:38px;font-weight:800;letter-spacing:10px">${data.code}</div><div class="small">Ye code sirf tab delivery boy ko batao jab saaman haath me aa jaye. Pehle mat batana.</div></div>`:''}`;try{if(data.code)localStorage.setItem('kwik-last-code',JSON.stringify({c:data.code,t:Date.now(),s:S}))}catch(e){}
  scrollTo(0,0)};
 </script></body></html>

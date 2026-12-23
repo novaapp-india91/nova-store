@@ -47,7 +47,7 @@ async function start(){
  if(!me)return applyView(s.data.session.user.email);
  if(me.status==='pending'){$('#top').textContent='';return V('<div class="c"><h2>Namaste '+esc(me.name)+'</h2><div>Aapki request Kwiknook ke paas hai. Manjoori milte hi yahan aapko <b>Boy ID</b> dikhegi aur kaam shuru kar sakoge.</div><button class="b g" id="rf">Dobara dekho</button> <button class="b g" id="lo">Logout</button></div>'),$('#rf').onclick=start,$('#lo').onclick=out}
  if(me.status==='blocked'){return V('<div class="c"><h2>Account band hai</h2><div>Kwiknook se baat karo.</div><button class="b g" id="lo">Logout</button></div>'),$('#lo').onclick=out}
- dash(me);timer=setInterval(()=>{if(!document.hidden)jobs()},20000)}
+ dash(me);timer=setInterval(()=>{if(!document.hidden){jobs();cashLoad()}},20000)}
 
 /* ---- Push notification (v19) ---- */
 const VAPID_PUB='BOMAyZcXPINkoitNxL11WgPkaWHrd0_oiAhEFCvDyuDDY2aqS-AjyFswjgy4-z5Sj7GtCgjx3nZNtaMTpFyfIy8';
@@ -74,13 +74,20 @@ function applyView(email){$('#top').textContent=email;V('<div class="c"><h2>Deli
 function dash(me){
  $('#top').textContent='';
  V('<div class="c"><div class="s">Namaste</div><div class="big">'+esc(me.name)+'</div><div class="s">Aapki Boy ID</div><div class="id">'+esc(me.rider_code)+'</div><div class="s">Ab tak deliver: <b>'+me.delivered+'</b> · Kamai (delivery charge): <b>'+inr(me.earned)+'</b></div>'
- +'<button class="b '+(me.on_duty?'ok':'')+'" id="du">'+(me.on_duty?'✅ Duty chalu (band karo)':'Duty shuru karo')+'</button><button class="b g" id="lo">Logout</button><div style="margin-top:6px"><button class="b" id="pnOn">🔔 Notification chalu karo</button><button class="b g" id="pnTest">Test</button></div><div class="s" id="pnMsg"></div><div class="s" style="margin-top:8px">'+(me.on_duty?'Naye order aapko apne aap milenge. Page khula rakho.':'Duty chalu karoge tabhi order milenge.')+'</div></div><div id="jobs"></div>');
+ +'<button class="b '+(me.on_duty?'ok':'')+'" id="du">'+(me.on_duty?'✅ Duty chalu (band karo)':'Duty shuru karo')+'</button><button class="b g" id="lo">Logout</button><div style="margin-top:6px"><button class="b" id="pnOn">🔔 Notification chalu karo</button><button class="b g" id="pnTest">Test</button></div><div class="s" id="pnMsg"></div><div class="s" style="margin-top:8px">'+(me.on_duty?'Naye order aapko apne aap milenge. Page khula rakho.':'Duty chalu karoge tabhi order milenge.')+'</div></div><div id="cash"></div><div id="jobs"></div>');
  $('#lo').onclick=out;
  $('#pnOn').onclick=async()=>{const m=$('#pnMsg');m.textContent='Chalu ho raha hai...';try{const r=await pnEnable('delivery.html');m.textContent=r==='ok'?'✅ Is phone par notification chalu hai. Naye kaam par ping aayegi. Agar na aaye to Chrome ki battery "Unrestricted" karo.':r}catch(e){m.textContent='Nahi hua: '+(e.message||e)}};
  $('#pnTest').onclick=async()=>{const m=$('#pnMsg');const r=await sb.rpc('push_test');m.textContent=r.error?r.error.message:(r.data?'Test bhej diya, 5-10 second me aayega.':'Pehle "Notification chalu karo" dabao.')};
  pnSync('delivery.html');
  $('#du').onclick=async()=>{$('#du').disabled=true;await sb.rpc('rider_duty',{p_on:!me.on_duty});start()};
- jobs()}
+ cashLoad();jobs()}
+async function cashLoad(){
+ const el=$('#cash');if(!el)return;
+ const r=await sb.rpc('rider_cash');if(r.error||!r.data||r.data.error){el.innerHTML='';return}
+ const c=r.data,due=Number(c.due||0),lim=Number(c.limit||0),over=lim>0&&due>=lim,near=lim>0&&due>=lim*0.8;
+ el.innerHTML='<div class="c" style="border:2px solid '+(over?'#d33':near?'#e0a020':'#1aa05a')+'"><div class="s">💰 Dukaan ka cash jo aapke paas hai</div><div class="big">'+inr(due)+'</div>'+(lim>0?'<div class="s">Limit '+inr(lim)+'</div>':'')
+  +(over?'<div style="color:#d33;font-weight:700;margin-top:6px">Limit paar ho gayi. Jab tak dukaan me cash jama nahi karte, naye order nahi milenge.</div>':near?'<div style="color:#e0a020;font-weight:700;margin-top:6px">Limit ke paas ho. Jaldi dukaan me cash jama karo.</div>':'')
+  +((c.list||[]).length?'<div class="s" style="margin-top:6px">'+c.list.map(x=>esc(x.shop)+': <b>'+inr(x.due)+'</b>').join('<br>')+'</div><div class="s">Saaman ka paisa dukaan ko do. Delivery charge aapka apna hai.</div>':'<div class="s">Abhi koi cash baaki nahi.</div>')+'</div>'}
 async function jobs(){
  const el=$('#jobs');if(!el)return;
  const r=await sb.rpc('rider_jobs');if(r.error)return E('Net/server dikkat: '+r.error.message);E('');
@@ -99,7 +106,7 @@ document.addEventListener('click',async e=>{
  const p=e.target.closest('[data-pk]'),d=e.target.closest('[data-dl]');
  if(p){const id=p.dataset.pk,c=(document.getElementById('pc-'+id)||{}).value||'';if(c.trim().length<4)return E('4 number ka code likho');p.disabled=true;
   const r=await sb.rpc('rider_pickup',{p_order:id,p_code:c.trim()});p.disabled=false;
-  if(r.error)return E(r.error.message);if(r.data!=='ok')return E(r.data);E('');jobs()}
+  if(r.error)return E(r.error.message);if(r.data!=='ok')return E(r.data);E('');jobs();cashLoad()}
  if(d){const ci=document.getElementById('dc-'+d.dataset.dl),cv=ci?ci.value.trim():null;if(ci&&cv.length<4)return E('Grahak se 4 ank ka Delivery Code maango');if(!confirm('Pakka deliver ho gaya aur paisa mil gaya?'))return;d.disabled=true;
   const r=await sb.rpc('rider_deliver',cv===null?{p_order:d.dataset.dl}:{p_order:d.dataset.dl,p_code:cv});d.disabled=false;
   if(r.error)return E(r.error.message);if(r.data!=='ok')return E(r.data);E('');start()}});
