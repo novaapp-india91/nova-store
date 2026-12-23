@@ -1,4 +1,4 @@
-window.NOVA_JS='v30';
+window.NOVA_JS='v32';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -9,6 +9,7 @@ const SB_URL='https://aaaqdkgmmuuretlxglzh.supabase.co',SB_KEY='sb_publishable_w
 const SITE='https://novaapp-india91.github.io/nova-store/';
 let db={shop:'Meri Dukaan',items:[],sales:[],exp:[],chat:[],owner:null,store:{slug:'',phone:'',base:SITE+'store.html',area:''},orders:[],cfg:{url:SB_URL,key:SB_KEY,fn:'rapid-task'}};
 let actx=null,alarmT=null,alarmOn=true,seenOrd=null;
+let payInfo=null,payList=[],rzBusy=false;
 try{alarmOn=localStorage.getItem('kwik-alarm')!=='0'}catch(e){}
 try{const s=localStorage.getItem(K);if(s)db={...db,...JSON.parse(s)}}catch(e){}
 if(!db.cfg.fn||db.cfg.fn==='ai-chat')db.cfg.fn='rapid-task';
@@ -775,3 +776,59 @@ $('#khList').onclick=async e=>{
  if(d.kd!==undefined){if(!confirm('Ye entry hata dein? (galti se likhi ho tabhi)'))return;
   const r=await sb.from('khata_entries').delete().eq('id',d.kd);if(r.error)return toast('Nahi hata: '+r.error.message);toast('Entry hat gayi');await khLoad()}};
 (function(){const _s2=show;show=function(v){_s2(v);if(v==='khata')khLoad()}})();
+
+/* ---- v31: plan payment UPI se ---- */
+async function payRender(){
+ const bx=$('#payBox');if(!bx)return;
+ if(!plan||!sb||!user){bx.style.display='none';return}
+ if(!payInfo){const r=await sb.rpc('plan_pay_info');payInfo=r.error?{}:(r.data||{})}
+ const m=await sb.rpc('my_plan_payments');payList=m.error?[]:(m.data||[]);
+ bx.style.display='block';
+ const ST2={pending:'⏳ Jaanch me',approved:'✅ Approve',rejected:'❌ Nahi mila'};
+ const hist=payList.length?'<div class="small" style="margin-top:10px">Aapke UPI payment (manual):</div>'+payList.map(p=>'<div class="small">'+new Date(p.created_at).toLocaleDateString('en-IN',{day:'numeric',month:'short'})+' · '+inr(p.amount)+' · UTR '+esc(p.utr)+' · <b>'+ST2[p.status]+'</b></div>').join(''):'';
+ let h='<b>Plan badhao: ₹'+PLAN_PRICE+' = 30 din</b><div class="small" style="margin:6px 0">UPI (GPay/PhonePe/Paytm), card ya netbanking se. Payment pakka hote hi plan apne aap badh jaata hai.</div>'+
+  '<div class="row"><button class="btn" id="rzPay" type="button">💳 ₹'+PLAN_PRICE+' abhi bharo</button></div><p class="small" id="rzMsg"></p>';
+ if(payInfo.upi){
+  const link='upi://pay?pa='+encodeURIComponent(payInfo.upi)+'&pn='+encodeURIComponent(payInfo.name||'Kwiknook')+'&am='+PLAN_PRICE+'&cu=INR&tn='+encodeURIComponent('Kwiknook plan');
+  h+='<details style="margin-top:6px"><summary class="small">Ya seedha UPI se bhejo (admin jaanch ke baad plan badhayega)</summary><div class="small" style="margin:6px 0">1) Neeche button se UPI app kholo aur ₹'+PLAN_PRICE+' bhejo.<br>2) UPI app me <b>UTR / Reference number (12 ank)</b> milega, use yahan likho.</div>'+
+  '<div class="row"><a class="btn g" href="'+link+'" style="text-decoration:none;text-align:center">UPI app kholo</a><button class="btn g" id="upiCopy" type="button">UPI ID copy</button></div><div class="small">UPI ID: <b>'+esc(payInfo.upi)+'</b></div>'+
+  '<div class="row" style="margin-top:8px"><input id="utrIn" inputmode="numeric" maxlength="14" placeholder="12 ank ka UTR number"><button class="btn" id="utrGo" type="button">Paisa bhej diya</button></div><p class="small" id="utrMsg"></p></details>'}
+ bx.innerHTML=h+hist}
+function rzLoad(){return new Promise((ok,no)=>{if(window.Razorpay)return ok();const s=document.createElement('script');s.src='https://checkout.razorpay.com/v1/checkout.js';s.onload=ok;s.onerror=()=>no(new Error('Razorpay load nahi hua. Internet check karo'));document.head.appendChild(s)})}
+async function rzPay(){
+ if(rzBusy)return;const mm=$('#rzMsg'),say=t=>{if(mm)mm.textContent=t};
+ rzBusy=true;say('Payment page khul raha hai...');
+ try{
+  const r=await sb.functions.invoke('pay-handler',{body:{}});
+  let d=r.data,err=r.error;
+  if(err&&err.context&&err.context.json){try{const b=await err.context.json();d=null;err={message:b.error==='not_configured'?'not_configured':(b.error||err.message)}}catch(_){}}
+  if(err||!d||!d.order_id)throw new Error(err&&err.message==='not_configured'?'Online payment abhi chalu nahi hua. Neeche wale UPI tarike se bhejo ya admin se baat karo.':(err&&err.message)||'Order nahi bana');
+  await rzLoad();
+  const before=plan&&plan.paid_till;
+  const rz=new Razorpay({key:d.key_id,order_id:d.order_id,amount:d.amount,currency:d.currency,name:'Kwiknook',description:'Plan 30 din',prefill:{email:d.email||''},theme:{color:'#1aa05a'},
+   handler:()=>{say('Payment ho gaya ✓ Plan pakka ho raha hai, thodi der ruko...');let n=0;const t=setInterval(async()=>{n++;await loadPlan();renderPlan();if((plan&&plan.paid_till)!==before){clearInterval(t);toast('Plan badh gaya ✓')}else if(n>=10){clearInterval(t);say('Payment mil gaya hai. Plan kuch minute me badh jaayega. Na badhe to page refresh karo.')}},3000)},
+   modal:{ondismiss:()=>say('Payment pura nahi hua. Dobara try kar sakte ho.')}});
+  rz.on('payment.failed',e=>say('Payment fail hua: '+((e.error&&e.error.description)||'dobara try karo')));
+  rz.open();
+ }catch(e){say(e.message||String(e))}
+ rzBusy=false}
+$('#payBox').onclick=async e=>{
+ if(e.target.closest('#rzPay'))return rzPay();
+ if(e.target.closest('#upiCopy')){try{await navigator.clipboard.writeText(payInfo.upi);toast('UPI ID copy ho gayi')}catch(_){prompt('UPI ID:',payInfo.upi)}return}
+ if(e.target.closest('#utrGo')){const u=$('#utrIn').value.replace(/\D/g,''),mm=$('#utrMsg');
+  if(u.length!==12){mm.textContent='UTR 12 ank ka hota hai. UPI app me payment detail me dekho.';return}
+  mm.textContent='Bhej raha hoon...';const r=await sb.rpc('plan_submit_payment',{p_utr:u,p_amount:PLAN_PRICE});
+  if(r.error){mm.textContent='Nahi hua: '+r.error.message;return}
+  if(r.data!=='ok'){mm.textContent=r.data;return}
+  toast('Bhej diya. Admin jaanch karke plan badhayega');payRender()}};
+(function(){const _rp=renderPlan;renderPlan=function(){_rp();payRender().catch(()=>{})};if(plan)payRender().catch(()=>{})})();
+$('#upiSave').onclick=async()=>{const r=await sb.rpc('admin_set_upi',{p_upi:$('#upiId').value,p_name:$('#upiNm').value});
+ $('#payMsg').textContent=r.error?'Nahi hua: '+r.error.message:(r.data==='ok'?'UPI ID save ho gayi ✓':r.data);if(!r.error&&r.data==='ok')payInfo=null};
+$('#payLoad').onclick=async()=>{const m=$('#payMsg');m.textContent='Aa raha hai...';
+ const r=await sb.rpc('admin_payments');if(r.error)return m.textContent=/admin_payments|schema cache/i.test(r.error.message)?'Pehle kwiknook-upi-pay.sql Run karo':'Nahi aaya: '+r.error.message;
+ m.textContent=r.data.length?r.data.length+' payment jaanch ke liye. Apne bank/UPI app me dekho ki UTR aur rakam match karti hai:':'Koi payment baaki nahi';
+ $('#payList').innerHTML=r.data.map(p=>'<div class="card" style="margin:8px 0"><b>'+esc(p.shop)+'</b><div class="small">'+esc(p.email)+'</div><div>'+inr(p.amount)+' · UTR <b>'+esc(p.utr)+'</b></div><div class="small">'+new Date(p.created_at).toLocaleString('en-IN')+'</div><div class="row" style="margin-top:8px"><button class="btn" data-pa="'+p.id+'">✅ Mila, plan badhao</button><button class="btn g" data-pr="'+p.id+'">❌ Nahi mila</button></div></div>').join('')};
+$('#payList').onclick=async e=>{const a=e.target.closest('[data-pa]'),b=e.target.closest('[data-pr]');if(!a&&!b)return;
+ const id=(a||b).dataset.pa||(a||b).dataset.pr,ok=!!a;
+ if(!confirm(ok?'Bank/UPI me ye rakam aur UTR dikh rahi hai? Plan 30 din badh jaayega.':'Ye payment reject karna hai?'))return;
+ const r=await sb.rpc('admin_payment_decide',{p_id:id,p_approve:ok});if(r.error)return toast('Nahi hua: '+r.error.message);toast(r.data);$('#payLoad').click()};
