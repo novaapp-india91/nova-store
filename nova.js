@@ -1,4 +1,4 @@
-window.NOVA_JS='v37';
+window.NOVA_JS='v38';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -807,11 +807,21 @@ async function payRender(){
  bx.innerHTML=h+hist}
 function rzLoad(){return new Promise((ok,no)=>{if(window.Razorpay)return ok();const s=document.createElement('script');s.src='https://checkout.razorpay.com/v1/checkout.js';s.onload=ok;s.onerror=()=>no(new Error('Razorpay load nahi hua. Internet check karo'));document.head.appendChild(s)})}
 async function payCall(body){
- const r=await sb.functions.invoke('kwiknook-pay-ts',{body});
+ const FN='kwiknook-pay-ts';
+ const r=await sb.functions.invoke(FN,{body});
  let d=r.data,err=r.error;
- if(err&&err.context&&err.context.json){try{const b=await err.context.json();d=null;err={message:b.error==='not_configured'?'not_configured':(b.error||err.message)}}catch(_){}}
- if(err&&/Failed to send|FunctionsFetchError|not found|404/i.test(err.message||''))err={message:'not_configured'};
- if(err)throw new Error(err.message==='not_configured'?'Ye payment tarika abhi chalu nahi hua. Admin se baat karo ya UPI wala tarika use karo.':err.message);
+ if(err){
+  const nm=err.name||'';
+  if(/FetchError/i.test(nm)||/Failed to send/i.test(err.message||''))
+   throw new Error('Function tak request nahi pahunchi. Check karo: (1) function ka naam "'+FN+'" hai, (2) us function me Verify JWT OFF hai. [FETCH]');
+  if(err.context&&err.context.json){
+   let b=null;try{b=await err.context.json()}catch(_){}
+   const st=err.context.status||0,m=(b&&b.error)||err.message||'';
+   if(st===404)throw new Error('Function "'+FN+'" mila nahi (404). Supabase me naam check karo. [404]');
+   if(st===401)throw new Error('Function ne login nahi maana (401). Us function me Verify JWT OFF karo, aur dobara login karke dekho. [401]');
+   if(m==='not_configured')throw new Error('Razorpay ki Key Supabase secrets me nahi mili. Secret ke naam RAZORPAY_KEY_ID aur RAZORPAY_KEY_SECRET hone chahiye. [503]');
+   throw new Error(m+(b&&b.detail?' ('+b.detail+')':'')+' ['+st+']')}
+  throw new Error(err.message||'Kuch gadbad hui')}
  return d}
 function payPoll(before,say,okMsg){let n=0;const t=setInterval(async()=>{n++;await loadPlan();renderPlan();if((plan&&plan.paid_till)!==before){clearInterval(t);toast(okMsg||'Plan badh gaya ✓')}else if(n>=10){clearInterval(t);say('Payment mil gaya hai. Plan kuch minute me badh jaayega. Na badhe to page refresh karo.')}},3000)}
 async function rzOpen(opts,say,before,doneMsg){
