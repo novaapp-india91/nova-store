@@ -35,6 +35,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 <div id="kind" style="display:flex;gap:8px;margin-bottom:8px"><label style="flex:1;padding:10px;border:2px solid #1aa05a;border-radius:10px;text-align:center;cursor:pointer"><input type="radio" name="kd" value="delivery" checked> 🛵 Ghar par delivery</label><label style="flex:1;padding:10px;border:2px solid #1aa05a;border-radius:10px;text-align:center;cursor:pointer"><input type="radio" name="kd" value="pickup"> 🏪 Dukaan se khud lunga</label></div><input id="n" placeholder="Aapka naam" autocomplete="name">
 <input id="p" type="tel" placeholder="Phone number" autocomplete="tel">
 <textarea id="a" placeholder="Poora pata" autocomplete="street-address"></textarea>
+<button type="button" id="loc" class="g" style="width:100%;margin:6px 0;padding:10px;border-radius:10px;border:1px solid #1aa05a;background:transparent;color:inherit;font-size:15px">📍 Meri location lo (sahi delivery fee ke liye)</button><p class="small" id="locm" style="margin:0 0 6px"></p>
 <p id="err"></p>
 <button class="btn" id="go">Order karo (cash on delivery)</button>
 <p class="s" style="margin-top:10px">Paisa saaman milne par dena hai.</p>
@@ -45,7 +46,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 const q=new URLSearchParams(location.search),S=q.get('s'),U=q.get('u'),K=q.get('k');
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const DFEE=20;const KD=()=>((document.querySelector('input[name=kd]:checked')||{}).value||'delivery');
+let DFEE=20,CL=null;const KD=()=>((document.querySelector('input[name=kd]:checked')||{}).value||'delivery');
 const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:0});
 let sb,items=[],cart={};
 (async()=>{
@@ -64,10 +65,30 @@ function draw(){
  $('#list').innerHTML=items.length?items.map(i=>`<div class="it"><div class="lf"><img class="ph" loading="lazy" alt="" src="${U}/storage/v1/object/public/product-photos/${encodeURIComponent(S)}/${i.id}.jpg" onerror="this.remove()"><div><b>${esc(i.name)}</b><div class="s">${inr(i.price)}${i.in_stock?'':' · khatam'}</div></div></div>${i.in_stock?`<div class="st"><button data-m="${i.id}" aria-label="Kam karo">−</button><span>${cart[i.id]||0}</span><button data-p="${i.id}" aria-label="Zyada karo">+</button></div>`:''}</div>`).join(''):'<p class="s" style="margin-top:14px">Abhi koi item nahi hai.</p>';
  const ids=Object.keys(cart).filter(k=>cart[k]>0);let t=0;
  $('#sum').innerHTML=ids.map(k=>{const i=items.find(x=>x.id===k);t+=i.price*cart[k];return `<div class="r"><span>${esc(i.name)} × ${cart[k]}</span><span>${inr(i.price*cart[k])}</span></div>`}).join('')+`<div class="r"><span>Saaman ka kul</span><span>${inr(t)}</span></div>${KD()==='pickup'?'':`<div class="r"><span>Delivery charge (alag)</span><span>${inr(DFEE)}</span></div>`}<div class="r"><b>Dene hain</b><b>${inr(t+(KD()==='pickup'?0:DFEE))}</b></div>`;
+ qSched();
  const pk=KD()==='pickup';$('#a').style.display=pk?'none':'';
  $('#cart').hidden=!ids.length;
 }
 document.addEventListener('change',e=>{if(e.target.name==='kd')draw()});
+let QT=0,QSEQ=0,TOOFAR='';
+function cartTotal(){let t=0;for(const k of Object.keys(cart)){const i=items.find(x=>x.id===k);if(i&&cart[k]>0)t+=i.price*cart[k]}return t}
+function qSched(){clearTimeout(QT);QT=setTimeout(qNow,250)}
+async function qNow(){
+ const m=$('#locm'),t=cartTotal();if(KD()==='pickup'||!t){if(m&&KD()==='pickup')m.textContent='';return}
+ const my=++QSEQ;
+ try{const {data}=await sb.rpc('delivery_quote',{p_slug:S,p_lat:CL?CL.lat:null,p_lng:CL?CL.lng:null,p_total:t});
+  if(my!==QSEQ||!data)return;
+  if(data.too_far){TOOFAR='Aapka pata dukaan se '+data.km+' km door hai. Hum sirf '+data.max_km+' km tak delivery karte hain. Pickup chuno.';m.textContent=TOOFAR;return}
+  TOOFAR='';const p=data.parts||{},bits=[];
+  if(data.free)bits.push('Free delivery 🎉');else{bits.push('Doori '+inr(p.doori));if(p.chhota_order>0)bits.push('chhota order '+inr(p.chhota_order));if(p.raat>0)bits.push('raat ka '+inr(p.raat));if(p.baarish>0)bits.push('baarish ka '+inr(p.baarish))}
+  m.textContent=(CL?(data.km!=null?'Dukaan se '+data.km+' km. ':''):'Location nahi di, isliye abhi ka andaza. ')+bits.join(' + ');
+  const nf=Number(data.fee);if(nf!==DFEE){DFEE=nf;draw()}
+ }catch(_){}}
+document.addEventListener('click',e=>{if(!e.target||e.target.id!=='loc')return;
+ const m=$('#locm');if(!navigator.geolocation){m.textContent='Is phone me location nahi mil sakti. Fee ka andaza hi dikhega.';return}
+ m.textContent='Location dhoondh raha hun...';
+ navigator.geolocation.getCurrentPosition(p=>{CL={lat:p.coords.latitude,lng:p.coords.longitude};qNow()},
+ ()=>{m.textContent='Location ki ijazat nahi mili. Fee ka andaza hi dikhega.'},{enableHighAccuracy:true,timeout:12000,maximumAge:60000})});
 document.addEventListener('click',e=>{
  const p=e.target.closest('[data-p]'),m=e.target.closest('[data-m]');
  if(p)cart[p.dataset.p]=Math.min(20,(cart[p.dataset.p]||0)+1);
@@ -78,11 +99,12 @@ $('#go').onclick=async()=>{
  const n=$('#n').value.trim(),p=$('#p').value.trim(),a=$('#a').value.trim();
  $('#err').textContent='';
  const pk=KD()==='pickup';if(!arr.length||!n||!p||(!pk&&!a)){$('#err').textContent='Naam, phone (aur ghar delivery ke liye pata) daalo';return}
+ if(!pk&&TOOFAR){$('#err').textContent=TOOFAR;return}
  $('#go').disabled=true;
- const {data,error}=await sb.rpc('place_order',{p_slug:S,p_name:n,p_phone:p,p_address:pk?'Dukaan se pickup':a,p_items:arr,p_kind:pk?'pickup':'delivery'});
+ const {data,error}=await sb.rpc('place_order',{p_slug:S,p_name:n,p_phone:p,p_address:pk?'Dukaan se pickup':a,p_items:arr,p_kind:pk?'pickup':'delivery',p_lat:(!pk&&CL)?CL.lat:null,p_lng:(!pk&&CL)?CL.lng:null});
  $('#go').disabled=false;
  if(error||!data||data.error){$('#err').textContent=(data&&data.error)||(error&&/zyada|bahut|do baar/i.test(error.message||'')?error.message:'Order nahi gaya, dobara koshish karo');return}
  cart={};draw();$('#done').hidden=false;
- $('#done').innerHTML=`<h2>Order mil gaya ✓</h2>${pk?`<p>Saaman <b>${inr(data.total)}</b> (delivery charge nahi). Dukaan taiyaar karke aapko phone karegi. Phir dukaan se jaakar lein aur wahin paisa dein.</p>`:`<p>Saaman ${inr(data.total)} + delivery ${inr(DFEE)} = <b>${inr(Number(data.total)+DFEE)}</b>. Dukaan aapse jaldi baat karegi. Paisa saaman milne par dena hai.</p>`}${data.code?`<div style="margin:10px 0;padding:12px;border:2px dashed #1aa05a;border-radius:12px;text-align:center"><div class="small">🔐 Aapka Delivery Code</div><div style="font-size:38px;font-weight:800;letter-spacing:10px">${data.code}</div><div class="small">Ye code sirf tab delivery boy ko batao jab saaman haath me aa jaye. Pehle mat batana.</div></div>`:''}`;try{if(data.code)localStorage.setItem('kwik-last-code',JSON.stringify({c:data.code,t:Date.now(),s:S}))}catch(e){}
+ $('#done').innerHTML=`<h2>Order mil gaya ✓</h2>${pk?`<p>Saaman <b>${inr(data.total)}</b> (delivery charge nahi). Dukaan taiyaar karke aapko phone karegi. Phir dukaan se jaakar lein aur wahin paisa dein.</p>`:`<p>Saaman ${inr(data.total)} + delivery ${inr(data.dfee!=null?data.dfee:DFEE)} = <b>${inr(Number(data.total)+Number(data.dfee!=null?data.dfee:DFEE))}</b>. Dukaan aapse jaldi baat karegi. Paisa saaman milne par dena hai.</p>`}${data.code?`<div style="margin:10px 0;padding:12px;border:2px dashed #1aa05a;border-radius:12px;text-align:center"><div class="small">🔐 Aapka Delivery Code</div><div style="font-size:38px;font-weight:800;letter-spacing:10px">${data.code}</div><div class="small">Ye code sirf tab delivery boy ko batao jab saaman haath me aa jaye. Pehle mat batana.</div></div>`:''}`;try{if(data.code)localStorage.setItem('kwik-last-code',JSON.stringify({c:data.code,t:Date.now(),s:S}))}catch(e){}
  scrollTo(0,0)};
 </script></body></html>

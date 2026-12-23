@@ -1,4 +1,4 @@
-window.NOVA_JS='v38';
+window.NOVA_JS='v39';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -618,7 +618,7 @@ async function pollOrders(){
 setInterval(()=>{if(user&&!document.hidden)pollOrders()},25000);
 function delivHtml(o){
  if(o.kind==='pickup')return '<div class="card" style="margin:8px 0 0;border-color:var(--ac)"><b>🏪 PICKUP order</b><div class="small">Grahak khud dukaan par aayega. Delivery boy nahi lagega aur delivery charge nahi hai. Saaman taiyaar karke grahak ko phone karo, fir Confirm dabao. Saaman dene par "Saaman de diya" dabao.</div><div class="small">Grahak se lena: <b>'+inr(o.total)+'</b></div></div>';
- const fee=DELIVERY_FEE,pay=Number(o.total||0)+fee;
+ const fee=Number(o.dfee!=null?o.dfee:DELIVERY_FEE),pay=Number(o.total||0)+fee;
  let h='<div class="small" style="margin-top:6px">Grahak se lena: <b>'+inr(o.total)+'</b> + delivery <b>'+inr(fee)+'</b> = <b>'+inr(pay)+'</b></div>';
  const d=delv[String(o.id)];
  if(d&&d.status!=='cancelled'){
@@ -868,6 +868,19 @@ $('#payBox').onclick=async e=>{
   if(r.error){mm.textContent='Nahi hua: '+r.error.message;return}
   if(r.data!=='ok'){mm.textContent=r.data;return}
   toast('Bhej diya. Admin jaanch karke plan badhayega');payRender()}};
+/* ---- v39: delivery fee ke niyam (admin) ---- */
+const DR=[['base_fee','Base fee (₹)'],['base_km','Base fee kitne km tak'],['per_km','Uske baad har km (₹)'],['max_km','Sabse zyada km delivery'],['free_above','Is rakam se upar free (0 = band)'],['small_below','Chhota order: isse kam'],['small_fee','Chhote order par extra (₹)'],['night_fee','Raat ka extra (₹)'],['night_from','Raat shuru (baje, 0-23)'],['night_to','Raat khatam (baje, 0-23)'],['rain_fee','Baarish ka extra (₹)']];
+$('#drLoad').onclick=async()=>{const m=$('#drMsg');m.textContent='Aa raha hai...';
+ const r=await sb.rpc('delivery_rules');if(r.error||!r.data)return m.textContent=/delivery_rules|schema cache/i.test((r.error&&r.error.message)||'')?'Pehle kwiknook-delivery-rules.sql Run karo':'Nahi aaya: '+((r.error&&r.error.message)||'');
+ const d=r.data;m.textContent='';
+ $('#drBox').innerHTML='<div class="row" style="flex-wrap:wrap">'+DR.map(([k,l])=>'<label class="small" style="flex:1 1 45%">'+l+'<input data-dr="'+k+'" type="number" inputmode="decimal" min="0" value="'+esc(String(d[k]))+'"></label>').join('')+'</div>'
+ +'<label class="small" style="display:block;margin-top:8px"><input type="checkbox" id="drNight"'+(d.night_on?' checked':'')+'> Raat ka extra chalu</label>'
+ +'<label class="small" style="display:block"><input type="checkbox" id="drRain"'+(d.rain_on?' checked':'')+'> Tez baarish / tyohaar ka extra abhi chalu</label>'
+ +'<div class="row" style="margin-top:8px"><button class="btn" id="drSave" type="button">Save karo</button></div>'};
+$('#drBox').onclick=async e=>{if(!e.target.closest('#drSave'))return;const m=$('#drMsg'),p={};
+ document.querySelectorAll('[data-dr]').forEach(i=>{if(i.value!=='')p[i.dataset.dr]=Number(i.value)});
+ p.night_on=$('#drNight').checked;p.rain_on=$('#drRain').checked;m.textContent='Save ho raha hai...';
+ const r=await sb.rpc('admin_set_rules',{p});m.textContent=r.error?'Nahi hua: '+r.error.message:(r.data==='ok'?'Niyam save ho gaye ✓ Naye orders par lagenge':r.data)};
 (function(){const _rp=renderPlan;renderPlan=function(){_rp();payRender().catch(()=>{})};if(plan)payRender().catch(()=>{})})();
 $('#upiSave').onclick=async()=>{const r=await sb.rpc('admin_set_upi',{p_upi:$('#upiId').value,p_name:$('#upiNm').value});
  $('#payMsg').textContent=r.error?'Nahi hua: '+r.error.message:(r.data==='ok'?'UPI ID save ho gayi ✓':r.data);if(!r.error&&r.data==='ok')payInfo=null};
