@@ -22,12 +22,13 @@ async function handle(req, env, f) {
   const orderId = (pay && pay.order_id) || (ord && ord.id);
   const payId = pay && pay.id;
   const paise = (pay && pay.amount) || (ord && ord.amount_paid);
-  const ok = pay ? (pay.status === 'captured' && pay.currency === 'INR') : (ord && ord.status === 'paid');
-  if (!orderId || !payId || !paise || !ok) return J({ ok: true, ignored: 'incomplete' });
+  const cur = (pay && pay.currency) || (ord && ord.currency);
+  const ok = pay ? pay.status === 'captured' : (ord && ord.status === 'paid');
+  if (!orderId || !payId || !paise || !cur || !ok) return J({ ok: true, ignored: 'incomplete' });
   const r = await f(SB + '/rest/v1/rpc/plan_credit', {
     method: 'POST',
     headers: { apikey: SRK, Authorization: 'Bearer ' + SRK, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_order: orderId, p_payment: payId, p_paise: paise }),
+    body: JSON.stringify({ p_order: orderId, p_payment: payId, p_amount: paise, p_currency: cur }),
   });
   if (!r.ok) return J({ error: 'credit nahi hua' }, 500);   // 500 par Razorpay dobara bhejta hai
   return J({ ok: true, result: await r.json() });

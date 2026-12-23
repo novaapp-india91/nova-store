@@ -1,4 +1,4 @@
-window.NOVA_JS='v33';
+window.NOVA_JS='v34';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -9,7 +9,7 @@ const SB_URL='https://aaaqdkgmmuuretlxglzh.supabase.co',SB_KEY='sb_publishable_w
 const SITE='https://novaapp-india91.github.io/nova-store/';
 let db={shop:'Meri Dukaan',items:[],sales:[],exp:[],chat:[],owner:null,store:{slug:'',phone:'',base:SITE+'store.html',area:''},orders:[],cfg:{url:SB_URL,key:SB_KEY,fn:'rapid-task'}};
 let actx=null,alarmT=null,alarmOn=true,seenOrd=null;
-let payInfo=null,payList=[],rzBusy=false;
+let payInfo=null,payList=[],rzBusy=false,payPrices=null,payCur='';
 try{alarmOn=localStorage.getItem('kwik-alarm')!=='0'}catch(e){}
 try{const s=localStorage.getItem(K);if(s)db={...db,...JSON.parse(s)}}catch(e){}
 if(!db.cfg.fn||db.cfg.fn==='ai-chat')db.cfg.fn='rapid-task';
@@ -783,11 +783,18 @@ async function payRender(){
  if(!plan||!sb||!user){bx.style.display='none';return}
  if(!payInfo){const r=await sb.rpc('plan_pay_info');payInfo=r.error?{}:(r.data||{})}
  const m=await sb.rpc('my_plan_payments');payList=m.error?[]:(m.data||[]);
+ if(!payPrices){const pp=await sb.rpc('plan_prices');payPrices=(!pp.error&&Array.isArray(pp.data)&&pp.data.length)?pp.data:[{currency:'INR',amount:PLAN_PRICE,symbol:'₹'}]}
+ if(!payPrices.some(x=>x.currency===payCur)){
+  let c='';try{c=localStorage.getItem('kwik-cur')||''}catch(e){}
+  if(!payPrices.some(x=>x.currency===c)){const reg=((navigator.language||'').split('-')[1]||'').toUpperCase();
+   const MAP={IN:'INR',US:'USD',GB:'GBP',AE:'AED',SG:'SGD',DE:'EUR',FR:'EUR',IT:'EUR',ES:'EUR',NL:'EUR',IE:'EUR',BE:'EUR',AT:'EUR',PT:'EUR',FI:'EUR'};c=MAP[reg]||'INR'}
+  payCur=payPrices.some(x=>x.currency===c)?c:payPrices[0].currency}
+ const cp=payPrices.find(x=>x.currency===payCur),cps=cp.symbol+Number(cp.amount).toLocaleString('en-IN',{maximumFractionDigits:2});
  bx.style.display='block';
  const ST2={pending:'⏳ Jaanch me',approved:'✅ Approve',rejected:'❌ Nahi mila'};
  const hist=payList.length?'<div class="small" style="margin-top:10px">Aapke UPI payment (manual):</div>'+payList.map(p=>'<div class="small">'+new Date(p.created_at).toLocaleDateString('en-IN',{day:'numeric',month:'short'})+' · '+inr(p.amount)+' · UTR '+esc(p.utr)+' · <b>'+ST2[p.status]+'</b></div>').join(''):'';
- let h='<b>Plan badhao: ₹'+PLAN_PRICE+' = 30 din</b><div class="small" style="margin:6px 0">UPI (GPay/PhonePe/Paytm), card ya netbanking se. Payment pakka hote hi plan apne aap badh jaata hai.</div>'+
-  '<div class="row"><button class="btn" id="rzPay" type="button">💳 ₹'+PLAN_PRICE+' abhi bharo</button></div><p class="small" id="rzMsg"></p>';
+ let h='<b>Plan badhao: '+cps+' = 30 din</b>'+(payPrices.length>1?' <select id="curSel" style="margin-left:8px">'+payPrices.map(x=>'<option value="'+x.currency+'"'+(x.currency===payCur?' selected':'')+'>'+x.currency+'</option>').join('')+'</select>':'')+'<div class="small" style="margin:6px 0">UPI (GPay/PhonePe/Paytm), card ya netbanking se. Payment pakka hote hi plan apne aap badh jaata hai.</div>'+
+  '<div class="row"><button class="btn" id="rzPay" type="button">💳 '+cps+' abhi bharo</button></div><p class="small" id="rzMsg"></p>';
  if(payInfo.upi){
   const link='upi://pay?pa='+encodeURIComponent(payInfo.upi)+'&pn='+encodeURIComponent(payInfo.name||'Kwiknook')+'&am='+PLAN_PRICE+'&cu=INR&tn='+encodeURIComponent('Kwiknook plan');
   h+='<details style="margin-top:6px"><summary class="small">Ya seedha UPI se bhejo (admin jaanch ke baad plan badhayega)</summary><div class="small" style="margin:6px 0">1) Neeche button se UPI app kholo aur ₹'+PLAN_PRICE+' bhejo.<br>2) UPI app me <b>UTR / Reference number (12 ank)</b> milega, use yahan likho.</div>'+
@@ -799,7 +806,7 @@ async function rzPay(){
  if(rzBusy)return;const mm=$('#rzMsg'),say=t=>{if(mm)mm.textContent=t};
  rzBusy=true;say('Payment page khul raha hai...');
  try{
-  const r=await sb.functions.invoke('pay-handler',{body:{}});
+  const r=await sb.functions.invoke('pay-handler',{body:{currency:payCur}});
   let d=r.data,err=r.error;
   if(err&&err.context&&err.context.json){try{const b=await err.context.json();d=null;err={message:b.error==='not_configured'?'not_configured':(b.error||err.message)}}catch(_){}}
   if(err&&/Failed to send|FunctionsFetchError|not found|404/i.test(err.message||''))err={message:'not_configured'};
@@ -813,6 +820,7 @@ async function rzPay(){
   rz.open();
  }catch(e){say(e.message||String(e))}
  rzBusy=false}
+$('#payBox').onchange=e=>{if(e.target.id==='curSel'){payCur=e.target.value;try{localStorage.setItem('kwik-cur',payCur)}catch(_){}payRender().catch(()=>{})}};
 $('#payBox').onclick=async e=>{
  if(e.target.closest('#rzPay'))return rzPay();
  if(e.target.closest('#upiCopy')){try{await navigator.clipboard.writeText(payInfo.upi);toast('UPI ID copy ho gayi')}catch(_){prompt('UPI ID:',payInfo.upi)}return}
