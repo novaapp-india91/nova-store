@@ -1,4 +1,4 @@
-window.NOVA_JS='v35';
+window.NOVA_JS='v36';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -807,7 +807,7 @@ async function payRender(){
  bx.innerHTML=h+hist}
 function rzLoad(){return new Promise((ok,no)=>{if(window.Razorpay)return ok();const s=document.createElement('script');s.src='https://checkout.razorpay.com/v1/checkout.js';s.onload=ok;s.onerror=()=>no(new Error('Razorpay load nahi hua. Internet check karo'));document.head.appendChild(s)})}
 async function payCall(body){
- const r=await sb.functions.invoke('pay-handler',{body});
+ const r=await sb.functions.invoke('kwiknook-pay',{body});
  let d=r.data,err=r.error;
  if(err&&err.context&&err.context.json){try{const b=await err.context.json();d=null;err={message:b.error==='not_configured'?'not_configured':(b.error||err.message)}}catch(_){}}
  if(err&&/Failed to send|FunctionsFetchError|not found|404/i.test(err.message||''))err={message:'not_configured'};
