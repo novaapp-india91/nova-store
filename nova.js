@@ -1,4 +1,4 @@
-window.NOVA_JS='v32';
+window.NOVA_JS='v33';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -802,6 +802,7 @@ async function rzPay(){
   const r=await sb.functions.invoke('pay-handler',{body:{}});
   let d=r.data,err=r.error;
   if(err&&err.context&&err.context.json){try{const b=await err.context.json();d=null;err={message:b.error==='not_configured'?'not_configured':(b.error||err.message)}}catch(_){}}
+  if(err&&/Failed to send|FunctionsFetchError|not found|404/i.test(err.message||''))err={message:'not_configured'};
   if(err||!d||!d.order_id)throw new Error(err&&err.message==='not_configured'?'Online payment abhi chalu nahi hua. Neeche wale UPI tarike se bhejo ya admin se baat karo.':(err&&err.message)||'Order nahi bana');
   await rzLoad();
   const before=plan&&plan.paid_till;
