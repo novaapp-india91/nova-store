@@ -16,6 +16,23 @@ async function handle(req, env, f) {
 
   let ev; try { ev = JSON.parse(raw); } catch { return J({ error: 'bad json' }, 400); }
   const type = ev.event;
+  const rpc = (fn, args) => f(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SRK, Authorization: 'Bearer ' + SRK, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  // ---- autopay (subscription) events ----
+  if (type && type.startsWith('subscription.')) {
+    const sub = ev.payload && ev.payload.subscription && ev.payload.subscription.entity;
+    const sid = sub && sub.id;
+    if (!sid) return J({ ok: true, ignored: 'no subscription' });
+    if (type === 'subscription.charged') {
+      const p = ev.payload.payment && ev.payload.payment.entity;
+      if (!p || p.status !== 'captured' || !p.id || !p.amount || !p.currency) return J({ ok: true, ignored: 'incomplete' });
+      const r = await rpc('plan_credit_sub', { p_sub: sid, p_payment: p.id, p_amount: p.amount, p_currency: p.currency });
+      if (!r.ok) return J({ error: 'credit nahi hua' }, 500);
+      return J({ ok: true, result: await r.json() });
+    }
+    const map = { 'subscription.activated': 'active', 'subscription.cancelled': 'cancelled', 'subscription.completed': 'cancelled', 'subscription.halted': 'halted' };
+    if (map[type]) { const r = await rpc('plan_sub_status', { p_sub: sid, p_status: map[type] }); if (!r.ok) return J({ error: 'status nahi badla' }, 500); }
+    return J({ ok: true, event: type });
+  }
   if (type !== 'payment.captured' && type !== 'order.paid') return J({ ok: true, ignored: type });
   const pay = ev.payload && ev.payload.payment && ev.payload.payment.entity;
   const ord = ev.payload && ev.payload.order && ev.payload.order.entity;

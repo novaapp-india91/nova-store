@@ -1,4 +1,4 @@
-window.NOVA_JS='v34';
+window.NOVA_JS='v35';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -9,7 +9,7 @@ const SB_URL='https://aaaqdkgmmuuretlxglzh.supabase.co',SB_KEY='sb_publishable_w
 const SITE='https://novaapp-india91.github.io/nova-store/';
 let db={shop:'Meri Dukaan',items:[],sales:[],exp:[],chat:[],owner:null,store:{slug:'',phone:'',base:SITE+'store.html',area:''},orders:[],cfg:{url:SB_URL,key:SB_KEY,fn:'rapid-task'}};
 let actx=null,alarmT=null,alarmOn=true,seenOrd=null;
-let payInfo=null,payList=[],rzBusy=false,payPrices=null,payCur='';
+let payInfo=null,payList=[],rzBusy=false,payPrices=null,payCur='',payAuto=null;
 try{alarmOn=localStorage.getItem('kwik-alarm')!=='0'}catch(e){}
 try{const s=localStorage.getItem(K);if(s)db={...db,...JSON.parse(s)}}catch(e){}
 if(!db.cfg.fn||db.cfg.fn==='ai-chat')db.cfg.fn='rapid-task';
@@ -789,12 +789,16 @@ async function payRender(){
   if(!payPrices.some(x=>x.currency===c)){const reg=((navigator.language||'').split('-')[1]||'').toUpperCase();
    const MAP={IN:'INR',US:'USD',GB:'GBP',AE:'AED',SG:'SGD',DE:'EUR',FR:'EUR',IT:'EUR',ES:'EUR',NL:'EUR',IE:'EUR',BE:'EUR',AT:'EUR',PT:'EUR',FI:'EUR'};c=MAP[reg]||'INR'}
   payCur=payPrices.some(x=>x.currency===c)?c:payPrices[0].currency}
+ {const ap=await sb.rpc('my_autopay');payAuto=ap.error?null:ap.data}
  const cp=payPrices.find(x=>x.currency===payCur),cps=cp.symbol+Number(cp.amount).toLocaleString('en-IN',{maximumFractionDigits:2});
  bx.style.display='block';
  const ST2={pending:'⏳ Jaanch me',approved:'✅ Approve',rejected:'❌ Nahi mila'};
  const hist=payList.length?'<div class="small" style="margin-top:10px">Aapke UPI payment (manual):</div>'+payList.map(p=>'<div class="small">'+new Date(p.created_at).toLocaleDateString('en-IN',{day:'numeric',month:'short'})+' · '+inr(p.amount)+' · UTR '+esc(p.utr)+' · <b>'+ST2[p.status]+'</b></div>').join(''):'';
  let h='<b>Plan badhao: '+cps+' = 30 din</b>'+(payPrices.length>1?' <select id="curSel" style="margin-left:8px">'+payPrices.map(x=>'<option value="'+x.currency+'"'+(x.currency===payCur?' selected':'')+'>'+x.currency+'</option>').join('')+'</select>':'')+'<div class="small" style="margin:6px 0">UPI (GPay/PhonePe/Paytm), card ya netbanking se. Payment pakka hote hi plan apne aap badh jaata hai.</div>'+
-  '<div class="row"><button class="btn" id="rzPay" type="button">💳 '+cps+' abhi bharo</button></div><p class="small" id="rzMsg"></p>';
+  '<div class="row"><button class="btn" id="rzPay" type="button">💳 '+cps+' abhi bharo (ek baar)</button></div>'+
+  (payAuto&&payAuto.status==='active'?'<div class="card" style="margin:8px 0;border-color:var(--ac)"><b>🔁 Autopay chalu hai</b><div class="small">'+(payAuto.provider==='paypal'?'PayPal':'Razorpay')+' se har mahine '+esc(payAuto.currency)+' '+Number(payAuto.amount).toLocaleString('en-IN',{maximumFractionDigits:2})+' apne aap kat-ta hai aur plan badhta hai.</div><div class="row" style="margin-top:6px"><button class="btn g" id="apStop" type="button">Autopay band karo</button></div></div>'
+   :'<div class="row" style="margin-top:6px"><button class="btn g" id="apRz" type="button">🔁 Autopay chalu karo (har mahine apne aap)</button>'+(payCur!=='INR'?'<button class="btn g" id="apPp" type="button">🅿️ PayPal se autopay</button>':'')+'</div><div class="small">Autopay me har mahine paisa apne aap kat jaata hai. Kabhi bhi band kar sakte ho.'+(payAuto&&payAuto.status==='created'?' (Pichla autopay adhura reh gaya tha, dobara chalu kar sakte ho.)':'')+'</div>')+
+  '<p class="small" id="rzMsg"></p>';
  if(payInfo.upi){
   const link='upi://pay?pa='+encodeURIComponent(payInfo.upi)+'&pn='+encodeURIComponent(payInfo.name||'Kwiknook')+'&am='+PLAN_PRICE+'&cu=INR&tn='+encodeURIComponent('Kwiknook plan');
   h+='<details style="margin-top:6px"><summary class="small">Ya seedha UPI se bhejo (admin jaanch ke baad plan badhayega)</summary><div class="small" style="margin:6px 0">1) Neeche button se UPI app kholo aur ₹'+PLAN_PRICE+' bhejo.<br>2) UPI app me <b>UTR / Reference number (12 ank)</b> milega, use yahan likho.</div>'+
@@ -802,27 +806,51 @@ async function payRender(){
   '<div class="row" style="margin-top:8px"><input id="utrIn" inputmode="numeric" maxlength="14" placeholder="12 ank ka UTR number"><button class="btn" id="utrGo" type="button">Paisa bhej diya</button></div><p class="small" id="utrMsg"></p></details>'}
  bx.innerHTML=h+hist}
 function rzLoad(){return new Promise((ok,no)=>{if(window.Razorpay)return ok();const s=document.createElement('script');s.src='https://checkout.razorpay.com/v1/checkout.js';s.onload=ok;s.onerror=()=>no(new Error('Razorpay load nahi hua. Internet check karo'));document.head.appendChild(s)})}
+async function payCall(body){
+ const r=await sb.functions.invoke('pay-handler',{body});
+ let d=r.data,err=r.error;
+ if(err&&err.context&&err.context.json){try{const b=await err.context.json();d=null;err={message:b.error==='not_configured'?'not_configured':(b.error||err.message)}}catch(_){}}
+ if(err&&/Failed to send|FunctionsFetchError|not found|404/i.test(err.message||''))err={message:'not_configured'};
+ if(err)throw new Error(err.message==='not_configured'?'Ye payment tarika abhi chalu nahi hua. Admin se baat karo ya UPI wala tarika use karo.':err.message);
+ return d}
+function payPoll(before,say,okMsg){let n=0;const t=setInterval(async()=>{n++;await loadPlan();renderPlan();if((plan&&plan.paid_till)!==before){clearInterval(t);toast(okMsg||'Plan badh gaya ✓')}else if(n>=10){clearInterval(t);say('Payment mil gaya hai. Plan kuch minute me badh jaayega. Na badhe to page refresh karo.')}},3000)}
+async function rzOpen(opts,say,before,doneMsg){
+ await rzLoad();
+ const rz=new Razorpay({...opts,name:'Kwiknook',description:'Plan 30 din',theme:{color:'#1aa05a'},
+  handler:()=>{say(doneMsg);payPoll(before,say)},
+  modal:{ondismiss:()=>say('Payment pura nahi hua. Dobara try kar sakte ho.')}});
+ rz.on('payment.failed',e=>say('Payment fail hua: '+((e.error&&e.error.description)||'dobara try karo')));
+ rz.open()}
 async function rzPay(){
  if(rzBusy)return;const mm=$('#rzMsg'),say=t=>{if(mm)mm.textContent=t};
  rzBusy=true;say('Payment page khul raha hai...');
- try{
-  const r=await sb.functions.invoke('pay-handler',{body:{currency:payCur}});
-  let d=r.data,err=r.error;
-  if(err&&err.context&&err.context.json){try{const b=await err.context.json();d=null;err={message:b.error==='not_configured'?'not_configured':(b.error||err.message)}}catch(_){}}
-  if(err&&/Failed to send|FunctionsFetchError|not found|404/i.test(err.message||''))err={message:'not_configured'};
-  if(err||!d||!d.order_id)throw new Error(err&&err.message==='not_configured'?'Online payment abhi chalu nahi hua. Neeche wale UPI tarike se bhejo ya admin se baat karo.':(err&&err.message)||'Order nahi bana');
-  await rzLoad();
-  const before=plan&&plan.paid_till;
-  const rz=new Razorpay({key:d.key_id,order_id:d.order_id,amount:d.amount,currency:d.currency,name:'Kwiknook',description:'Plan 30 din',prefill:{email:d.email||''},theme:{color:'#1aa05a'},
-   handler:()=>{say('Payment ho gaya ✓ Plan pakka ho raha hai, thodi der ruko...');let n=0;const t=setInterval(async()=>{n++;await loadPlan();renderPlan();if((plan&&plan.paid_till)!==before){clearInterval(t);toast('Plan badh gaya ✓')}else if(n>=10){clearInterval(t);say('Payment mil gaya hai. Plan kuch minute me badh jaayega. Na badhe to page refresh karo.')}},3000)},
-   modal:{ondismiss:()=>say('Payment pura nahi hua. Dobara try kar sakte ho.')}});
-  rz.on('payment.failed',e=>say('Payment fail hua: '+((e.error&&e.error.description)||'dobara try karo')));
-  rz.open();
+ try{const d=await payCall({currency:payCur});if(!d||!d.order_id)throw new Error('Order nahi bana');
+  await rzOpen({key:d.key_id,order_id:d.order_id,amount:d.amount,currency:d.currency,prefill:{email:d.email||''}},say,plan&&plan.paid_till,'Payment ho gaya ✓ Plan pakka ho raha hai, thodi der ruko...');
  }catch(e){say(e.message||String(e))}
  rzBusy=false}
+async function apStart(provider){
+ if(rzBusy)return;const mm=$('#rzMsg'),say=t=>{if(mm)mm.textContent=t};
+ rzBusy=true;say('Autopay set ho raha hai...');
+ try{const d=await payCall({action:'subscribe',provider,currency:payCur});
+  if(provider==='paypal'){if(!d||!d.approve_url)throw new Error('PayPal link nahi mila');say('PayPal khul raha hai...');location.href=d.approve_url;return}
+  if(!d||!d.subscription_id)throw new Error('Autopay nahi bana');
+  await rzOpen({key:d.key_id,subscription_id:d.subscription_id,prefill:{email:d.email||''}},say,plan&&plan.paid_till,d.starts_later?'Autopay chalu ho gaya ✓ Aapka abhi ka plan khatam hone par agla paisa kategaa.':'Autopay chalu ho gaya ✓ Plan pakka ho raha hai...');
+  setTimeout(()=>{payRender().catch(()=>{})},4000);
+ }catch(e){say(e.message||String(e))}
+ rzBusy=false}
+async function apStop(){
+ if(!confirm('Autopay band kar dein? Iske baad har mahine paisa nahi katega. Abhi ka plan chalta rahega.'))return;
+ const mm=$('#rzMsg'),say=t=>{if(mm)mm.textContent=t};say('Band ho raha hai...');
+ try{await payCall({action:'cancel'});toast('Autopay band ho gaya');payAuto=null;payRender().catch(()=>{})}catch(e){say(e.message||String(e))}}
+// PayPal se wapas aane par
+(function(){try{const q=new URLSearchParams(location.search).get('pp');if(!q)return;history.replaceState(null,'',location.pathname+location.hash);
+ if(q==='ok'){setTimeout(()=>{toast('PayPal autopay chalu ho raha hai. Plan thodi der me badhega');const before=plan&&plan.paid_till;payPoll(before,t=>toast(t),'PayPal se plan badh gaya ✓')},2500)}else toast('PayPal autopay cancel kiya')}catch(e){}})();
 $('#payBox').onchange=e=>{if(e.target.id==='curSel'){payCur=e.target.value;try{localStorage.setItem('kwik-cur',payCur)}catch(_){}payRender().catch(()=>{})}};
 $('#payBox').onclick=async e=>{
  if(e.target.closest('#rzPay'))return rzPay();
+ if(e.target.closest('#apRz'))return apStart('razorpay');
+ if(e.target.closest('#apPp'))return apStart('paypal');
+ if(e.target.closest('#apStop'))return apStop();
  if(e.target.closest('#upiCopy')){try{await navigator.clipboard.writeText(payInfo.upi);toast('UPI ID copy ho gayi')}catch(_){prompt('UPI ID:',payInfo.upi)}return}
  if(e.target.closest('#utrGo')){const u=$('#utrIn').value.replace(/\D/g,''),mm=$('#utrMsg');
   if(u.length!==12){mm.textContent='UTR 12 ank ka hota hai. UPI app me payment detail me dekho.';return}
