@@ -54,7 +54,7 @@ const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:0}
 let sb,items=[],cart={};
 (async()=>{
  if(!S||!U||!K){$('#nm').textContent='Ye link adhoora hai';return}
- $('#mk').href='market.html?u='+encodeURIComponent(U)+'&k='+encodeURIComponent(K);$('#mk').hidden=false;
+ $('#mk').href='index.html';$('#mk').hidden=false;
  try{
   sb=supabase.createClient(U,K);
   const {data,error}=await sb.rpc('store_get',{p_slug:S});
@@ -132,7 +132,7 @@ $('#go').onclick=async()=>{
  const {data,error}=await sb.rpc('place_order',{p_slug:S,p_name:n,p_phone:p,p_address:pk?'Dukaan se pickup':a,p_items:arr,p_kind:pk?'pickup':'delivery',p_lat:(!pk&&CL)?CL.lat:null,p_lng:(!pk&&CL)?CL.lng:null});
  $('#go').disabled=false;
  if(error||!data||data.error){$('#err').textContent=(data&&data.error)||(error&&/zyada|bahut|do baar/i.test(error.message||'')?error.message:'Order nahi gaya, dobara koshish karo');return}
- try{localStorage.setItem('kwik-lastcart',JSON.stringify({s:S,c:arr.map(a=>({id:a.id,qty:a.qty}))}))}catch(e){}cart={};draw();$('#done').hidden=false;try{if(data.order_id){trkSave(data.order_id,p);trkRun()}}catch(e){}
+ try{localStorage.setItem('kwik-lastcart',JSON.stringify({s:S,c:arr.map(a=>({id:a.id,qty:a.qty}))}))}catch(e){}cart={};draw();$('#done').hidden=false;try{if(data.order_id){trkSave(data.order_id,p);trkRun();let L=[];try{L=JSON.parse(localStorage.getItem('kwik-orders')||'[]')}catch(e){}L.unshift({o:data.order_id,p:p,s:S,n:($('#nm')||{}).textContent||'',t:Date.now()});localStorage.setItem('kwik-orders',JSON.stringify(L.slice(0,10)))}}catch(e){}
  $('#done').innerHTML=`<h2>Order mil gaya ✓</h2>${pk?`<p>Saaman <b>${inr(data.total)}</b> (delivery charge nahi). Dukaan taiyaar karke aapko phone karegi. Phir dukaan se jaakar lein aur wahin paisa dein.</p>`:`<p>Saaman ${inr(data.total)} + delivery ${inr(data.dfee!=null?data.dfee:DFEE)} = <b>${inr(Number(data.total)+Number(data.dfee!=null?data.dfee:DFEE))}</b>. Dukaan aapse jaldi baat karegi. Paisa saaman milne par dena hai.</p>`}${data.code?`<div style="margin:10px 0;padding:12px;border:2px dashed #1aa05a;border-radius:12px;text-align:center"><div class="small">🔐 Aapka Delivery Code</div><div style="font-size:38px;font-weight:800;letter-spacing:10px">${data.code}</div><div class="small">Ye code sirf tab delivery boy ko batao jab saaman haath me aa jaye. Pehle mat batana.</div></div>`:''}`;try{if(data.code)localStorage.setItem('kwik-last-code',JSON.stringify({c:data.code,t:Date.now(),s:S}))}catch(e){}
  scrollTo(0,0)};
 </script></body></html>

@@ -1,0 +1,27 @@
+{
+ "id": "/nova-store/admin.html",
+ "name": "Kwiknook Admin",
+ "short_name": "Kwik Admin",
+ "description": "Kwiknook admin: dukaanein, payment, delivery boy, niyam",
+ "start_url": "admin.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#1a0b14",
+ "theme_color": "#1a0b14",
+ "lang": "hi",
+ "icons": [
+  {
+   "src": "icon-a-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "icon-a-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

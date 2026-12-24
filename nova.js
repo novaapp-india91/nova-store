@@ -1,4 +1,4 @@
-window.NOVA_JS='v41';
+window.NOVA_JS='v42';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -460,10 +460,10 @@ function renderPlan(){
  else msg='Aapka plan '+plan.paid_till+' tak chalu hai ('+d+' din baaki). Har mahine ₹'+PLAN_PRICE+'.';
  t.textContent=msg;
  b.style.display=bad?'block':'none';b.style.borderColor='var(--bad)';b.textContent=msg;
- $('#admCard').style.display=plan.is_admin?'block':'none';
+ $('#admCard').style.display='none';{const al=$('#adminLink');if(al)al.style.display=plan.is_admin?'block':'none'}
  /* v24: admin wala delivery-boy card sirf admin ko. Pehli baar admin banne ke liye link ke aakhir me #admin lagao */
  const rc=$('#rdCard'),cl=$('#adClaim');
- if(rc)rc.style.display=(plan.is_admin||location.hash==='#admin')?'block':'none';
+ if(rc)rc.style.display='none';
  if(cl&&cl.parentElement)cl.parentElement.style.display=plan.is_admin?'none':''}
 $('#admLoad').onclick=async()=>{
  const m=t=>{$('#admMsg').textContent=t};m('Aa raha hai...');

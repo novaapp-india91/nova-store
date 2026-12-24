@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kwiknook Admin</title>
+<link rel="manifest" href="manifest-admin.json"><link rel="icon" href="icon-a-192.png"><link rel="apple-touch-icon" href="icon-a-192.png">
+<meta name="theme-color" content="#1a0b14"><meta name="mobile-web-app-capable" content="yes"><meta name="robots" content="noindex,nofollow">
+<script>window.__ip=null;addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__ip=e})</script>
+<style>
+:root{--bg:#f6f3f5;--card:#fff;--tx:#1d1419;--mut:#6d6068;--ac:#b0245a;--ok:#16a34a;--bad:#dc2626;--bd:#e4d9de}
+@media(prefers-color-scheme:dark){:root{--bg:#150c11;--card:#21141b;--tx:#f4eaef;--mut:#b09aa6;--ac:#ff7aa8;--ok:#34c759;--bad:#ff6b6b;--bd:#3a2733}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,sans-serif;padding:14px;max-width:720px;margin:auto}
+h1{font-size:20px;margin:4px 0 2px}h2{font-size:17px;margin:0 0 8px}.s{color:var(--mut);font-size:14px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}
+input,select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:16px;margin:5px 0}
+.b{display:inline-block;border:0;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:600;color:#fff;background:var(--ac);text-decoration:none;margin:6px 8px 0 0;cursor:pointer}
+.b.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}.b.ok{background:var(--ok)}.b[disabled]{opacity:.5}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0;position:sticky;top:0;background:var(--bg);z-index:5}
+.tabs button{flex:0 0 auto;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.t{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}
+.t b{display:block;font-size:22px}.t span{font-size:13px;color:var(--mut)}
+.bars{display:flex;gap:6px;align-items:flex-end;height:90px;margin-top:8px}.bars div{flex:1;background:var(--ac);border-radius:6px 6px 0 0;min-height:3px;position:relative}
+.bars i{position:absolute;top:-16px;left:0;right:0;text-align:center;font-style:normal;font-size:11px}
+.bl{display:flex;gap:6px;font-size:11px;color:var(--mut)}.bl span{flex:1;text-align:center}
+.err{color:var(--bad);font-size:14px;margin-top:6px}.low{color:var(--bad);font-weight:700}.pos{color:var(--ok);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--bd);vertical-align:top}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:8px}.f label{font-size:13px;color:var(--mut)}
+</style></head><body>
+<h1 style="display:flex;align-items:center;gap:10px"><img src="icon-a-192.png" alt="" style="width:44px;height:44px;border-radius:11px">Kwiknook Admin</h1><div class="s" id="top"></div>
+<div class="c" id="inst" style="display:none"><div class="s" style="margin-bottom:8px">📲 Is page ko app bana lo: home screen par alag icon aayega.</div><button class="b" id="instBtn" type="button">📲 App install karo</button></div>
+<div id="v"></div><div class="err" id="err"></div>
+<script>
+const U='https://aaaqdkgmmuuretlxglzh.supabase.co',K='sb_publishable_wdxUiJ5ENY1rL7ecW-9n5w_ITgYp7Ja';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:0});
+let sb=null,mail='',cool=0,user=null,plan=null,tab='stats';
+const V=h=>{$('#v').innerHTML=h};const E=m=>{$('#err').textContent=m||''};
+const toast=m=>{E(m);setTimeout(()=>{if($('#err').textContent===m)E('')},4000)};
+function lib(){return new Promise(res=>{if(window.supabase)return res(true);
+ const s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2.45.0/dist/umd/supabase.js';s.onload=()=>res(!!window.supabase);s.onerror=()=>res(false);document.head.appendChild(s)})}
+function loginView(){V('<div class="c"><h2>Admin login</h2><div class="s">Apna admin email likho. Us par 6 number ka code aayega.</div><input id="em" type="email" placeholder="Email" autocomplete="email" value="'+esc(mail)+'"><button class="b" id="send" type="button">Code bhejo</button><div id="ob" style="display:none"><input id="cd" inputmode="numeric" placeholder="Email ka code" autocomplete="one-time-code"><button class="b ok" id="go" type="button">Login</button></div></div>');
+ $('#send').onclick=async()=>{mail=$('#em').value.trim();if(!mail||mail.indexOf('@')<1)return E('Sahi email likho');
+  if(Date.now()<cool)return E('Thoda ruko, '+Math.ceil((cool-Date.now())/1000)+' second baad dobara');
+  E('');$('#send').disabled=true;const r=await sb.auth.signInWithOtp({email:mail});$('#send').disabled=false;
+  if(r.error)return E('Code nahi gaya: '+r.error.message);cool=Date.now()+60000;$('#ob').style.display='block';E('Code bhej diya. Email (aur Spam) dekho.')};
+ $('#go').onclick=async()=>{const c=$('#cd').value.trim();if(!c)return E('Code likho');E('');
+  const r=await sb.auth.verifyOtp({email:mail,token:c,type:'email'});
+  if(r.error||!r.data||!r.data.session)return E('Code galat ya purana hai');start()}}
+function out(){sb.auth.signOut().then(()=>{user=null;plan=null;start()})}
+async function start(){
+ E('');const s=await sb.auth.getSession();
+ if(!s.data.session){user=null;$('#top').textContent='';return loginView()}
+ user=s.data.session.user;$('#top').textContent=user.email;
+ const r=await sb.rpc('my_plan');
+ if(r.error)return V('<div class="c">Setup baaki hai: '+esc(r.error.message)+'</div>');
+ plan=r.data||{};
+ if(!plan.is_admin)return V('<div class="c"><h2>Ye admin account nahi hai</h2><div class="s">'+esc(user.email)+' Kwiknook admin nahi hai. Sahi admin email se login karo.</div><button class="b g" id="lo" type="button">Logout</button>'
+  +'<div class="s" style="margin-top:14px">Pehli baar admin banana ho (sirf tab chalta hai jab abhi koi admin na ho):</div><button class="b" id="claim" type="button">Is account ko admin banao</button></div>'),
+  $('#lo').onclick=out,$('#claim').onclick=async()=>{if(!confirm(user.email+' ko Kwiknook admin banana hai?'))return;
+   const c=await sb.rpc('claim_admin');if(c.error)return E(/claim_admin|schema cache/i.test(c.error.message)?'Pehle nova-admin-claim.sql Run karo':c.error.message);
+   if(!c.data)return E('Admin pehle se bana hua hai. Us account se login karo.');start()};
+ shell()}
+function shell(){
+ const T=[['stats','📊 Overview'],['shops','🏪 Dukaanein'],['pay','💳 Payment'],['riders','🛵 Delivery boy'],['rules','⚙️ Niyam']];
+ V('<div class="tabs">'+T.map(([k,l])=>'<button data-t="'+k+'" class="'+(k===tab?'on':'')+'">'+l+'</button>').join('')+'<button id="lo" style="margin-left:auto">Logout</button></div><div id="pane"></div>');
+ $('#lo').onclick=out;
+ document.querySelectorAll('.tabs [data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('.tabs [data-t]').forEach(x=>x.classList.toggle('on',x===b));render()});
+ render()}
+function render(){E('');$('#pane').onclick=null;const f={stats:pStats,shops:pShops,pay:pPay,riders:pRiders,rules:pRules}[tab];$('#pane').innerHTML='<div class="s" style="padding:12px">Aa raha hai...</div>';f().catch(e=>{$('#pane').innerHTML='<div class="c">Nahi aaya: '+esc(e.message||e)+'</div>'})}
+const need=(r,sql)=>{if(r.error)throw new Error(/schema cache|does not exist|Could not find/i.test(r.error.message)?'Pehle '+sql+' Supabase me Run karo':r.error.message)};
+
+async function pStats(){
+ const r=await sb.rpc('admin_stats');need(r,'kwiknook-apps.sql');const d=r.data;
+ const mx=Math.max(1,...d.days.map(x=>x.n));
+ const tile=(a,b)=>'<div class="t"><b>'+a+'</b><span>'+b+'</span></div>';
+ $('#pane').innerHTML='<div class="g2">'+tile(d.orders_today,'Aaj ke order')+tile(d.orders_30d,'30 din ke order')+tile(inr(d.sales_30d),'30 din ki bikri (delivered)')+tile(inr(d.delivery_fee_30d),'30 din ki delivery fee (boy ko)')
+  +tile(d.shops+' / '+d.shops_live,'Dukaan / plan chalu')+tile(d.shops_closed_now,'Abhi band dukaanein')+tile(d.riders_on_duty+' / '+d.riders_approved,'Boy duty par / kul')+tile(d.riders_pending+' · '+d.payments_pending,'Boy request · payment baaki')+'</div>'
+  +'<div class="c"><h2>Pichhle 7 din ke order</h2><div class="bars">'+d.days.map(x=>'<div style="height:'+Math.round(x.n/mx*100)+'%"><i>'+x.n+'</i></div>').join('')+'</div><div class="bl">'+d.days.map(x=>'<span>'+esc(String(x.d).slice(8,10)+'/'+String(x.d).slice(5,7))+'</span>').join('')+'</div></div>'
+  +'<div class="c"><h2>Sabse zyada bikri (30 din)</h2>'+(d.top.length?'<table>'+d.top.map(t=>'<tr><td>'+esc(t.shop)+'</td><td>'+t.orders+' order</td><td><b>'+inr(t.sales)+'</b></td></tr>').join('')+'</table>':'<div class="s">Abhi koi delivered order nahi.</div>')+'</div>'
+  +'<div class="s">Delivered: '+d.delivered_30d+' · Cancel: '+d.cancelled_30d+' (30 din)</div>'}
+
+async function pShops(){
+ const r=await sb.rpc('admin_list');need(r,'nova-plans.sql');const rows=r.data||[];
+ const draw=q=>{q=(q||'').toLowerCase();const a=rows.filter(x=>!q||(x.shop+' '+x.email).toLowerCase().includes(q));
+  $('#sl').innerHTML=a.length?'<table><tr><th>Dukaan</th><th>Plan tak</th><th>Din</th><th></th></tr>'+a.map(x=>'<tr><td>'+esc(x.shop)+'<div class="s">'+esc(x.email)+'</div></td><td>'+esc(x.paid_till)+'</td><td class="'+(x.days_left<0?'low':'')+'">'+x.days_left+'</td><td><button class="b g" type="button" data-ad="'+esc(x.owner_id)+'" style="padding:6px 10px;margin:0">+30 din</button></td></tr>').join('')+'</table>':'<div class="s">Koi dukaan nahi mili.</div>'};
+ $('#pane').innerHTML='<div class="c"><h2>'+rows.length+' dukaan</h2><input id="sq" placeholder="🔍 Dukaan ya email dhoondho"><div id="sl"></div></div>';draw('');
+ $('#sq').oninput=e=>draw(e.target.value);
+ $('#sl').onclick=async e=>{const b=e.target.closest('[data-ad]');if(!b)return;
+  const amt=+prompt('Kitne rupaye mile? (jaise 299)','299');if(!(amt>=0))return;if(!confirm('Is dukaan ka plan 30 din badhana hai?'))return;
+  const x=await sb.rpc('admin_extend',{p_owner:b.dataset.ad,p_days:30,p_amount:amt});if(x.error)return toast('Nahi hua: '+x.error.message);toast('Plan badh gaya: '+x.data);render()}}
+
+async function pPay(){
+ const [info,list]=await Promise.all([sb.rpc('plan_pay_info'),sb.rpc('admin_payments')]);need(list,'kwiknook-upi-pay.sql');
+ const i=(info&&info.data)||{};
+ $('#pane').innerHTML='<div class="c"><h2>Plan payment (UPI)</h2><div class="s">Dukaandaar ye UPI ID dekhkar ₹299 bhejte hain.</div><input id="upiId" placeholder="UPI ID (naam@upi)" maxlength="64" value="'+esc(i.upi||'')+'"><input id="upiNm" placeholder="UPI par dikhne wala naam" maxlength="40" value="'+esc(i.name||'')+'"><button class="b" id="upiSave" type="button">UPI ID save karo</button></div>'
+  +'<div class="c"><h2>Jaanch ke liye payment ('+list.data.length+')</h2><div class="s">Apne bank/UPI app me dekho ki UTR aur rakam match karti hai.</div>'
+  +(list.data.length?list.data.map(p=>'<div class="t" style="margin:8px 0"><b style="font-size:17px">'+esc(p.shop)+'</b><span>'+esc(p.email)+'</span><div>'+inr(p.amount)+' · UTR <b>'+esc(p.utr)+'</b></div><span>'+new Date(p.created_at).toLocaleString('en-IN')+'</span><div><button class="b ok" data-pa="'+esc(p.id)+'" type="button">✅ Mila, plan badhao</button><button class="b g" data-pr="'+esc(p.id)+'" type="button">❌ Nahi mila</button></div></div>').join(''):'<div class="s" style="margin-top:8px">Koi payment baaki nahi ✓</div>')+'</div>';
+ $('#upiSave').onclick=async()=>{const r=await sb.rpc('admin_set_upi',{p_upi:$('#upiId').value,p_name:$('#upiNm').value});toast(r.error?'Nahi hua: '+r.error.message:(r.data==='ok'?'UPI ID save ho gayi ✓':r.data))};
+ $('#pane').onclick=async e=>{const a=e.target.closest('[data-pa]'),b=e.target.closest('[data-pr]');if(!a&&!b)return;
+  const id=(a||b).dataset.pa||(a||b).dataset.pr,ok=!!a;
+  if(!confirm(ok?'Bank/UPI me ye rakam aur UTR dikh rahi hai? Plan 30 din badh jaayega.':'Ye payment reject karna hai?'))return;
+  const r=await sb.rpc('admin_payment_decide',{p_id:id,p_approve:ok});if(r.error)return toast('Nahi hua: '+r.error.message);toast(r.data);render()}}
+
+async function pRiders(){
+ const r=await sb.rpc('admin_riders');need(r,'nova-riders.sql');const link=location.href.replace(/[^/]*$/,'')+'delivery.html';
+ $('#pane').innerHTML='<div class="c"><h2>Delivery boy banne ka link</h2><div class="s">'+esc(link)+'</div><button class="b g" id="cp" type="button">Link copy</button><a class="b g" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent('Kwiknook delivery boy banne ke liye yahan request bhejo: '+link)+'">WhatsApp</a></div>'
+  +(r.data.length?r.data.map(x=>'<div class="c"><b>'+esc(x.name)+'</b> · '+esc(x.phone)+'<div class="s">'+esc(x.email||'')+' · '+esc(x.area||'')+'</div><div class="s">Status: <b class="'+(x.status==='approved'?'pos':'low')+'">'+(x.status==='approved'?'Manjoor ('+esc(x.rider_code)+')':x.status==='blocked'?'Band':'Intezaar me')+'</b>'+(x.status==='approved'?' · '+(x.on_duty?'duty par':'duty band')+' · deliver: '+x.delivered:'')+'</div><div>'
+   +(x.status!=='approved'?'<button class="b ok" type="button" data-rs="approved" data-rid="'+esc(x.id)+'">Manjoor karo</button>':'')+(x.status!=='blocked'?'<button class="b g" type="button" data-rs="blocked" data-rid="'+esc(x.id)+'">Band karo</button>':'')+'</div></div>').join(''):'<div class="c s">Abhi koi delivery boy request nahi.</div>');
+ $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(link);toast('Link copy ho gaya')}catch(_){prompt('Link:',link)}};
+ $('#pane').onclick=async e=>{const b=e.target.closest('[data-rs]');if(!b)return;
+  if(!confirm(b.dataset.rs==='approved'?'Is delivery boy ko manjoor karna hai? Use Boy ID mil jayega.':'Is delivery boy ko band karna hai?'))return;
+  const x=await sb.rpc('admin_rider_set',{p_id:b.dataset.rid,p_status:b.dataset.rs});if(x.error)return toast('Nahi hua: '+x.error.message);toast(b.dataset.rs==='approved'?'Manjoor. Boy ID: '+x.data:'Band kar diya');render()}}
+
+const DR=[['base_fee','Base fee (₹)'],['base_km','Base fee kitne km tak'],['per_km','Uske baad har km (₹)'],['max_km','Sabse zyada km delivery'],['free_above','Is rakam se upar free (0 = band)'],['small_below','Chhota order: isse kam (₹)'],['small_fee','Chhote order par extra (₹)'],['night_fee','Raat ka extra (₹)'],['night_from','Raat shuru (baje, 0-23)'],['night_to','Raat khatam (baje, 0-23)'],['rain_fee','Baarish ka extra (₹)'],['cash_limit','Boy ke cash ki limit (0 = band)']];
+async function pRules(){
+ const r=await sb.rpc('delivery_rules');need(r,'kwiknook-delivery-rules.sql');const d=r.data||{};
+ $('#pane').innerHTML='<div class="c"><h2>Delivery fee ke niyam</h2><div class="s">Poori delivery fee delivery boy ko jaati hai. Pickup par fee nahi lagti. Naye orders par lagega.</div><div class="f" style="margin-top:8px">'
+  +DR.map(([k,l])=>'<div><label>'+l+'</label><input data-dr="'+k+'" type="number" inputmode="decimal" min="0" value="'+esc(d[k]==null?'':d[k])+'"></div>').join('')+'</div>'
+  +'<label style="display:block;margin-top:10px"><input type="checkbox" id="drNight" style="width:auto"'+(d.night_on?' checked':'')+'> Raat ka extra chalu</label>'
+  +'<label style="display:block;margin-top:6px"><input type="checkbox" id="drRain" style="width:auto"'+(d.rain_on?' checked':'')+'> Tez baarish / tyohaar ka extra abhi chalu</label>'
+  +'<button class="b" id="drSave" type="button">Save karo</button></div>';
+ $('#drSave').onclick=async()=>{const p={};document.querySelectorAll('[data-dr]').forEach(i=>{if(i.value!=='')p[i.dataset.dr]=Number(i.value)});
+  p.night_on=$('#drNight').checked;p.rain_on=$('#drRain').checked;
+  const x=await sb.rpc('admin_set_rules',{p});toast(x.error?'Nahi hua: '+x.error.message:(x.data==='ok'?'Niyam save ho gaye ✓':x.data))}}
+
+(async()=>{
+ if(!(await lib()))return E('Internet check karo, page dobara kholo.');
+ sb=supabase.createClient(U,K);
+ try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'admin.html'}).catch(()=>{})}catch(e){}
+ if(!matchMedia('(display-mode: standalone)').matches){$('#inst').style.display='block';
+  $('#instBtn').onclick=async()=>{if(window.__ip){window.__ip.prompt();window.__ip=null}else toast('Chrome ke menu (⋮) me "Install app" ya "Add to Home screen" dabao')}}
+ start()})();
+</script></body></html>
