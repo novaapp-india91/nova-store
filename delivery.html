@@ -47,7 +47,8 @@ async function start(){
  if(!me)return applyView(s.data.session.user.email);
  if(me.status==='pending'){$('#top').textContent='';return V('<div class="c"><h2>Namaste '+esc(me.name)+'</h2><div>Aapki request Kwiknook ke paas hai. Manjoori milte hi yahan aapko <b>Boy ID</b> dikhegi aur kaam shuru kar sakoge.</div><button class="b g" id="rf">Dobara dekho</button> <button class="b g" id="lo">Logout</button></div>'),$('#rf').onclick=start,$('#lo').onclick=out}
  if(me.status==='blocked'){return V('<div class="c"><h2>Account band hai</h2><div>Kwiknook se baat karo.</div><button class="b g" id="lo">Logout</button></div>'),$('#lo').onclick=out}
- dash(me);timer=setInterval(()=>{if(!document.hidden){jobs();cashLoad()}},20000)}
+ dash(me);ping(me);timer=setInterval(()=>{if(!document.hidden){jobs();cashLoad();ping(me)}},20000)}
+function ping(me){if(!me||!me.on_duty||!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>{sb.rpc('rider_ping',{p_lat:p.coords.latitude,p_lng:p.coords.longitude})},()=>{},{enableHighAccuracy:true,maximumAge:15000,timeout:12000})}
 
 /* ---- Push notification (v19) ---- */
 const VAPID_PUB='BOMAyZcXPINkoitNxL11WgPkaWHrd0_oiAhEFCvDyuDDY2aqS-AjyFswjgy4-z5Sj7GtCgjx3nZNtaMTpFyfIy8';
