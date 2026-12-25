@@ -77,7 +77,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:0});
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const S={user:null,prof:{},addrs:[],pos:ls.get('kwik-pos'),shops:[],view:'home',arg:null,cart:ls.get('kwik-cart')||{lines:{}},wal:null,offers:null,cpn:null,usew:false,orders:null,ai:ls.get('kwik-ai')||[],cat:{},q:null,sel:null,mode:'delivery',tmp:{},after:null,fav:ls.get('kwik-fav')||[]};
+const S={user:null,prof:{},addrs:[],pos:ls.get('kwik-pos'),shops:[],view:'home',arg:null,cart:ls.get('kwik-cart')||{lines:{}},wal:null,offers:null,cpn:null,usew:false,pay:'cod',orders:null,ai:ls.get('kwik-ai')||[],cat:{},q:null,sel:null,mode:'delivery',tmp:{},after:null,fav:ls.get('kwik-fav')||[]};
 (()=>{const c=S.cart;if(!c.lines)c.lines={};if(c.slug){Object.values(c.lines).forEach(l=>{l.slug=l.slug||c.slug;l.shop=l.shop||c.name});delete c.slug;delete c.name}})();
 let sb=null,TOK=0,OT=null;
 const CATS=[['🥛','Doodh & Dairy','doodh milk dahi curd paneer butter ghee cheese lassi chaas amul'],['🥬','Sabzi & Fal','sabzi aloo pyaz tamatar onion potato tomato fruit apple banana kela seb aam nimbu adrak lahsun mirch dhaniya palak gobhi'],['🍪','Snacks','biscuit chips namkeen kurkure lays wafers maggi noodles bhujia chocolate cake rusk mixture puri'],['☕','Chai & Drinks','chai tea coffee cold pepsi coke juice soda sharbat bournvita horlicks'],['🌾','Atta Daal Chawal','atta aata daal dal chawal rice besan sooji maida poha cheeni sugar namak salt tel oil masala haldi jeera'],['🧴','Ghar ki Safai','soap sabun detergent surf vim harpic phenyl tissue agarbatti matchbox candle jhadu'],['🧼','Personal Care','shampoo toothpaste paste brush cream powder razor pad face'],['🍳','Anda & Bread','egg anda bread pav bun']];
@@ -190,7 +190,8 @@ V.cart=async function(tok){
   +(pk?'<p class="msg">Dukaan taiyaar karke aapko phone karegi. Phir dukaan se jaakar lein aur wahin paisa dein.</p>':'<h3 class="serif" style="margin-top:14px">Delivery pata</h3>'+(S.addrs.length?S.addrs.map(x=>'<button class="shop" style="margin:8px 0;box-shadow:none;'+(a&&a.id===x.id?'border-color:var(--gold);':'')+'" data-a="pickaddr" data-id="'+esc(x.id)+'"><div class="av" style="width:42px;height:42px;font-size:19px">'+(x.label==='Office'?'🏢':x.label==='Ghar'?'🏠':'📌')+'</div><div class="grow"><b>'+esc(x.label)+(a&&a.id===x.id?' ✓':'')+'</b><div class="meta">'+esc(x.address)+'</div></div></button>').join(''):'<p class="msg">Abhi koi pata save nahi hai.</p>')+'<button class="btn ghost" data-a="addrnew">+ Naya pata jodo</button>')+'</div>'
   +'<div class="card"><h3 class="serif">Aapki jaankari</h3><input class="in" id="cn" placeholder="Aapka naam" value="'+esc(S.prof.name||'')+'" style="margin-top:0"><input class="in" id="cp" type="tel" inputmode="tel" placeholder="Phone number" value="'+esc(S.prof.phone||'')+'"></div>'
   +'<div class="card"><h3 class="serif">Offers aur Wallet</h3><div id="cpnbox"></div><p class="msg" id="cm"></p><div id="offs"></div><div id="walbox"></div></div>'
-  +'<div class="card bill" id="bill"><div class="msg">Bill bana raha hun...</div></div><div style="padding:0 16px"><p class="err msg" id="oerr"></p><button class="btn gold" id="place" data-a="place">Order karo · Cash on delivery</button></div>';
+  +'<div class="card"><h3 class="serif">Payment kaise karoge?</h3><div class="chips" style="margin:6px 0 0"><button data-a="paym" data-v="cod" class="'+(S.pay==='cod'?'on':'')+'">💵 Cash on delivery</button><button data-a="paym" data-v="online" class="'+(S.pay==='online'?'on':'')+'">💳 Online (UPI / Card)</button></div><p class="msg" id="paynote">'+(S.pay==='online'?'Abhi pay karo. Delivery boy ko kuch dene ki zaroorat nahi.':'Saaman milne par paisa do.')+'</p></div>'
+  +'<div class="card bill" id="bill"><div class="msg">Bill bana raha hun...</div></div><div style="padding:0 16px"><p class="err msg" id="oerr"></p><button class="btn gold" id="place" data-a="place">'+(S.pay==='online'?'Pay karke order karo':'Order karo · Cash on delivery')+'</button></div>';
  $('#app').innerHTML=h;drawCartOffers();quote(tok);
  if(!S.offers)loadOffers().then(()=>{if(tok===TOK)drawCartOffers()});
  if(S.user&&!S.wal)loadWal().then(()=>{if(tok===TOK){drawCartOffers();quote(tok)}})}
@@ -213,7 +214,7 @@ async function quote(tok){
  const items=G.reduce((x,g)=>x+g.sub,0),off=S.cpn?Math.min(S.cpn.off,G[0].sub):0,pct=(S.wal&&S.wal.wallet_pct!=null)?Number(S.wal.wallet_pct):100;
  let rem=(S.usew&&S.wal&&!S.wal.none)?Number(S.wal.balance):0,wal=0;
  G.forEach((g,i)=>{const w=Math.max(0,Math.floor(Math.min(rem,(g.sub-(i===0?off:0))*pct/100)));rem-=w;wal+=w});
- const fees=Q.reduce((x,q)=>x+Number(q.fee||0),0),pay=items-off-wal+fees;S.q2={fee:fees,total:pay,off,wal};
+ const fees=Q.reduce((x,q)=>x+Number(q.fee||0),0),pay=items-off-wal+fees;S.q2={fee:fees,total:pay,off,wal};{const pb=$('#place');if(pb&&!pb.disabled)pb.textContent=S.pay==='online'?'Pay '+inr(pay)+' aur order karo':'Order karo · Cash on delivery'}
  const dl=pk?row('Delivery','Nahi lagegi'):G.map((g,i)=>{const q=Q[i],p=q.parts||{},nm=G.length>1?' · '+esc(g.shop):'';
   return (q.free?row('Delivery'+nm,'<b style="color:var(--em)">FREE 🎉</b>'):row('Delivery'+nm+' (doori '+(q.km!=null?q.km+' km':'andaza')+')',inr(p.doori!=null?p.doori:q.fee))+(p.chhota_order>0?row('Chhote order ka charge'+nm,inr(p.chhota_order)):'')+(p.raat>0?row('Raat ka charge'+nm,inr(p.raat)):'')+(p.baarish>0?row('Baarish ka charge'+nm,inr(p.baarish)):''))}).join('');
  $('#bill').innerHTML=row('Saaman ka kul',inr(items))+(off?row('Coupon '+esc(S.cpn.code),'− '+inr(off),'var(--em)'):'')+(wal?row('Wallet','− '+inr(wal),'var(--em)'):'')+dl+'<div class="t"><span>Dene hain</span><span>'+inr(pay)+'</span></div>'
@@ -224,6 +225,7 @@ async function place(){
  const n=($('#cn').value||'').trim(),p=($('#cp').value||'').trim(),pk=S.mode==='pickup',a=S.sel,E=m=>{$('#oerr').textContent=m};E('');
  if(n.length<2)return E('Apna naam likho');if(p.replace(/\D/g,'').length<8)return E('Sahi phone number likho');
  if(!pk&&!a)return E('Delivery ka pata chuno ya naya jodo');if(S.q2&&S.q2.far)return E('Ye pata door hai. Pickup chuno.');
+ if(S.pay==='online')return payOnline(n,p,pk,a,E);
  const btn=$('#place');btn.disabled=true;btn.textContent='Order ja raha hai...';
  const G=groups();let rem=(S.usew&&S.wal&&!S.wal.none)?Number(S.wal.balance):0;const done=[],bad=[];
  for(let i=0;i<G.length;i++){const g=G[i],cp=(i===0&&S.cpn)?S.cpn.code:null,wl=rem>0?rem:0,ex=!!(cp||wl);
@@ -234,13 +236,40 @@ async function place(){
  if(!cnt())S.cart={lines:{}};saveCart();
  const b2=$('#place');if(b2){b2.disabled=false;b2.textContent='Order karo · Cash on delivery'}
  if(!done.length)return E(bad[0].msg);
+ showDone(done.map(o=>({shop:o.g.shop,d:o.d})),bad.map(b=>({shop:b.g.shop,msg:b.msg})),pk,n,p)}
+function showDone(done,bad,pk,n,p){
  sb.from('customer_profiles').upsert({user_id:S.user.id,name:n,phone:p}).then(()=>{});S.prof={name:n,phone:p};S.orders=null;S.wal=null;S.usew=false;vib();
  const saved=done.reduce((x,o)=>x+Number(o.d.saved||0),0);
  sheet('<div style="text-align:center"><div style="font-size:54px">🎉</div><h3 class="serif" style="font-size:30px">'+(done.length>1?done.length+' order mil gaye!':'Order mil gaya!')+'</h3>'+(saved>0?'<p class="msg" style="color:var(--em);font-weight:700">Aapne '+inr(saved)+' bachaye 🎁</p>':'')
-  +done.map(o=>'<div class="card" style="margin:8px 0;text-align:left"><b>'+esc(o.g.shop)+'</b><p class="msg" style="margin:4px 0">'+(pk?'Saaman '+inr(o.d.total)+'. Dukaan taiyaar karke aapko phone karegi.':'Saaman '+inr(o.d.total)+' + delivery '+inr(o.d.dfee)+' = <b>'+inr(Number(o.d.total)+Number(o.d.dfee||0))+'</b>. Paisa saaman milne par dena hai.')+'</p>'+(o.d.code?'<div class="code"><div class="meta">🔐 Delivery Code</div><b>'+esc(o.d.code)+'</b></div>':'')+'</div>').join('')
-  +(bad.length?'<p class="err msg">Ye order nahi ja paye (cart me bache hain): '+bad.map(b=>esc(b.g.shop)+' — '+esc(b.msg)).join('; ')+'</p>':'')
+  +done.map(o=>'<div class="card" style="margin:8px 0;text-align:left"><b>'+esc(o.shop)+'</b><p class="msg" style="margin:4px 0">'+(o.paid?'Online paid ✓ '+inr(Number(o.d.total)+Number(o.d.dfee||0))+'. Delivery boy ko kuch nahi dena.':pk?'Saaman '+inr(o.d.total)+'. Dukaan taiyaar karke aapko phone karegi.':'Saaman '+inr(o.d.total)+' + delivery '+inr(o.d.dfee)+' = <b>'+inr(Number(o.d.total)+Number(o.d.dfee||0))+'</b>. Paisa saaman milne par dena hai.')+'</p>'+(o.d.code?'<div class="code"><div class="meta">🔐 Delivery Code</div><b>'+esc(o.d.code)+'</b></div>':'')+'</div>').join('')
+  +(bad.length?'<p class="err msg">Ye order nahi ja paye (cart me bache hain): '+bad.map(b=>esc(b.shop)+' — '+esc(b.msg)).join('; ')+'</p>':'')
   +'<p class="msg">Ye code tab hi delivery boy ko batao jab saaman haath me aa jaye.</p><button class="btn" data-a="toorders">Order track karo</button></div>');
  render()}
+async function fnCall(body){
+ try{const r=await sb.functions.invoke('kwiknook-order-pay',{body});
+  if(r.error){let m='';try{const j=await r.error.context.json();m=j.error||''}catch(e){}return{err:m||'Server se jawab nahi aaya. Thodi der baad try karo.'}}
+  return{d:r.data}}catch(e){return{err:'Internet check karo'}}}
+function rzLib(){return new Promise(res=>{if(window.Razorpay)return res(true);const j=document.createElement('script');j.src='https://checkout.razorpay.com/v1/checkout.js';j.onload=()=>res(!!window.Razorpay);j.onerror=()=>res(false);document.head.appendChild(j);setTimeout(()=>res(!!window.Razorpay),10000)})}
+async function payOnline(n,p,pk,a,E){
+ const G=groups(),btn=$('#place'),back=()=>{const b=$('#place');if(b){b.disabled=false;quote()}};
+ if(S.q2&&S.q2.total<1){return E('Is order ka online payment nahi ho sakta (rakam bahut kam). Cash on delivery chuno.')}
+ btn.disabled=true;btn.textContent='Payment taiyaar ho raha hai...';
+ const payload={name:n,phone:p,address:pk?'':a.address,kind:pk?'pickup':'delivery',lat:(!pk&&a&&a.lat!=null)?a.lat:(!pk&&S.pos?S.pos.lat:null),lng:(!pk&&a&&a.lng!=null)?a.lng:(!pk&&S.pos?S.pos.lng:null),
+  coupon:S.cpn?S.cpn.code:null,wallet:(S.usew&&S.wal&&!S.wal.none)?Number(S.wal.balance):0,groups:G.map(g=>({slug:g.slug,items:g.ids.map(id=>({id,qty:S.cart.lines[id].qty}))}))};
+ const c=await fnCall(Object.assign({action:'create'},{payload}));
+ if(c.err||!c.d||!c.d.order_id){back();return E(c.err||'Payment shuru nahi ho paya')}
+ if(!(await rzLib())){back();return E('Payment window nahi khuli. Internet check karo.')}
+ const names=G.map(g=>g.shop);let paid=false;
+ const finish=async(resp)=>{paid=true;btn.textContent='Payment check ho raha hai...';
+  let v=await fnCall({action:'verify',razorpay_order_id:resp.razorpay_order_id,razorpay_payment_id:resp.razorpay_payment_id,razorpay_signature:resp.razorpay_signature});
+  for(let k=0;k<6&&((v.d&&v.d.status==='created')||(v.err&&!v.d));k++){await new Promise(r=>setTimeout(r,3000));v=await fnCall({action:'status',razorpay_order_id:c.d.order_id})}
+  const d=v.d;
+  if(d&&d.status==='paid'&&d.result&&d.result.orders){S.cart={lines:{}};S.cpn=null;saveCart();showDone(d.result.orders.map((o,i)=>({shop:names[i]||'Dukaan',d:o,paid:true})),[],pk,n,p);return}
+  back();
+  if(d&&(d.status==='failed'||d.status==='refunded'))return E('Order nahi ban paya ('+(d.error||'dukaan/daam badal gaye')+'). Aapka paisa wapas aa jayega (3-5 din).');
+  E('Payment mil gaya lekin order abhi confirm nahi hua. Thodi der me Order tab dekho. Na dikhe to paisa apne aap wapas ho jayega.')};
+ try{const rz=new window.Razorpay({key:c.d.key_id,amount:c.d.amount,currency:c.d.currency,order_id:c.d.order_id,name:'Kwiknook',description:'Order ka payment',prefill:{name:n,email:c.d.email||'',contact:p},theme:{color:'#0b3d2e'},handler:finish,modal:{ondismiss:()=>{if(!paid)back()}}});
+  rz.on&&rz.on('payment.failed',()=>{E('Payment nahi hua. Dobara try karo.')});rz.open()}catch(e){back();E('Payment window nahi khuli')}}
 V.orders=async function(tok){
  if(!S.user){$('#app').innerHTML='<div class="top"><h2 class="serif" style="font-size:30px">Mere order</h2></div><div class="empty"><i>🧾</i>Apne order dekhne ke liye login karo.<button class="btn" data-a="login">Login karo</button></div>';return}
  $('#app').innerHTML='<div class="top"><h2 class="serif" style="font-size:30px">Mere order</h2></div><div id="ol"><div class="empty"><div class="dots"><span></span><span></span><span></span></div></div></div>';
@@ -360,6 +389,7 @@ const A={
  saveprof:async()=>{const n=($('#pn').value||'').trim(),p=($('#pp').value||'').trim();const r=await sb.from('customer_profiles').upsert({user_id:S.user.id,name:n,phone:p});$('#pm').textContent=r.error?'Save nahi hua':'Save ho gaya ✓';if(!r.error){S.prof={name:n,phone:p}}},
  logout:async()=>{if(!confirm('Logout karne par dobara email code se login karna padega. Pakka logout karein?'))return;await sb.auth.signOut();S.user=null;S.prof={};S.addrs=[];S.orders=null;toast('Logout ho gaya');go('home')},
  google:async()=>{const r=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(r.error){const m=$('#lm');if(m)m.textContent='Google login abhi chalu nahi hai. Email se login karo.'}},
+ paym:t=>{S.pay=t.dataset.v==='online'?'online':'cod';document.querySelectorAll('[data-a=paym]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.pay));const n=$('#paynote');if(n)n.textContent=S.pay==='online'?'Abhi pay karo. Delivery boy ko kuch dene ki zaroorat nahi.':'Saaman milne par paisa do.';const pb=$('#place');if(pb)pb.textContent=S.pay==='online'?(S.q2&&S.q2.total?'Pay '+inr(S.q2.total)+' aur order karo':'Pay karke order karo'):'Order karo · Cash on delivery'},
  live:t=>openLive(t.dataset.id),
  bill:t=>{const o=(S.orders||[]).find(x=>x.id===t.dataset.id);if(!o)return;S.tmp.bo=o;sheet('<div style="border-radius:14px;overflow:hidden;border:1px solid var(--bd)">'+invInner(o)+'</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn gold" style="flex:1" data-a="billprint">🖨️ Print / PDF</button><button class="btn ghost" style="flex:1" data-a="billshare">📤 Share</button></div><button class="btn ghost" data-a="close">Band karo</button>')},
  billprint:()=>{const o=S.tmp.bo;if(!o)return;const w=window.open('','_blank');if(!w)return toast('Popup block hai. Allow karke dobara dabao');w.document.write('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kwiknook Bill</title><body style="margin:0;background:#fff">'+invInner(o)+'</body>');w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(e){}},400)},

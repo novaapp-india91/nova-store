@@ -1,4 +1,4 @@
-window.NOVA_JS='v42';
+window.NOVA_JS='v45';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -64,7 +64,7 @@ function render(){
  $('#stSlug').value=db.store.slug||'';$('#stPhone').value=db.store.phone||'';$('#stBase').value=db.store.base||'';
  if(document.activeElement!==$('#nmArea'))$('#nmArea').value=db.store.area||'';
  const od=[...db.orders].reverse();
- $('#tOrders').innerHTML=od.length?od.map(o=>`<div class="card" style="margin-bottom:12px"><b>${esc(o.name)}</b> · ${esc(o.phone)} · <span class="${o.status==='new'?'low':'pos'}">${ST[o.status]||o.status}</span><div class="small">${esc(o.address)}</div><div>${o.items.map(i=>esc(i.name)+' × '+i.qty).join(', ')} — <b>${inr(o.total)}</b> ${o.kind==='pickup'?'(pickup)':'(cash on delivery)'}</div>${delivHtml(o)}<div class="row" style="margin:10px 0 0">${o.status==='new'?`<button class="btn" data-os="${o.id}" data-to="confirmed">Confirm</button><button class="btn g" data-os="${o.id}" data-to="cancelled">Cancel</button>`:''}${o.status==='confirmed'?`<button class="btn" data-os="${o.id}" data-to="delivered">${o.kind==='pickup'?'Saaman de diya ✓':'Delivered'}</button><button class="btn g" data-os="${o.id}" data-to="cancelled">Cancel</button>`:''}</div></div>`).join(''):'<p class="empty">Abhi koi online order nahi aaya.</p>';
+ $('#tOrders').innerHTML=od.length?od.map(o=>`<div class="card" style="margin-bottom:12px"><b>${esc(o.name)}</b> · ${esc(o.phone)} · <span class="${o.status==='new'?'low':'pos'}">${ST[o.status]||o.status}</span><div class="small">${esc(o.address)}</div><div>${o.items.map(i=>esc(i.name)+' × '+i.qty).join(', ')} — <b>${inr(o.total)}</b> ${o.paid?'<span class="pos">✅ Online paid (paisa Kwiknook se milega)</span>':o.kind==='pickup'?'(pickup)':'(cash on delivery)'}</div>${delivHtml(o)}<div class="row" style="margin:10px 0 0">${o.status==='new'?`<button class="btn" data-os="${o.id}" data-to="confirmed">Confirm</button><button class="btn g" data-os="${o.id}" data-to="cancelled">Cancel</button>`:''}${o.status==='confirmed'?`<button class="btn" data-os="${o.id}" data-to="delivered">${o.kind==='pickup'?'Saaman de diya ✓':'Delivered'}</button><button class="btn g" data-os="${o.id}" data-to="cancelled">Cancel</button>`:''}</div></div>`).join(''):'<p class="empty">Abhi koi online order nahi aaya.</p>';
  chart();
 }
 
@@ -92,7 +92,7 @@ async function pull(retry){
 async function loadStore(){
  const od=await sb.from('orders').select('*,order_items(*)').order('created_at');
  if(od.error)toast('Orders ke liye store.sql Run karo');
- else db.orders=od.data.map(o=>({id:o.id,name:o.customer_name,phone:o.phone,address:o.address,total:+o.total,status:o.status,kind:o.kind||'delivery',d:day(new Date(o.created_at)),items:(o.order_items||[]).map(i=>({item_id:i.item_id,name:i.item_name,qty:+i.qty,price:+i.price}))}));
+ else db.orders=od.data.map(o=>({id:o.id,name:o.customer_name,phone:o.phone,address:o.address,total:+o.total,status:o.status,kind:o.kind||'delivery',paid:!!o.paid_online,d:day(new Date(o.created_at)),items:(o.order_items||[]).map(i=>({item_id:i.item_id,name:i.item_name,qty:+i.qty,price:+i.price}))}));
  const sh=await sb.from('shops').select('*').maybeSingle();
  if(sh.data)db.store={...db.store,slug:sh.data.slug,phone:sh.data.phone||''};
  save();render();
@@ -610,7 +610,7 @@ async function pollOrders(){
  const od=await sb.from('orders').select('*,order_items(*)').order('created_at');
  if(od.error)return;
  const old=db.orders.length;
- db.orders=od.data.map(o=>({id:o.id,name:o.customer_name,phone:o.phone,address:o.address,total:+o.total,status:o.status,kind:o.kind||'delivery',d:day(new Date(o.created_at)),items:(o.order_items||[]).map(i=>({item_id:i.item_id,name:i.item_name,qty:+i.qty,price:+i.price}))}));
+ db.orders=od.data.map(o=>({id:o.id,name:o.customer_name,phone:o.phone,address:o.address,total:+o.total,status:o.status,kind:o.kind||'delivery',paid:!!o.paid_online,d:day(new Date(o.created_at)),items:(o.order_items||[]).map(i=>({item_id:i.item_id,name:i.item_name,qty:+i.qty,price:+i.price}))}));
  checkAlarm();
  await loadDelivery();await autoDispatch();save();
  if(db.orders.length!==old&&!$('#set').classList.contains('on'))render();
@@ -884,9 +884,10 @@ $('#drBox').onclick=async e=>{if(!e.target.closest('#drSave'))return;const m=$('
 /* ---- v40: delivery boy ka cash (dukaandaar) ---- */
 async function cashLoad(){
  const el=$('#cashBox');if(!el||!sb||!user)return;
+ const od=await sb.rpc('owner_online_due'),odv=(!od.error&&Number(od.data)>0)?'<div class="card" style="margin:8px 0;border:2px solid #1aa05a"><div class="small">💳 Online paid orders ka paisa jo Kwiknook se milna hai</div><div style="font-size:22px;font-weight:800">'+inr(Number(od.data))+'</div><div class="small">Delivered orders ka hisaab. Kwiknook aapko ye paisa bhejega.</div></div>':'';
  const r=await sb.rpc('owner_cash');
  if(r.error){el.innerHTML='<div class="small">'+(/owner_cash|schema cache/i.test(r.error.message)?'Pehle kwiknook-cash-track.sql Run karo':'Nahi aaya: '+esc(r.error.message))+'</div>';return}
- el.innerHTML=r.data.length?r.data.map(x=>'<div class="card" style="margin:8px 0"><b>'+esc(x.rider_name||'Boy')+'</b> · ID '+esc(x.rider_code||'-')+(x.rider_phone?' · <a href="tel:'+esc(x.rider_phone)+'">'+esc(x.rider_phone)+'</a>':'')+'<div style="font-size:22px;font-weight:800">'+inr(x.due)+' <span class="small">baaki</span></div><div class="row" style="margin-top:6px"><button class="btn" data-cs="'+esc(x.rider_id)+'" data-due="'+Number(x.due)+'" type="button">Jama mila</button></div></div>').join(''):'<div class="small">Kisi boy ke paas aapka cash baaki nahi ✓</div>'}
+ el.innerHTML=odv+(r.data.length?r.data.map(x=>'<div class="card" style="margin:8px 0"><b>'+esc(x.rider_name||'Boy')+'</b> · ID '+esc(x.rider_code||'-')+(x.rider_phone?' · <a href="tel:'+esc(x.rider_phone)+'">'+esc(x.rider_phone)+'</a>':'')+'<div style="font-size:22px;font-weight:800">'+inr(x.due)+' <span class="small">baaki</span></div><div class="row" style="margin-top:6px"><button class="btn" data-cs="'+esc(x.rider_id)+'" data-due="'+Number(x.due)+'" type="button">Jama mila</button></div></div>').join(''):'<div class="small">Kisi boy ke paas aapka cash baaki nahi ✓</div>')}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-cs]');if(!b)return;
  const due=Number(b.dataset.due),v=prompt('Boy ne kitna paisa diya? (baaki '+due+')',String(due));if(v===null)return;
  const amt=Number(String(v).replace(/[^\d.]/g,''));if(!(amt>0))return toast('Rakam sahi daalo');

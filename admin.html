@@ -61,12 +61,12 @@ async function start(){
    if(!c.data)return E('Admin pehle se bana hua hai. Us account se login karo.');start()};
  shell()}
 function shell(){
- const T=[['stats','📊 Overview'],['shops','🏪 Dukaanein'],['pay','💳 Payment'],['riders','🛵 Delivery boy'],['offers','🎁 Offers'],['rules','⚙️ Niyam']];
+ const T=[['stats','📊 Overview'],['shops','🏪 Dukaanein'],['pay','💳 Payment'],['riders','🛵 Delivery boy'],['payout','💸 Payout'],['offers','🎁 Offers'],['rules','⚙️ Niyam']];
  V('<div class="tabs">'+T.map(([k,l])=>'<button data-t="'+k+'" class="'+(k===tab?'on':'')+'">'+l+'</button>').join('')+'<button id="lo" style="margin-left:auto">Logout</button></div><div id="pane"></div>');
  $('#lo').onclick=out;
  document.querySelectorAll('.tabs [data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('.tabs [data-t]').forEach(x=>x.classList.toggle('on',x===b));render()});
  render()}
-function render(){E('');$('#pane').onclick=null;const f={stats:pStats,shops:pShops,pay:pPay,riders:pRiders,offers:pOffers,rules:pRules}[tab];$('#pane').innerHTML='<div class="s" style="padding:12px">Aa raha hai...</div>';f().catch(e=>{$('#pane').innerHTML='<div class="c">Nahi aaya: '+esc(e.message||e)+'</div>'})}
+function render(){E('');$('#pane').onclick=null;const f={stats:pStats,shops:pShops,pay:pPay,riders:pRiders,payout:pPayout,offers:pOffers,rules:pRules}[tab];$('#pane').innerHTML='<div class="s" style="padding:12px">Aa raha hai...</div>';f().catch(e=>{$('#pane').innerHTML='<div class="c">Nahi aaya: '+esc(e.message||e)+'</div>'})}
 const need=(r,sql)=>{if(r.error)throw new Error(/schema cache|does not exist|Could not find/i.test(r.error.message)?'Pehle '+sql+' Supabase me Run karo':r.error.message)};
 
 async function pStats(){
@@ -112,6 +112,17 @@ async function pRiders(){
   const x=await sb.rpc('admin_rider_set',{p_id:b.dataset.rid,p_status:b.dataset.rs});if(x.error)return toast('Nahi hua: '+x.error.message);toast(b.dataset.rs==='approved'?'Manjoor. Boy ID: '+x.data:'Band kar diya');render()}}
 
 const DR=[['base_fee','Base fee (₹)'],['base_km','Base fee kitne km tak'],['per_km','Uske baad har km (₹)'],['max_km','Sabse zyada km delivery'],['free_above','Is rakam se upar free (0 = band)'],['small_below','Chhota order: isse kam (₹)'],['small_fee','Chhote order par extra (₹)'],['night_fee','Raat ka extra (₹)'],['night_from','Raat shuru (baje, 0-23)'],['night_to','Raat khatam (baje, 0-23)'],['rain_fee','Baarish ka extra (₹)'],['cash_limit','Boy ke cash ki limit (0 = band)']];
+async function pPayout(){
+ const r=await sb.rpc('admin_payouts');need(r,'kwiknook-online-pay.sql');const d=r.data||{},po=d.payouts||[],rf=d.refunds||[];
+ $('#pane').innerHTML='<div class="c"><h2>Online payment ka hisaab</h2><div class="s">Grahak ka online paisa pehle aapke Razorpay account me aata hai. Order deliver hone par dukaan ka saaman-paisa aur delivery boy ki fee yahan "dena baaki" me aati hai. Aap bank/UPI se dete ho, phir "Chuka diya" dabate ho.</div></div>'
+  +'<div class="c"><h2>Dena baaki</h2>'+(po.length?'<table><tr><th>Kisko</th><th>Rakam</th><th></th></tr>'+po.map(x=>'<tr><td><b>'+esc(x.name)+'</b><div class="s">'+(x.kind==='shop'?'Dukaan':'Delivery boy')+' · '+x.orders+' order'+(x.phone?' · '+esc(x.phone):'')+'</div></td><td><b>'+inr(x.owed)+'</b></td><td><button class="b g" data-pk="'+esc(x.kind)+'" data-pp="'+esc(x.party)+'" type="button">Chuka diya</button></td></tr>').join('')+'</table>':'<div class="s">Kuch baaki nahi.</div>')+'</div>'
+  +'<div class="c"><h2>Refund baaki</h2><div class="s">Online-paid order cancel hua. Grahak ko paisa wapas dena hai.</div>'+(rf.length?'<table>'+rf.map(x=>'<tr><td><b>'+esc(x.customer_name||'Grahak')+'</b><div class="s">'+esc(x.phone||'')+'</div></td><td><b>'+inr(x.amount_paise/100)+'</b></td><td><button class="b" data-rf="'+esc(x.order_id)+'" type="button">Refund karo</button></td></tr>').join('')+'</table>':'<div class="s" style="margin-top:6px">Koi refund baaki nahi.</div>')+'</div>';
+ $('#pane').onclick=async e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.pk){if(!confirm('Is ko paisa de diya hai?'))return;const x=await sb.rpc('admin_payout_settle',{p_kind:t.dataset.pk,p_party:t.dataset.pp});toast(x.error?'Nahi hua':'Hisaab saaf ✓');render()}
+  else if(t.dataset.rf){if(!confirm('Razorpay se grahak ko refund bhejna hai?'))return;t.disabled=true;
+   const x=await sb.functions.invoke('kwiknook-order-pay',{body:{action:'refund',order_id:t.dataset.rf}});
+   if(x.error){let m='';try{m=(await x.error.context.json()).error}catch(_){}t.disabled=false;return toast('Refund nahi hua: '+(m||'dobara try karo'))}
+   toast('Refund bhej diya ✓');render()}}}
 async function pOffers(){
  const [g,cl]=await Promise.all([sb.rpc('admin_growth'),sb.rpc('admin_coupon_list')]);need(g,'kwiknook-growth.sql');need(cl,'kwiknook-growth.sql');
  const gd=g.data||{},cs=cl.data||[],sub=gd.subsidy||[];

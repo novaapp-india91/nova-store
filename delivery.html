@@ -85,20 +85,21 @@ function dash(me){
 async function cashLoad(){
  const el=$('#cash');if(!el)return;
  const r=await sb.rpc('rider_cash');if(r.error||!r.data||r.data.error){el.innerHTML='';return}
+ const er=await sb.rpc('rider_earn'),earn=(!er.error&&Number(er.data)>0)?'<div class="s" style="margin-top:8px;color:#1aa05a">💳 Online orders ki delivery fee jo Kwiknook se milni hai: <b>'+inr(Number(er.data))+'</b></div>':'';
  const c=r.data,due=Number(c.due||0),lim=Number(c.limit||0),over=lim>0&&due>=lim,near=lim>0&&due>=lim*0.8;
  el.innerHTML='<div class="c" style="border:2px solid '+(over?'#d33':near?'#e0a020':'#1aa05a')+'"><div class="s">💰 Dukaan ka cash jo aapke paas hai</div><div class="big">'+inr(due)+'</div>'+(lim>0?'<div class="s">Limit '+inr(lim)+'</div>':'')
   +(over?'<div style="color:#d33;font-weight:700;margin-top:6px">Limit paar ho gayi. Jab tak dukaan me cash jama nahi karte, naye order nahi milenge.</div>':near?'<div style="color:#e0a020;font-weight:700;margin-top:6px">Limit ke paas ho. Jaldi dukaan me cash jama karo.</div>':'')
-  +((c.list||[]).length?'<div class="s" style="margin-top:6px">'+c.list.map(x=>esc(x.shop)+': <b>'+inr(x.due)+'</b>').join('<br>')+'</div><div class="s">Saaman ka paisa dukaan ko do. Delivery charge aapka apna hai.</div>':'<div class="s">Abhi koi cash baaki nahi.</div>')+'</div>'}
+  +((c.list||[]).length?'<div class="s" style="margin-top:6px">'+c.list.map(x=>esc(x.shop)+': <b>'+inr(x.due)+'</b>').join('<br>')+'</div><div class="s">Saaman ka paisa dukaan ko do. Delivery charge aapka apna hai.</div>':'<div class="s">Abhi koi cash baaki nahi.</div>')+earn+'</div>'}
 async function jobs(){
  const el=$('#jobs');if(!el)return;
  const r=await sb.rpc('rider_jobs');if(r.error)return E('Net/server dikkat: '+r.error.message);E('');
  el.innerHTML=r.data.length?r.data.map(card).join(''):'<div class="s">Abhi koi kaam nahi.</div>'}
 function card(j){
- const ph=String(j.cust_phone||'').replace(/[^\d+]/g,''),pay=Number(j.order_total||0)+Number(j.fee||0);
+ const ph=String(j.cust_phone||'').replace(/[^\d+]/g,''),pay=j.paid?0:Number(j.order_total||0)+Number(j.fee||0);
  const lab={assigned:'NAYA KAAM · pehle dukaan par jao',picked:'RASTE ME · grahak ko do',delivered:'DELIVER HO GAYA ✓',cancelled:'ORDER BAND HO GAYA'}[j.status]||j.status;
  let h='<div class="c"><div class="t">'+lab+'</div><div class="s">🏪 '+esc(j.shop)+(j.shop_address?' · '+esc(j.shop_address):'')+'</div>'
  +'<div class="big">'+esc(j.cust_name)+'</div><div>'+esc(j.address)+'</div><div class="s">'+esc(j.items_text)+'</div>'
- +'<div style="margin-top:8px">Grahak se lena: <b>'+inr(pay)+'</b> <span class="s">(saaman '+inr(j.order_total)+' + delivery '+inr(j.fee)+')</span></div><div class="s">Aapka delivery charge: <b>'+inr(j.fee)+'</b></div>';
+ +(j.paid?'<div style="margin-top:8px;color:#1aa05a;font-weight:700">✅ Online paid. Grahak se paisa mat lo.</div><div class="s">Aapka delivery charge <b>'+inr(j.fee)+'</b> Kwiknook aapko bhejega.</div>':'<div style="margin-top:8px">Grahak se lena: <b>'+inr(pay)+'</b> <span class="s">(saaman '+inr(j.order_total)+' + delivery '+inr(j.fee)+')</span></div><div class="s">Aapka delivery charge: <b>'+inr(j.fee)+'</b></div>');
  if(j.status==='assigned')h+='<div style="margin-top:10px"><div class="s">Dukaandaar se Pickup code maango aur yahan daalo. Code ke bina saaman nahi milega.</div><input id="pc-'+esc(j.order_id)+'" inputmode="numeric" maxlength="4" placeholder="4 number ka Pickup code"><button class="b" data-pk="'+esc(j.order_id)+'">Saaman liya ✓</button></div>';
  if(j.status==='picked')h+=(j.has_code?'<div class="small" style="margin:8px 0 4px">Grahak ke phone me 4 ank ka Delivery Code hai. Saaman dene par wo code maango:</div><input id="dc-'+esc(j.order_id)+'" inputmode="numeric" maxlength="4" placeholder="Grahak ka code" style="width:100%;padding:12px;font-size:22px;letter-spacing:6px;text-align:center;box-sizing:border-box;margin-bottom:6px">':'')+'<button class="b ok" data-dl="'+esc(j.order_id)+'">Delivered ✓ (paisa le liya)</button>';
  if(j.status==='assigned'||j.status==='picked')h+='<div>'+(ph?'<a class="b g" href="tel:'+esc(ph)+'">📞 Grahak ko call</a>':'')+'<a class="b g" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(j.address||'')+'">🗺️ Map</a></div>';
