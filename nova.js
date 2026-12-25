@@ -1,4 +1,4 @@
-window.NOVA_JS='v45';
+window.NOVA_JS='v46';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -884,11 +884,13 @@ $('#drBox').onclick=async e=>{if(!e.target.closest('#drSave'))return;const m=$('
 /* ---- v40: delivery boy ka cash (dukaandaar) ---- */
 async function cashLoad(){
  const el=$('#cashBox');if(!el||!sb||!user)return;
+ const um=await sb.rpc('my_upi'),upi=um.error?'':(um.data||''),upiHtml='<div style="margin-top:10px"><div class="small">💳 Aapka UPI ID (Kwiknook paisa yahin bhejega)</div><div style="display:flex;gap:8px;margin-top:4px"><input id="upiIn" placeholder="naam@okaxis" value="'+esc(upi||'')+'" style="flex:1" autocapitalize="off"><button class="btn" data-upis type="button" style="margin:0">Save</button></div><div class="small" id="upiMsg"></div></div>';
  const od=await sb.rpc('owner_online_due'),odv=(!od.error&&Number(od.data)>0)?'<div class="card" style="margin:8px 0;border:2px solid #1aa05a"><div class="small">💳 Online paid orders ka paisa jo Kwiknook se milna hai</div><div style="font-size:22px;font-weight:800">'+inr(Number(od.data))+'</div><div class="small">Delivered orders ka hisaab. Kwiknook aapko ye paisa bhejega.</div></div>':'';
  const r=await sb.rpc('owner_cash');
  if(r.error){el.innerHTML='<div class="small">'+(/owner_cash|schema cache/i.test(r.error.message)?'Pehle kwiknook-cash-track.sql Run karo':'Nahi aaya: '+esc(r.error.message))+'</div>';return}
- el.innerHTML=odv+(r.data.length?r.data.map(x=>'<div class="card" style="margin:8px 0"><b>'+esc(x.rider_name||'Boy')+'</b> · ID '+esc(x.rider_code||'-')+(x.rider_phone?' · <a href="tel:'+esc(x.rider_phone)+'">'+esc(x.rider_phone)+'</a>':'')+'<div style="font-size:22px;font-weight:800">'+inr(x.due)+' <span class="small">baaki</span></div><div class="row" style="margin-top:6px"><button class="btn" data-cs="'+esc(x.rider_id)+'" data-due="'+Number(x.due)+'" type="button">Jama mila</button></div></div>').join(''):'<div class="small">Kisi boy ke paas aapka cash baaki nahi ✓</div>')}
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-cs]');if(!b)return;
+ el.innerHTML=upiHtml+odv+(r.data.length?r.data.map(x=>'<div class="card" style="margin:8px 0"><b>'+esc(x.rider_name||'Boy')+'</b> · ID '+esc(x.rider_code||'-')+(x.rider_phone?' · <a href="tel:'+esc(x.rider_phone)+'">'+esc(x.rider_phone)+'</a>':'')+'<div style="font-size:22px;font-weight:800">'+inr(x.due)+' <span class="small">baaki</span></div><div class="row" style="margin-top:6px"><button class="btn" data-cs="'+esc(x.rider_id)+'" data-due="'+Number(x.due)+'" type="button">Jama mila</button></div></div>').join(''):'<div class="small">Kisi boy ke paas aapka cash baaki nahi ✓</div>')}
+document.addEventListener('click',async e=>{if(e.target.closest('[data-upis]')){const m=$('#upiMsg'),v=($('#upiIn').value||'').trim();m.textContent='Save ho raha hai...';const r=await sb.rpc('set_my_upi',{p_upi:v});m.textContent=r.error?'Nahi hua: '+(/set_my_upi|schema cache/i.test(r.error.message)?'Pehle kwiknook-payout-upi.sql Run karo':r.error.message):(r.data==='ok'?'UPI ID save ho gaya ✓':r.data);return}
+ const b=e.target.closest('[data-cs]');if(!b)return;
  const due=Number(b.dataset.due),v=prompt('Boy ne kitna paisa diya? (baaki '+due+')',String(due));if(v===null)return;
  const amt=Number(String(v).replace(/[^\d.]/g,''));if(!(amt>0))return toast('Rakam sahi daalo');
  b.disabled=true;const r=await sb.rpc('owner_cash_settle',{p_rider:b.dataset.cs,p_amount:amt});b.disabled=false;
