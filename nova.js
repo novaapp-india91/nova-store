@@ -1,4 +1,4 @@
-window.NOVA_JS='v46';
+window.NOVA_JS='v51';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -83,7 +83,7 @@ async function pull(retry){
  else if(cm.data.length)db.chat=cm.data.reverse().map(r=>({r:r.role,t:r.content}));
  await loadStore();
  await loadBills();
- await loadPlan();
+ await loadPlan();loadGrowth();
  await loadDelivery();
  await autoDispatch();
  pnSync('nova.html');
@@ -435,6 +435,7 @@ function renderWallet(){
  $('#w3').textContent=inr(sum(dl,net));
  $('#w4').textContent=inr(sum(dl,com));
  $('#wNote').innerHTML=(COMMISSION_PCT>0?'Kwiknook har online order par <b>'+COMMISSION_PCT+'%</b> commission leta hai.':'Kwiknook aapse <b>koi commission nahi</b> leta. Online order ki poori rakam aapki hai.')+'<br>Abhi saare online order <b>cash on delivery</b> hain: grahak ka paisa aapko seedha milta hai, isliye wallet abhi sirf hisaab dikhata hai. Jab grahak UPI se online payment karne lagenge, tab ye paisa Kwiknook se guzarkar roz shaam aapke bank me jayega (ye hissa abhi baaki hai).';
+ if(typeof renderGrowth==='function')renderGrowth();
  const by={};dl.forEach(o=>{const k=o.d||'-';(by[k]=by[k]||{n:0,b:0,c:0,m:0});by[k].n++;by[k].b+=o.total;by[k].c+=com(o);by[k].m+=net(o)});
  const ks=Object.keys(by).sort().reverse().slice(0,14);
  $('#wDays').innerHTML=ks.length?`<table><tr><th>Din</th><th>Order</th><th>Bikri</th><th>Commission</th><th>Aapko</th></tr>${ks.map(k=>`<tr><td>${esc(k)}</td><td>${by[k].n}</td><td>${inr(by[k].b)}</td><td>${inr(by[k].c)}</td><td class="pos">${inr(by[k].m)}</td></tr>`).join('')}</table><p class="small" style="margin-top:8px">Tareekh order aane ki hai. Sirf "Delivered" order gine jaate hain.</p>`:'<p class="empty">Abhi koi delivered online order nahi hai.</p>';
@@ -914,3 +915,45 @@ $('#payList').onclick=async e=>{const a=e.target.closest('[data-pa]'),b=e.target
  const id=(a||b).dataset.pa||(a||b).dataset.pr,ok=!!a;
  if(!confirm(ok?'Bank/UPI me ye rakam aur UTR dikh rahi hai? Plan 30 din badh jaayega.':'Ye payment reject karna hai?'))return;
  const r=await sb.rpc('admin_payment_decide',{p_id:id,p_approve:ok});if(r.error)return toast('Nahi hua: '+r.error.message);toast(r.data);$('#payLoad').click()};
+
+/* ---- v51: Zero-Store growth (launch offer, ambassador, commission, catalog) ---- */
+let growth=null;
+try{const m=(location.search.match(/[?&]amb=([A-Za-z0-9]{3,20})/)||[])[1];if(m)localStorage.setItem('kwik_amb',m.toUpperCase())}catch(e){}
+async function loadGrowth(){
+ if(!sb||!user)return;
+ try{const sv=localStorage.getItem('kwik_amb');if(sv){const r=await sb.rpc('shop_set_ambassador',{p_code:sv});if(!r.error)localStorage.removeItem('kwik_amb')}}catch(e){}
+ const r=await sb.rpc('my_growth');growth=r.error?null:r.data;renderGrowth()}
+function renderGrowth(){
+ const b=$('#grBox');if(!b)return;
+ if(!growth){b.innerHTML='Offers will appear here after the latest update.';return}
+ let h='';
+ if(growth.launch_days)h+='<p>🎁 <b>Launch bonus:</b> you got <b>'+growth.launch_days+' extra free days</b> on your plan.</p>';
+ if(growth.amb_code)h+='<p>🤝 Joined through ambassador code <b>'+esc(growth.amb_code)+'</b>.</p>';
+ else h+='<p>Have an ambassador code?</p><div class="row"><input id="ambIn" placeholder="Code" maxlength="20" style="text-transform:uppercase"><button class="btn" id="ambGo" type="button">Apply</button></div><p class="small">Only before your first paid plan payment.</p>';
+ h+=growth.comm_on?'<p>🏷️ Category commission is <b>on</b>: '+(growth.rates||[]).filter(x=>+x.pct>0).map(x=>esc(x.cat)+' '+x.pct+'%').join(', ')+'.'+(+growth.comm_due>0?' Commission to pay on cash orders: <b>'+inr(growth.comm_due)+'</b>.':'')+'</p>':'<p>🏷️ Commission: <b>0%</b> on all your orders.</p>';
+ b.innerHTML=h;
+ const g=$('#ambGo');if(g)g.onclick=async()=>{const c=$('#ambIn').value.trim();if(!c)return toast('Enter the code');const r=await sb.rpc('shop_set_ambassador',{p_code:c});toast(r.error?'Failed: '+r.error.message:(r.data==='ok'?'Code applied ✓':r.data));loadGrowth()};
+ const n=$('#wNote');if(n&&growth.comm_on&&!n.innerHTML.includes('Category commission is on'))n.innerHTML+='<br><b>Category commission is on.</b> Online-paid orders have it deducted from your payout'+(+growth.comm_due>0?'; cash orders owe <b>'+inr(growth.comm_due)+'</b>':'')+'.'}
+let catRows=[],catSel={};
+function catDraw(){
+ const q=($('#catQ').value||'').toLowerCase(),c=$('#catC').value,have=new Set(db.items.map(i=>i.name.toLowerCase()));
+ const list=catRows.filter(x=>(!c||x.category===c)&&(!q||x.name.toLowerCase().includes(q))&&!have.has(x.name.toLowerCase()));
+ $('#catL').innerHTML=list.length?list.slice(0,120).map(x=>{const s=catSel[x.id];return '<div class="row" style="align-items:center;margin:4px 0"><label style="flex:2;min-width:150px"><input type="checkbox" data-cs="'+x.id+'" style="min-width:0;width:auto"'+(s?' checked':'')+'> '+esc(x.name)+'</label>'+(s?'<input type="number" data-cp="'+x.id+'" placeholder="Price ₹" min="0" step="any" value="'+esc(s.price)+'" style="flex:1;min-width:70px"><input type="number" data-cq="'+x.id+'" placeholder="Qty" min="0" step="any" value="'+esc(s.qty)+'" style="flex:1;min-width:60px">':'')+'</div>'}).join(''):'<p class="empty">No more matching products.</p>';
+ const n=Object.keys(catSel).length;$('#catAdd').textContent='Add selected ('+n+')';$('#catAdd').disabled=!n}
+$('#catOpen').onclick=async()=>{
+ const b=$('#catBox');if(b.style.display!=='none'){b.style.display='none';return}
+ if(!sb||!user)return toast('Log in first');
+ b.style.display='block';b.innerHTML='<p class="small">Loading...</p>';
+ const r=await sb.rpc('catalog_list',{p_q:null,p_cat:null});
+ if(r.error){b.innerHTML='<p class="small">Catalog is not ready yet.</p>';return}
+ catRows=r.data||[];catSel={};const cats=[...new Set(catRows.map(x=>x.category))].sort();
+ b.innerHTML='<div class="row"><input id="catQ" placeholder="Search products"><select id="catC"><option value="">All categories</option>'+cats.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select></div><div id="catL" style="max-height:340px;overflow:auto;margin-top:6px"></div><button class="btn" id="catAdd" type="button" disabled>Add selected (0)</button><p class="small">Items are added to your stock and shown online. Cost price is set equal to your price; edit it later in the list.</p>';
+ $('#catQ').oninput=catDraw;$('#catC').onchange=catDraw;
+ $('#catL').onchange=e=>{const t=e.target;if(t.dataset.cs){if(t.checked)catSel[t.dataset.cs]={price:'',qty:10};else delete catSel[t.dataset.cs];catDraw()}};
+ $('#catL').oninput=e=>{const t=e.target,s=catSel[t.dataset.cp||t.dataset.cq];if(!s)return;if(t.dataset.cp)s.price=t.value;else if(t.dataset.cq)s.qty=t.value};
+ $('#catAdd').onclick=()=>{
+  const ids=Object.keys(catSel),bad=ids.filter(i=>!(+catSel[i].price>0));
+  if(bad.length)return toast('Enter a price for each ticked product');
+  ids.forEach(i=>{const x=catRows.find(z=>z.id===i),s=catSel[i],p=+s.price,it={id:uid(),name:x.name,qty:+s.qty||0,cost:p,price:p,online:true};db.items.push(it);cloud(sb&&sb.from('items').insert(it))});
+  save();render();toast(ids.length+' products added ✓');catSel={};catDraw()};
+ catDraw()};

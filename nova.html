@@ -98,6 +98,7 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 </section>
 
 <section id="stock"><h1>Stock</h1>
+<div class="card" id="catCard"><h2>📦 Add from catalog</h2><p class="small">Tick common products and set your price. No typing needed.</p><button class="btn" id="catOpen" type="button">Browse catalog</button><div id="catBox" style="display:none;margin-top:10px"></div></div>
 <div class="card"><form id="fItem" class="row">
 <input id="iN" placeholder="Item ka naam" required><input id="iQ" type="number" min="0" step="any" placeholder="Maatra" required>
 <input id="iC" type="number" min="0" step="any" placeholder="Kharid bhav" required><input id="iP" type="number" min="0" step="any" placeholder="Bikri bhav" required><input id="iB" placeholder="Barcode (zaroori nahi)" inputmode="numeric">
@@ -160,6 +161,7 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 <div class="card"><h2>Dukaan aur AI</h2>
 <div class="row"><input id="cShop" placeholder="Dukaan ka naam"><input id="cFn" placeholder="AI function ka naam (rapid-task)"></div>
 <div class="row"><button class="btn" id="bSave">Save karo</button><button class="btn g" id="bTest">AI connection test</button></div></div>
+<div class="card" id="grCard"><h2>🚀 Growth &amp; offers</h2><div id="grBox" class="small">Loading...</div></div>
 <div class="card"><h2>Online store</h2><p class="small" style="margin-bottom:10px">Stock me jis item par "Online" tick karoge, wahi grahak ko dikhega.</p>
 <div class="row"><input id="stSlug" placeholder="Store ka naam (english, jaise meri-dukaan)"><input id="stPhone" placeholder="Dukaan ka phone"></div>
 <div class="row"><input id="stBase" placeholder="store.html ka online address (https://...)"></div>
@@ -198,7 +200,7 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 window.addEventListener('error',function(e){errs.push(e.message||'error');show()});
 window.addEventListener('unhandledrejection',function(e){errs.push(String(e.reason&&e.reason.message||e.reason));show()});
 function show(){d.innerHTML=st()+(errs.length?'<br>Error: '+errs.join(' | '):'')}
-function st(){return 'Page v46 | JS: '+(window.NOVA_JS||'<b>PURANI/NAHI MILI</b>')+' | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
+function st(){return 'Page v51 | JS: '+(window.NOVA_JS||'<b>PURANI/NAHI MILI</b>')+' | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
 setTimeout(show,800);setTimeout(show,3000);})();
 </script>
 </body></html>
