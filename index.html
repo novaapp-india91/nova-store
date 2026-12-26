@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kwiknook: aapke mohalle ki dukaan</title>
-<meta name="description" content="Kwiknook: paas ki dukaan se saaman ghar tak">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kwiknook: your neighbourhood store</title>
+<meta name="description" content="Kwiknook: groceries from nearby stores, delivered home">
 <link rel="manifest" href="manifest-customer.json"><link rel="icon" href="icon-c-192.png"><link rel="apple-touch-icon" href="icon-c-192.png">
 <meta name="theme-color" content="#07130e"><meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -22,7 +22,7 @@ button{font:inherit;color:inherit;cursor:pointer}input,textarea{font:inherit;col
 .pin{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,var(--hero1),var(--hero2));display:grid;place-items:center;color:var(--gold2);font-size:18px;flex:none}
 .search{margin-top:10px;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px 14px;box-shadow:var(--sh);width:100%;text-align:left;color:var(--mut)}
 .search input{flex:1;border:0;background:none;outline:0;font-size:16px}
-.hero{margin:6px 16px 0;border-radius:24px;padding:22px 20px;color:#fff;background:radial-gradient(120% 140% at 85% 0%,rgba(216,184,124,.35),transparent 55%),linear-gradient(150deg,var(--hero1),var(--hero2));box-shadow:var(--sh);position:relative;overflow:hidden}
+.hhead{padding:calc(14px + env(safe-area-inset-top)) 16px 18px;color:#fff;border-radius:0 0 28px 28px;background:radial-gradient(110% 120% at 90% -10%,rgba(216,184,124,.38),transparent 55%),linear-gradient(155deg,#06110c,var(--hero1) 45%,var(--hero2));box-shadow:0 14px 34px rgba(6,17,12,.25)}.hhead .loc b{color:#fff}.hhead .loc small{color:rgba(255,255,255,.72)}.hhead .pin{background:rgba(216,184,124,.18);border:1px solid rgba(216,184,124,.5)}.hhead .eta{margin:14px 0 2px;font:600 13px Inter;letter-spacing:1.4px;text-transform:uppercase;color:var(--gold2)}.hhead .big{font:700 38px/1.05 'Cormorant Garamond',Georgia,serif;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.hhead .big small{font:600 12px Inter;background:rgba(255,255,255,.14);border:1px solid rgba(216,184,124,.4);border-radius:999px;padding:4px 10px;color:#fff}.hhead .search{background:rgba(255,255,255,.96);color:#4a5a50;border:0;margin-top:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}.hhead .search .rot{flex:1;transition:opacity .35s,transform .35s;display:inline-block}.hhead .search .rot.out{opacity:0;transform:translateY(-6px)}.hero{margin:6px 16px 0;border-radius:24px;padding:22px 20px;color:#fff;background:radial-gradient(120% 140% at 85% 0%,rgba(216,184,124,.35),transparent 55%),linear-gradient(150deg,var(--hero1),var(--hero2));box-shadow:var(--sh);position:relative;overflow:hidden}
 .hero h1{font-size:30px;line-height:1.1;font-weight:700}.hero h1 em{color:var(--gold2);font-style:normal}.hero p{opacity:.9;margin-top:6px;font-size:14px}
 .hero .chip{display:inline-block;margin-top:12px;border:1px solid rgba(216,184,124,.6);color:var(--gold2);border-radius:999px;padding:5px 12px;font-size:12px;letter-spacing:.4px}
 .sec{padding:20px 16px 0}.sec h2{font-size:23px;font-weight:700;margin-bottom:12px;display:flex;align-items:baseline;justify-content:space-between}.sec h2 small{font:500 13px Inter;color:var(--gold)}
@@ -69,7 +69,7 @@ textarea.in{min-height:76px;resize:vertical}
 .empty{text-align:center;color:var(--mut);padding:30px 16px}.empty i{font-style:normal;font-size:44px;display:block}
 .dots span{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold);margin:0 2px;animation:b 1s infinite}.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}@keyframes b{50%{opacity:.2}}
 </style></head><body>
-<div class="splash" id="splash"><div style="text-align:center"><img src="icon-c-192.png" width="84" height="84" style="border-radius:22px" alt=""><div class="serif">Kwiknook</div><div style="opacity:.8;font-size:13px;letter-spacing:2px;margin-top:4px">APKE MOHALLE KI DUKAAN</div></div></div>
+<div class="splash" id="splash"><div style="text-align:center"><img src="icon-c-192.png" width="84" height="84" style="border-radius:22px" alt=""><div class="serif">Kwiknook</div><div style="opacity:.8;font-size:13px;letter-spacing:2px;margin-top:4px">YOUR NEIGHBOURHOOD STORE</div></div></div>
 <div id="app"></div>
 <button class="cartbar" id="cartbar" data-a="cart" hidden></button>
 <div class="nav" id="nav"></div>
@@ -84,7 +84,7 @@ const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e)
 const S={user:null,prof:{},addrs:[],pos:ls.get('kwik-pos'),shops:[],view:'home',arg:null,cart:ls.get('kwik-cart')||{lines:{}},wal:null,offers:null,cpn:null,usew:false,pay:'cod',orders:null,ai:ls.get('kwik-ai')||[],cat:{},q:null,sel:null,mode:'delivery',tmp:{},after:null,wish:ls.get('kwik-wish')||{},fav:ls.get('kwik-fav')||[]};
 (()=>{const c=S.cart;if(!c.lines)c.lines={};if(c.slug){Object.values(c.lines).forEach(l=>{l.slug=l.slug||c.slug;l.shop=l.shop||c.name});delete c.slug;delete c.name}})();
 let sb=null,TOK=0,OT=null;
-const CATS=[['🥛','Doodh & Dairy','doodh milk dahi curd paneer butter ghee cheese lassi chaas amul'],['🥬','Sabzi & Fal','sabzi aloo pyaz tamatar onion potato tomato fruit apple banana kela seb aam nimbu adrak lahsun mirch dhaniya palak gobhi'],['🍪','Snacks','biscuit chips namkeen kurkure lays wafers maggi noodles bhujia chocolate cake rusk mixture puri'],['☕','Chai & Drinks','chai tea coffee cold pepsi coke juice soda sharbat bournvita horlicks'],['🌾','Atta Daal Chawal','atta aata daal dal chawal rice besan sooji maida poha cheeni sugar namak salt tel oil masala haldi jeera'],['🧴','Ghar ki Safai','soap sabun detergent surf vim harpic phenyl tissue agarbatti matchbox candle jhadu'],['🧼','Personal Care','shampoo toothpaste paste brush cream powder razor pad face'],['🍳','Anda & Bread','egg anda bread pav bun']];
+const CATS=[['🥛','Milk & Dairy','doodh milk dahi curd paneer butter ghee cheese lassi chaas amul'],['🥬','Fruits & Veg','sabzi aloo pyaz tamatar onion potato tomato fruit apple banana kela seb aam nimbu adrak lahsun mirch dhaniya palak gobhi'],['🍪','Snacks','biscuit chips namkeen kurkure lays wafers maggi noodles bhujia chocolate cake rusk mixture puri'],['☕','Tea & Drinks','chai tea coffee cold pepsi coke juice soda sharbat bournvita horlicks'],['🌾','Staples & Grains','atta aata daal dal chawal rice besan sooji maida poha cheeni sugar namak salt tel oil masala haldi jeera'],['🧴','Home Cleaning','soap sabun detergent surf vim harpic phenyl tissue agarbatti matchbox candle jhadu'],['🧼','Personal Care','shampoo toothpaste paste brush cream powder razor pad face'],['🍳','Eggs & Bread','egg anda bread pav bun']];
 const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)};
 const vib=()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}};
 const eta=km=>12+Math.round((km||0)*5);
@@ -98,115 +98,122 @@ function closeSheet(){$('#sheet').hidden=true;stopLive()}
 /* ---------- cart ---------- */
 function cartAdd(it){
  const l=S.cart.lines[it.id];
- if(l){if(l.qty>=20){toast('Ek saaman ke 20 hi');return false}l.qty++}else S.cart.lines[it.id]={name:it.name,price:Number(it.price),qty:1,slug:it.slug,shop:it.shop};
+ if(l){if(l.qty>=20){toast('Maximum 20 per item');return false}l.qty++}else S.cart.lines[it.id]={name:it.name,price:Number(it.price),qty:1,slug:it.slug,shop:it.shop};
  saveCart();vib();return true}
 function cartDec(id){const l=S.cart.lines[id];if(!l)return;l.qty--;if(l.qty<=0)delete S.cart.lines[id];if(!cnt())S.cart={lines:{}};saveCart();vib()}
 const groups=()=>{const g={};Object.keys(S.cart.lines).forEach(id=>{const l=S.cart.lines[id];const k=g[l.slug]=g[l.slug]||{slug:l.slug,shop:l.shop,ids:[],sub:0};k.ids.push(id);k.sub+=l.qty*l.price});return Object.values(g).sort((a,b)=>b.sub-a.sub)};
 async function loadOffers(){try{const r=await sb.rpc('active_coupons');S.offers=r.error?[]:(r.data||[])}catch(e){S.offers=[]}}
 async function loadWal(){if(!S.user)return;try{const r=await sb.rpc('my_wallet');S.wal=(r.error||!r.data)?{balance:0,none:true}:r.data}catch(e){S.wal={balance:0,none:true}}}
-const offText=c=>(c.kind==='pct'?Number(c.value)+'% off':inr(c.value)+' off')+(Number(c.min_total)>0?' · '+inr(c.min_total)+' se upar':'')+(c.kind==='pct'&&c.max_off?' · max '+inr(c.max_off):'');
+const offText=c=>(c.kind==='pct'?Number(c.value)+'% off':inr(c.value)+' off')+(Number(c.min_total)>0?' · '+inr(c.min_total)+' and above':'')+(c.kind==='pct'&&c.max_off?' · max '+inr(c.max_off):'');
 function bars(){
  const n=cnt(),b=$('#cartbar');
- b.hidden=!(n&&!['cart','ai'].includes(S.view));if(n)b.innerHTML='<span>🛍️ <b>'+n+'</b> saaman · '+inr(tot())+'</span><span>Cart dekho →</span>';
- const N=[['home','🏠','Ghar'],['search','🔎','Khoj'],['orders','🧾','Order'],['ai','✨','AI'],['me','👤','Main']];
+ b.hidden=!(n&&!['cart','ai'].includes(S.view));if(n)b.innerHTML='<span>🛍️ <b>'+n+'</b> items · '+inr(tot())+'</span><span>View cart →</span>';
+ const N=[['home','🏠','Home'],['search','🔎','Search'],['orders','🧾','Orders'],['ai','✨','AI'],['me','👤','Me']];
  $('#nav').innerHTML=N.map(([k,i,l])=>'<button data-a="nav" data-v="'+k+'" class="'+(S.view===k?'on':'')+'"><i>'+i+'</i>'+l+'</button>').join('')}
 
 /* ---------- auth ---------- */
 function needLogin(next){if(S.user)return true;S.after=next||null;loginSheet();return false}
 function loginSheet(msg){
- sheet('<h3 class="serif" style="font-size:28px">Kwiknook me aapka swagat hai</h3><p class="msg">Sirf ek baar login karo. Uske baad app aapko yaad rakhega, dobara login nahi karna padega.</p><input class="in" id="em" type="email" placeholder="Aapka email" autocomplete="email" value="'+esc(S.tmp.mail||'')+'"><button class="btn" data-a="sendcode" id="sc">Code bhejo</button><div id="ob" hidden><input class="in" id="cd" inputmode="numeric" placeholder="Email me aaya code" autocomplete="one-time-code"><button class="btn gold" data-a="verify">Login karo</button></div><div id="gbox"></div><p class="msg" id="lm">'+esc(msg||'')+'</p>');
- (async()=>{try{if(S.flags===undefined){const r=await sb.rpc('app_flags');S.flags=(r&&r.data)||{}}if(S.flags.google&&$('#gbox'))$('#gbox').innerHTML='<div class="msg" style="text-align:center;margin:12px 0 4px">ya</div><button class="btn ghost" data-a="google" style="display:flex;align-items:center;justify-content:center;gap:10px"><b style="font-size:19px;color:#4285f4">G</b> Google se login karo</button>'}catch(e){}})()}
-async function sendCode(){const m=($('#em').value||'').trim();if(m.indexOf('@')<1)return $('#lm').textContent='Sahi email likho';
- if(Date.now()<(S.tmp.cool||0))return $('#lm').textContent='Thoda ruko, '+Math.ceil((S.tmp.cool-Date.now())/1000)+' second baad dobara';
- S.tmp.mail=m;$('#sc').disabled=true;$('#lm').textContent='Code bhej raha hun...';
+ sheet('<h3 class="serif" style="font-size:28px">Welcome to Kwiknook</h3><p class="msg">Log in just once. The app will remember you, so you will not need to log in again.</p><input class="in" id="em" type="email" placeholder="Your email" autocomplete="email" value="'+esc(S.tmp.mail||'')+'"><button class="btn" data-a="sendcode" id="sc">Send code</button><div id="ob" hidden><input class="in" id="cd" inputmode="numeric" placeholder="Code from your email" autocomplete="one-time-code"><button class="btn gold" data-a="verify">Log in</button></div><div id="gbox"></div><p class="msg" id="lm">'+esc(msg||'')+'</p>');
+ (async()=>{try{if(S.flags===undefined){const r=await sb.rpc('app_flags');S.flags=(r&&r.data)||{}}if(S.flags.google&&$('#gbox'))$('#gbox').innerHTML='<div class="msg" style="text-align:center;margin:12px 0 4px">or</div><button class="btn ghost" data-a="google" style="display:flex;align-items:center;justify-content:center;gap:10px"><b style="font-size:19px;color:#4285f4">G</b> Continue with Google</button>'}catch(e){}})()}
+async function sendCode(){const m=($('#em').value||'').trim();if(m.indexOf('@')<1)return $('#lm').textContent='Enter a valid email';
+ if(Date.now()<(S.tmp.cool||0))return $('#lm').textContent='Please wait '+Math.ceil((S.tmp.cool-Date.now())/1000)+' seconds and try again';
+ S.tmp.mail=m;$('#sc').disabled=true;$('#lm').textContent='Sending code...';
  const r=await sb.auth.signInWithOtp({email:m});$('#sc').disabled=false;
- if(r.error)return $('#lm').textContent='Code nahi gaya: '+r.error.message;
- S.tmp.cool=Date.now()+60000;$('#ob').hidden=false;$('#lm').textContent='Code bhej diya. Email (aur Spam folder) dekho.'}
-async function verify(){const c=($('#cd').value||'').trim();if(!c)return;$('#lm').textContent='Jaanch raha hun...';
+ if(r.error)return $('#lm').textContent='Could not send code: '+r.error.message;
+ S.tmp.cool=Date.now()+60000;$('#ob').hidden=false;$('#lm').textContent='Code sent. Check your email (and Spam folder).'}
+async function verify(){const c=($('#cd').value||'').trim();if(!c)return;$('#lm').textContent='Verifying...';
  const r=await sb.auth.verifyOtp({email:S.tmp.mail,token:c,type:'email'});
- if(r.error||!r.data||!r.data.session)return $('#lm').textContent='Code galat ya purana hai';
- await onUser(r.data.session.user);closeSheet();toast('Swagat hai ✨');const f=S.after;S.after=null;if(f)f();else render()}
+ if(r.error||!r.data||!r.data.session)return $('#lm').textContent='Code is wrong or expired';
+ await onUser(r.data.session.user);closeSheet();toast('Welcome ✨');const f=S.after;S.after=null;if(f)f();else render()}
 async function onUser(u){S.user=u;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}await Promise.all([loadProf(),loadAddrs()])}
 async function loadProf(){const r=await sb.from('customer_profiles').select('name,phone').maybeSingle();S.prof=(r&&r.data)||{}}
 async function loadAddrs(){const r=await sb.from('customer_addresses').select('*').order('created_at',{ascending:false});S.addrs=(r&&r.data)||[];if(!S.pos&&S.addrs.length&&S.addrs[0].lat)setPos(S.addrs[0])}
-function setPos(a){S.pos={lat:a.lat,lng:a.lng,label:a.label||'Meri location',text:a.address||''};ls.set('kwik-pos',S.pos)}
+function setPos(a){S.pos={lat:a.lat,lng:a.lng,label:a.label||'My location',text:a.address||''};ls.set('kwik-pos',S.pos)}
 
 /* ---------- location ---------- */
 function gps(cb){
- if(!navigator.geolocation)return toast('Is phone me location nahi mil sakti');
- toast('Location dhoondh raha hun...');
- navigator.geolocation.getCurrentPosition(p=>cb({lat:p.coords.latitude,lng:p.coords.longitude}),()=>toast('Location ki ijazat nahi mili. Chrome me location allow karo.'),{enableHighAccuracy:true,timeout:12000,maximumAge:60000})}
+ if(!navigator.geolocation)return toast('Location is not available on this device');
+ toast('Finding your location...');
+ navigator.geolocation.getCurrentPosition(p=>cb({lat:p.coords.latitude,lng:p.coords.longitude}),()=>toast('Location permission denied. Please allow location in Chrome.'),{enableHighAccuracy:true,timeout:12000,maximumAge:60000})}
 function locSheet(){
- sheet('<h3 class="serif" style="font-size:26px">Delivery kahan?</h3><button class="btn" data-a="usegps">📍 Abhi ki location use karo</button>'
-  +(S.addrs.length?'<div style="margin-top:14px">'+S.addrs.map(a=>'<button class="shop" data-a="pickloc" data-id="'+esc(a.id)+'"><div class="av" style="width:44px;height:44px;font-size:20px">'+(a.label==='Office'?'🏢':a.label==='Ghar'?'🏠':'📌')+'</div><div class="grow"><b>'+esc(a.label)+'</b><div class="meta">'+esc(a.address)+'</div></div></button>').join('')+'</div>':'')
-  +'<button class="btn ghost" data-a="addrnew">+ Naya pata jodo</button>')}
+ sheet('<h3 class="serif" style="font-size:26px">Deliver where?</h3><button class="btn" data-a="usegps">📍 Use current location</button>'
+  +(S.addrs.length?'<div style="margin-top:14px">'+S.addrs.map(a=>'<button class="shop" data-a="pickloc" data-id="'+esc(a.id)+'"><div class="av" style="width:44px;height:44px;font-size:20px">'+(a.label==='Office'?'🏢':(a.label==='Home'||a.label==='Ghar')?'🏠':'📌')+'</div><div class="grow"><b>'+esc(lbl(a.label))+'</b><div class="meta">'+esc(a.address)+'</div></div></button>').join('')+'</div>':'')
+  +'<button class="btn ghost" data-a="addrnew">+ Add new address</button>')}
 
 /* ---------- shops & search ---------- */
 async function loadShops(){
  if(!S.pos)return;const r=await sb.rpc('nearby_shops',{p_lat:S.pos.lat,p_lng:S.pos.lng,p_radius_km:8});
  S.shops=(r&&r.data)||[];S.shopErr=!!(r&&r.error)}
-const shopCard=x=>'<button class="shop'+(x.is_open===false?' closed':'')+'" data-a="shop" data-v="'+esc(x.slug)+'"><div class="av">'+esc((x.name||'K').trim().charAt(0).toUpperCase())+'</div><div class="grow"><b>'+esc(x.name)+(x.is_open===false?'<span class="tag x">Band</span>':'<span class="tag o">Khuli</span>')+'</b><div class="meta">'+(x.rating?'<span class="star">★ '+x.rating+'</span> ('+x.rating_count+') · ':'')+Number(x.distance_km).toFixed(1)+' km · ~'+eta(x.distance_km)+' min</div><div class="meta">'+esc(x.address||'')+'</div></div></button>';
+const shopCard=x=>'<button class="shop'+(x.is_open===false?' closed':'')+'" data-a="shop" data-v="'+esc(x.slug)+'"><div class="av">'+esc((x.name||'K').trim().charAt(0).toUpperCase())+'</div><div class="grow"><b>'+esc(x.name)+(x.is_open===false?'<span class="tag x">Closed</span>':'<span class="tag o">Open</span>')+'</b><div class="meta">'+(x.rating?'<span class="star">★ '+x.rating+'</span> ('+x.rating_count+') · ':'')+Number(x.distance_km).toFixed(1)+' km · ~'+eta(x.distance_km)+' min</div><div class="meta">'+esc(x.address||'')+'</div></div></button>';
+const lbl=t=>t==='Ghar'?'Home':t==='Dusra'?'Other':t==='Meri location'?'My location':t;
 const ITEMS={},wishOn=id=>!!(S.wish&&S.wish[id]);
 const itemRow=(i,withShop)=>{const l=S.cart.lines[i.item_id||i.id],id=i.item_id||i.id;ITEMS[id]={item_id:id,name:i.name,price:i.price,slug:i.slug,shop:i.shop||'',distance_km:i.distance_km,is_open:i.is_open};
  return '<div class="row"><div class="ph"><img loading="lazy" alt="" src="'+U+'/storage/v1/object/public/product-photos/'+encodeURIComponent(i.slug)+'/'+encodeURIComponent(id)+'.jpg" onerror="this.parentNode.textContent=\'🛒\'"></div><div class="grow"><b>'+esc(i.name)+'</b> <button class="hrt" data-a="wish" data-id="'+esc(id)+'" aria-label="Wishlist">'+(wishOn(id)?'❤️':'🤍')+'</button><div class="meta">'+(withShop?esc(i.shop)+' · '+Number(i.distance_km).toFixed(1)+' km':'')+'</div><div class="price">'+inr(i.price)+'</div></div>'
- +(i.is_open===false||i.in_stock===false?'<span class="meta">'+(i.is_open===false?'Dukaan band':'Khatam')+'</span>':(l?'<div class="stp"><button data-a="dec" data-id="'+esc(id)+'">−</button><span>'+l.qty+'</span><button data-a="add" data-id="'+esc(id)+'" data-slug="'+esc(i.slug)+'" data-shop="'+esc(i.shop)+'" data-name="'+esc(i.name)+'" data-price="'+esc(i.price)+'">+</button></div>':'<button class="add" data-a="add" data-id="'+esc(id)+'" data-slug="'+esc(i.slug)+'" data-shop="'+esc(i.shop)+'" data-name="'+esc(i.name)+'" data-price="'+esc(i.price)+'">ADD</button>'))+'</div>'}
+ +(i.is_open===false||i.in_stock===false?'<span class="meta">'+(i.is_open===false?'Store closed':'Out of stock')+'</span>':(l?'<div class="stp"><button data-a="dec" data-id="'+esc(id)+'">−</button><span>'+l.qty+'</span><button data-a="add" data-id="'+esc(id)+'" data-slug="'+esc(i.slug)+'" data-shop="'+esc(i.shop)+'" data-name="'+esc(i.name)+'" data-price="'+esc(i.price)+'">+</button></div>':'<button class="add" data-a="add" data-id="'+esc(id)+'" data-slug="'+esc(i.slug)+'" data-shop="'+esc(i.shop)+'" data-name="'+esc(i.name)+'" data-price="'+esc(i.price)+'">ADD</button>'))+'</div>'}
 
 /* ---------- views ---------- */
 const V={};
 V.home=async function(tok){
  const nm=(S.prof&&S.prof.name)?S.prof.name.split(' ')[0]:'';
- let h='<div class="top"><button class="loc" data-a="loc"><div class="pin">📍</div><div><b>'+esc(S.pos?(S.pos.label||'Meri location'):'Location chuno')+' ▾</b><small>'+esc(S.pos&&S.pos.text?S.pos.text:'Paas ki dukaanein dekhne ke liye')+'</small></div></button><button class="search" data-a="nav" data-v="search">🔎 <span>"doodh", "chai patti", "atta"...</span></button></div>'
-  +'<div class="hero"><h1 class="serif">'+(nm?'Namaste '+esc(nm)+',<br>':'')+'aapka mohalla, <em>aapki dukaan</em></h1><p>Paas ki dukaan se saaman, minutes me ghar tak.</p><span class="chip">DELIVERY ₹20 SE SHURU · CASH ON DELIVERY</span></div>'
-  +'<div id="offh"></div><div class="sec"><h2 class="serif">Kya chahiye?</h2><div class="cats">'+CATS.map((c,i)=>'<button class="cat" data-a="cat" data-i="'+i+'"><i>'+c[0]+'</i><span>'+c[1]+'</span></button>').join('')+'</div></div>';
- h+='<div class="sec"><h2 class="serif">Paas ki dukaanein<small data-a="loc">Jagah badlo</small></h2><div id="shl">'+(S.pos?'<div class="empty"><div class="dots"><span></span><span></span><span></span></div></div>':'<div class="card" style="margin:0;text-align:center"><div style="font-size:40px">📍</div><b>Pehle apni location batao</b><p class="msg">Taaki paas ki dukaanein dikha sakein.</p><button class="btn" data-a="usegps">Meri location use karo</button></div>')+'</div></div>';
- $('#app').innerHTML=h;
+ let h='<div class="hhead"><button class="loc" data-a="loc"><div class="pin">📍</div><div><b>'+esc(S.pos?(lbl(S.pos.label)||'My location'):'Choose location')+' ▾</b><small>'+esc(S.pos&&S.pos.text?S.pos.text:'To see nearby stores')+'</small></div></button><div class="eta">Kwiknook delivery</div><div class="big"><span id="etaT">In minutes</span><small id="etaS">Nearby stores</small></div><button class="search" data-a="nav" data-v="search">🔎 <span class="rot" id="rot">Search "milk"</span></button></div>'
+  +'<div class="hero"><h1 class="serif">'+(nm?'Hello '+esc(nm)+',<br>':'')+'Your neighbourhood, <em>your store</em></h1><p>Groceries from stores near you, delivered in minutes.</p><span class="chip">DELIVERY FROM ₹20 · CASH ON DELIVERY</span></div>'
+  +'<div id="offh"></div><div class="sec"><h2 class="serif">What do you need?</h2><div class="cats">'+CATS.map((c,i)=>'<button class="cat" data-a="cat" data-i="'+i+'"><i>'+c[0]+'</i><span>'+c[1]+'</span></button>').join('')+'</div></div>';
+ h+='<div class="sec"><h2 class="serif">Stores near you<small data-a="loc">Change location</small></h2><div id="shl">'+(S.pos?'<div class="empty"><div class="dots"><span></span><span></span><span></span></div></div>':'<div class="card" style="margin:0;text-align:center"><div style="font-size:40px">📍</div><b>Set your location first</b><p class="msg">So we can show stores near you.</p><button class="btn" data-a="usegps">Use my location</button></div>')+'</div></div>';
+ $('#app').innerHTML=h;startRot();
  (S.offers?Promise.resolve():loadOffers()).then(()=>{const e=$('#offh');if(!e||tok!==TOK)return;e.innerHTML=S.offers&&S.offers.length?'<div class="sec" style="padding-bottom:0"><h2 class="serif">Offers</h2><div class="offs">'+S.offers.map(c=>'<button class="off" data-a="cpncopy" data-c="'+esc(c.code)+'"><b>'+esc(c.code)+'</b><span>'+esc(offText(c))+'</span>'+(c.note?'<small>'+esc(c.note)+'</small>':'')+'</button>').join('')+'</div></div>':''});
- if(S.pos){await loadShops();if(tok!==TOK)return;const fav=S.fav,list=[...S.shops].sort((a,b)=>(fav.includes(b.slug)?1:0)-(fav.includes(a.slug)?1:0));
-  $('#shl').innerHTML=S.shopErr?'<div class="empty"><i>⚠️</i>Dukaanein nahi aayi. Internet check karo.</div>':list.length?list.map(shopCard).join(''):'<div class="empty"><i>🏪</i>Is jagah ke paas abhi koi dukaan Kwiknook par nahi hai.<br>Jaldi hi aayengi!</div>'}}
+ if(S.pos){await loadShops();if(tok!==TOK)return;setEta();const fav=S.fav,list=[...S.shops].sort((a,b)=>(fav.includes(b.slug)?1:0)-(fav.includes(a.slug)?1:0));
+  $('#shl').innerHTML=S.shopErr?'<div class="empty"><i>⚠️</i>Could not load stores. Check your internet.</div>':list.length?list.map(shopCard).join(''):'<div class="empty"><i>🏪</i>No stores on Kwiknook near this location yet.<br>Coming soon!</div>'}}
+const ROT=['milk','bread','eggs','rice & atta','fresh vegetables','chips & snacks','tea & coffee','soap & shampoo','biscuits','cold drinks'];let RT=null;
+function startRot(){clearInterval(RT);let n=Math.floor(Math.random()*ROT.length);const el=$('#rot');if(!el)return;el.textContent='Search "'+ROT[n]+'"';
+ RT=setInterval(()=>{const e=$('#rot');if(!e){clearInterval(RT);return}e.classList.add('out');setTimeout(()=>{n=(n+1)%ROT.length;e.textContent='Search "'+ROT[n]+'"';e.classList.remove('out')},350)},2600)}
+function setEta(){const t=$('#etaT'),m=$('#etaS');if(!t||!m)return;const o=(S.shops||[]).filter(x=>x.is_open!==false).sort((a,b)=>a.distance_km-b.distance_km)[0];
+ if(!o){t.textContent=S.shops&&S.shops.length?'Stores are closed':'Coming soon';m.textContent=S.shops&&S.shops.length?'Check back soon':'No stores nearby yet';return}
+ t.textContent='In '+eta(o.distance_km)+' min';m.textContent=(o.distance_km<1?Math.round(o.distance_km*1000)+' m':Number(o.distance_km).toFixed(1)+' km')+' away'}
 V.search=async function(tok){
- $('#app').innerHTML='<div class="top"><div class="search" style="margin-top:0;cursor:text">🔎 <input id="qi" placeholder="Saaman ya dukaan dhoondho" value="'+esc(S.q&&S.q.text||'')+'" autocomplete="off"></div>'+(S.q&&S.q.cat!=null?'<div class="chips"><button class="on" data-a="clearq">'+esc(CATS[S.q.cat][1])+' ✕</button></div>':'')+'</div><div class="sec" id="sr" style="padding-top:4px"></div>';
- if(!S.pos){$('#sr').innerHTML='<div class="empty"><i>📍</i>Pehle location chuno<button class="btn" data-a="usegps">Meri location use karo</button></div>';return}
- if(!S.q||(S.q.cat==null&&!(S.q.text||'').trim())){$('#sr').innerHTML='<div class="chips">'+CATS.map((c,i)=>'<button data-a="cat" data-i="'+i+'">'+c[0]+' '+c[1]+'</button>').join('')+'</div><div class="empty"><i>🛍️</i>Kuch bhi dhoondho, paas ki saari dukaanon me khoj hogi.</div>';return}
+ $('#app').innerHTML='<div class="top"><div class="search" style="margin-top:0;cursor:text">🔎 <input id="qi" placeholder="Search products or stores" value="'+esc(S.q&&S.q.text||'')+'" autocomplete="off"></div>'+(S.q&&S.q.cat!=null?'<div class="chips"><button class="on" data-a="clearq">'+esc(CATS[S.q.cat][1])+' ✕</button></div>':'')+'</div><div class="sec" id="sr" style="padding-top:4px"></div>';
+ if(!S.pos){$('#sr').innerHTML='<div class="empty"><i>📍</i>Choose your location first<button class="btn" data-a="usegps">Use my location</button></div>';return}
+ if(!S.q||(S.q.cat==null&&!(S.q.text||'').trim())){$('#sr').innerHTML='<div class="chips">'+CATS.map((c,i)=>'<button data-a="cat" data-i="'+i+'">'+c[0]+' '+c[1]+'</button>').join('')+'</div><div class="empty"><i>🛍️</i>Search anything. We look across all nearby stores.</div>';return}
  $('#sr').innerHTML='<div class="empty"><div class="dots"><span></span><span></span><span></span></div></div>';
  const r=await sb.rpc('market_items',{p_lat:S.pos.lat,p_lng:S.pos.lng,p_radius_km:8,p_q:S.q.cat==null?S.q.text.trim():null,p_limit:S.q.cat==null?80:300});
  if(tok!==TOK)return;let it=(r&&r.data)||[];
  if(S.q.cat!=null){const kw=CATS[S.q.cat][2].split(' ');it=it.filter(x=>kw.some(k=>x.name.toLowerCase().includes(k)))}
  const sh=S.q.cat==null?S.shops.filter(x=>x.name.toLowerCase().includes(S.q.text.trim().toLowerCase())):[];
- $('#sr').innerHTML=(r&&r.error?'<div class="empty"><i>⚠️</i>Khoj nahi ho payi. Dobara try karo.</div>':'')+(sh.length?'<h2 class="serif" style="font-size:20px;margin:6px 0">Dukaanein</h2>'+sh.map(shopCard).join(''):'')
-  +(it.length?'<h2 class="serif" style="font-size:20px;margin:10px 0 0">Saaman ('+it.length+')</h2>'+it.map(i=>itemRow(i,true)).join(''):(!sh.length&&!(r&&r.error)?'<div class="empty"><i>🔍</i>Kuch nahi mila. Dusra naam try karo.</div>':''))}
+ $('#sr').innerHTML=(r&&r.error?'<div class="empty"><i>⚠️</i>Search failed. Please try again.</div>':'')+(sh.length?'<h2 class="serif" style="font-size:20px;margin:6px 0">Stores</h2>'+sh.map(shopCard).join(''):'')
+  +(it.length?'<h2 class="serif" style="font-size:20px;margin:10px 0 0">Products ('+it.length+')</h2>'+it.map(i=>itemRow(i,true)).join(''):(!sh.length&&!(r&&r.error)?'<div class="empty"><i>🔍</i>Nothing found. Try another name.</div>':''))}
 V.shop=async function(tok){
- const slug=S.arg;$('#app').innerHTML='<div class="top"><button class="back" data-a="nav" data-v="home">← Wapas</button></div><div class="empty"><div class="dots"><span></span><span></span><span></span></div></div>';
+ const slug=S.arg;$('#app').innerHTML='<div class="top"><button class="back" data-a="nav" data-v="home">← Back</button></div><div class="empty"><div class="dots"><span></span><span></span><span></span></div></div>';
  const r=await sb.rpc('store_get',{p_slug:slug});if(tok!==TOK)return;
- if(r.error||!r.data)return $('#app').innerHTML='<div class="top"><button class="back" data-a="nav" data-v="home">← Wapas</button></div><div class="empty"><i>🏪</i>Dukaan khul nahi payi.</div>';
+ if(r.error||!r.data)return $('#app').innerHTML='<div class="top"><button class="back" data-a="nav" data-v="home">← Back</button></div><div class="empty"><i>🏪</i>Could not open this store.</div>';
  const d=r.data,sh=S.shops.find(x=>x.slug===slug)||{},closed=sh.is_open===false;
  S.shopItems=(d.items||[]).map(i=>({...i,slug,shop:d.name,item_id:i.id}));
  const isF=S.fav.includes(slug);
- $('#app').innerHTML='<div class="top"><button class="back" data-a="nav" data-v="home">← Wapas</button></div><div class="hero" style="margin-top:0"><div style="display:flex;justify-content:space-between;gap:10px"><h1 class="serif">'+esc(d.name)+'</h1><button data-a="fav" data-v="'+esc(slug)+'" style="border:0;background:none;font-size:26px">'+(isF?'❤️':'🤍')+'</button></div><p>'+(sh.rating?'★ '+sh.rating+' ('+sh.rating_count+') · ':'')+(sh.distance_km!=null?Number(sh.distance_km).toFixed(1)+' km · ~'+eta(sh.distance_km)+' min · ':'')+(closed?'Abhi band hai':'Abhi khuli hai')+'</p>'+(d.phone?'<a class="chip" style="text-decoration:none" href="tel:'+esc(d.phone)+'">📞 Dukaan ko call karo</a>':'')+'</div>'
-  +(closed?'<div class="card" style="color:var(--bad);font-weight:700;text-align:center">⛔ Dukaan abhi band hai. Thodi der baad order karo.</div>':'')
-  +'<div class="sec"><input class="in" id="si" placeholder="🔎 Is dukaan me dhoondho" style="margin:0 0 6px"><div id="sil"></div></div>';
- const draw=()=>{const q=($('#si').value||'').toLowerCase();const a=S.shopItems.filter(i=>!q||i.name.toLowerCase().includes(q)).map(i=>({...i,is_open:!closed?undefined:false}));$('#sil').innerHTML=a.length?a.map(i=>itemRow(i,false)).join(''):'<div class="empty">Kuch nahi mila.</div>'};
+ $('#app').innerHTML='<div class="top"><button class="back" data-a="nav" data-v="home">← Back</button></div><div class="hero" style="margin-top:0"><div style="display:flex;justify-content:space-between;gap:10px"><h1 class="serif">'+esc(d.name)+'</h1><button data-a="fav" data-v="'+esc(slug)+'" style="border:0;background:none;font-size:26px">'+(isF?'❤️':'🤍')+'</button></div><p>'+(sh.rating?'★ '+sh.rating+' ('+sh.rating_count+') · ':'')+(sh.distance_km!=null?Number(sh.distance_km).toFixed(1)+' km · ~'+eta(sh.distance_km)+' min · ':'')+(closed?'Closed now':'Open now')+'</p>'+(d.phone?'<a class="chip" style="text-decoration:none" href="tel:'+esc(d.phone)+'">📞 Call the store</a>':'')+'</div>'
+  +(closed?'<div class="card" style="color:var(--bad);font-weight:700;text-align:center">⛔ This store is closed right now. Please order later.</div>':'')
+  +'<div class="sec"><input class="in" id="si" placeholder="🔎 Search in this store" style="margin:0 0 6px"><div id="sil"></div></div>';
+ const draw=()=>{const q=($('#si').value||'').toLowerCase();const a=S.shopItems.filter(i=>!q||i.name.toLowerCase().includes(q)).map(i=>({...i,is_open:!closed?undefined:false}));$('#sil').innerHTML=a.length?a.map(i=>itemRow(i,false)).join(''):'<div class="empty">Nothing found.</div>'};
  draw();$('#si').oninput=draw;S.redraw=draw}
 V.cart=async function(tok){
- if(!cnt()){$('#app').innerHTML='<div class="top"><button class="back" data-a="nav" data-v="home">← Wapas</button></div><div class="empty"><i>🛍️</i>Aapka cart khaali hai.<button class="btn" data-a="nav" data-v="home">Dukaanein dekho</button></div>';return}
+ if(!cnt()){$('#app').innerHTML='<div class="top"><button class="back" data-a="nav" data-v="home">← Back</button></div><div class="empty"><i>🛍️</i>Your cart is empty.<button class="btn" data-a="nav" data-v="home">Browse stores</button></div>';return}
  const L=S.cart.lines,G=groups(),pk=S.mode==='pickup',a=S.sel||S.addrs[0]||null;if(!S.sel&&a)S.sel=a;
- let h='<div class="top"><button class="back" data-a="nav" data-v="home">← Wapas</button><h2 class="serif" style="font-size:28px">Aapka cart</h2>'+(G.length>1?'<div class="meta">'+G.length+' dukaanon se · har dukaan ka alag order</div>':'')+'</div>'
+ let h='<div class="top"><button class="back" data-a="nav" data-v="home">← Back</button><h2 class="serif" style="font-size:28px">Your cart</h2>'+(G.length>1?'<div class="meta">'+G.length+' stores · one separate order per store</div>':'')+'</div>'
   +G.map(g=>'<div class="card" style="margin-top:4px"><div class="meta" style="margin-bottom:2px">🏪 <b>'+esc(g.shop)+'</b></div>'+g.ids.map(id=>'<div class="row"><div class="grow"><b>'+esc(L[id].name)+'</b><div class="meta">'+inr(L[id].price)+'</div></div><div class="stp"><button data-a="dec" data-id="'+esc(id)+'">−</button><span>'+L[id].qty+'</span><button data-a="add" data-id="'+esc(id)+'" data-slug="'+esc(L[id].slug)+'" data-shop="'+esc(L[id].shop)+'" data-name="'+esc(L[id].name)+'" data-price="'+L[id].price+'">+</button></div><b style="min-width:60px;text-align:right">'+inr(L[id].qty*L[id].price)+'</b></div>').join('')+'</div>').join('')
-  +'<div class="card"><div class="chips" style="margin:0"><button data-a="mode" data-v="delivery" class="'+(pk?'':'on')+'">🛵 Ghar par delivery</button><button data-a="mode" data-v="pickup" class="'+(pk?'on':'')+'">🏪 Dukaan se pickup</button></div>'
-  +(pk?'<p class="msg">Dukaan taiyaar karke aapko phone karegi. Phir dukaan se jaakar lein aur wahin paisa dein.</p>':'<h3 class="serif" style="margin-top:14px">Delivery pata</h3>'+(S.addrs.length?S.addrs.map(x=>'<button class="shop" style="margin:8px 0;box-shadow:none;'+(a&&a.id===x.id?'border-color:var(--gold);':'')+'" data-a="pickaddr" data-id="'+esc(x.id)+'"><div class="av" style="width:42px;height:42px;font-size:19px">'+(x.label==='Office'?'🏢':x.label==='Ghar'?'🏠':'📌')+'</div><div class="grow"><b>'+esc(x.label)+(a&&a.id===x.id?' ✓':'')+'</b><div class="meta">'+esc(x.address)+'</div></div></button>').join(''):'<p class="msg">Abhi koi pata save nahi hai.</p>')+'<button class="btn ghost" data-a="addrnew">+ Naya pata jodo</button>')+'</div>'
-  +'<div class="card"><h3 class="serif">Aapki jaankari</h3><input class="in" id="cn" placeholder="Aapka naam" value="'+esc(S.prof.name||'')+'" style="margin-top:0"><input class="in" id="cp" type="tel" inputmode="tel" placeholder="Phone number" value="'+esc(S.prof.phone||'')+'"></div>'
-  +'<div class="card"><h3 class="serif">Offers aur Wallet</h3><div id="cpnbox"></div><p class="msg" id="cm"></p><div id="offs"></div><div id="walbox"></div></div>'
-  +'<div class="card"><h3 class="serif">Payment kaise karoge?</h3><div class="chips" style="margin:6px 0 0"><button data-a="paym" data-v="cod" class="'+(S.pay==='cod'?'on':'')+'">💵 Cash on delivery</button><button data-a="paym" data-v="online" class="'+(S.pay==='online'?'on':'')+'">💳 Online (UPI / Card)</button></div><p class="msg" id="paynote">'+(S.pay==='online'?'Abhi pay karo. Delivery boy ko kuch dene ki zaroorat nahi.':'Saaman milne par paisa do.')+'</p></div>'
-  +'<div class="card bill" id="bill"><div class="msg">Bill bana raha hun...</div></div><div style="padding:0 16px"><p class="err msg" id="oerr"></p><button class="btn gold" id="place" data-a="place">'+(S.pay==='online'?'Pay karke order karo':'Order karo · Cash on delivery')+'</button></div>';
+  +'<div class="card"><div class="chips" style="margin:0"><button data-a="mode" data-v="delivery" class="'+(pk?'':'on')+'">🛵 Home delivery</button><button data-a="mode" data-v="pickup" class="'+(pk?'on':'')+'">🏪 Store pickup</button></div>'
+  +(pk?'<p class="msg">The store will prepare your order and call you. Collect it from the store and pay there.</p>':'<h3 class="serif" style="margin-top:14px">Delivery address</h3>'+(S.addrs.length?S.addrs.map(x=>'<button class="shop" style="margin:8px 0;box-shadow:none;'+(a&&a.id===x.id?'border-color:var(--gold);':'')+'" data-a="pickaddr" data-id="'+esc(x.id)+'"><div class="av" style="width:42px;height:42px;font-size:19px">'+(x.label==='Office'?'🏢':(x.label==='Home'||x.label==='Ghar')?'🏠':'📌')+'</div><div class="grow"><b>'+esc(lbl(x.label))+(a&&a.id===x.id?' ✓':'')+'</b><div class="meta">'+esc(x.address)+'</div></div></button>').join(''):'<p class="msg">No saved address yet.</p>')+'<button class="btn ghost" data-a="addrnew">+ Add new address</button>')+'</div>'
+  +'<div class="card"><h3 class="serif">Your details</h3><input class="in" id="cn" placeholder="Your name" value="'+esc(S.prof.name||'')+'" style="margin-top:0"><input class="in" id="cp" type="tel" inputmode="tel" placeholder="Phone number" value="'+esc(S.prof.phone||'')+'"></div>'
+  +'<div class="card"><h3 class="serif">Offers & Wallet</h3><div id="cpnbox"></div><p class="msg" id="cm"></p><div id="offs"></div><div id="walbox"></div></div>'
+  +'<div class="card"><h3 class="serif">How would you like to pay?</h3><div class="chips" style="margin:6px 0 0"><button data-a="paym" data-v="cod" class="'+(S.pay==='cod'?'on':'')+'">💵 Cash on delivery</button><button data-a="paym" data-v="online" class="'+(S.pay==='online'?'on':'')+'">💳 Online (UPI / Card)</button></div><p class="msg" id="paynote">'+(S.pay==='online'?'Pay now. Nothing to hand to the delivery partner.':'Pay when you receive your order.')+'</p></div>'
+  +'<div class="card bill" id="bill"><div class="msg">Preparing your bill...</div></div><div style="padding:0 16px"><p class="err msg" id="oerr"></p><button class="btn gold" id="place" data-a="place">'+(S.pay==='online'?'Pay & place order':'Place order · Cash on delivery')+'</button></div>';
  $('#app').innerHTML=h;drawCartOffers();quote(tok);
  if(!S.offers)loadOffers().then(()=>{if(tok===TOK)drawCartOffers()});
  if(S.user&&!S.wal)loadWal().then(()=>{if(tok===TOK){drawCartOffers();quote(tok)}})}
 function drawCartOffers(){
  const c=$('#cpnbox');if(!c)return;
- c.innerHTML=S.cpn?'<div class="code" style="margin:6px 0 0"><div class="meta">✅ Coupon lag gaya</div><b>'+esc(S.cpn.code)+'</b><div class="meta">Aapko '+inr(S.cpn.off)+' ki bachat</div><button class="add" data-a="cpnrm">Hatao</button></div>'
-  :'<div class="cpn"><input class="in" id="cc" placeholder="Coupon code" maxlength="20" value="'+esc(S.hint||'')+'" style="text-transform:uppercase"><button class="add" data-a="cpnapply">Lagao</button></div>';
+ c.innerHTML=S.cpn?'<div class="code" style="margin:6px 0 0"><div class="meta">✅ Coupon applied</div><b>'+esc(S.cpn.code)+'</b><div class="meta">You save '+inr(S.cpn.off)+'</div><button class="add" data-a="cpnrm">Remove</button></div>'
+  :'<div class="cpn"><input class="in" id="cc" placeholder="Coupon code" maxlength="20" value="'+esc(S.hint||'')+'" style="text-transform:uppercase"><button class="add" data-a="cpnapply">Apply</button></div>';
  $('#offs').innerHTML=(S.offers&&S.offers.length&&!S.cpn)?'<div class="chips" style="margin:10px 0 0">'+S.offers.map(o=>'<button data-a="cpnpick" data-c="'+esc(o.code)+'">🏷️ '+esc(o.code)+' · '+esc(offText(o))+'</button>').join('')+'</div>':'';
  const b=(S.wal&&!S.wal.none)?Number(S.wal.balance):0;
- $('#walbox').innerHTML=b>0?'<label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:600"><input type="checkbox" data-a="usew" '+(S.usew?'checked':'')+' style="width:20px;height:20px"> Wallet se '+inr(b)+' use karo</label>':''}
+ $('#walbox').innerHTML=b>0?'<label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:600"><input type="checkbox" data-a="usew" '+(S.usew?'checked':'')+' style="width:20px;height:20px"> Use '+inr(b)+' from wallet</label>':''}
 async function quote(tok){
  const G=groups(),pk=S.mode==='pickup',a=S.sel;S.q2=null;if(!G.length)return;
  const row=(l,v,c)=>'<div'+(c?' style="color:'+c+'"':'')+'><span>'+l+'</span><span>'+v+'</span></div>';
@@ -215,179 +222,179 @@ async function quote(tok){
  const Q=await Promise.all(G.map(g=>pk?Promise.resolve({fee:0}):sb.rpc('delivery_quote',{p_slug:g.slug,p_lat:pos?pos.lat:null,p_lng:pos?pos.lng:null,p_total:g.sub}).then(r=>r.data||{fee:20}).catch(()=>({fee:20}))));
  if((tok!==undefined&&tok!==TOK)||!$('#bill'))return;
  const fi=Q.findIndex(q=>q.too_far);
- if(fi>=0){S.q2={far:true};$('#bill').innerHTML='<div class="err">'+esc(G[fi].shop)+' aapke pate se '+Q[fi].km+' km door hai. Hum sirf '+Q[fi].max_km+' km tak delivery karte hain. Pickup chuno ya us dukaan ka saaman hata do.</div>';return}
+ if(fi>=0){S.q2={far:true};$('#bill').innerHTML='<div class="err">'+esc(G[fi].shop)+' is '+Q[fi].km+' km from your address. We deliver only up to '+Q[fi].max_km+' km. Choose pickup or remove items from that store.</div>';return}
  const items=G.reduce((x,g)=>x+g.sub,0),off=S.cpn?Math.min(S.cpn.off,G[0].sub):0,pct=(S.wal&&S.wal.wallet_pct!=null)?Number(S.wal.wallet_pct):100;
  let rem=(S.usew&&S.wal&&!S.wal.none)?Number(S.wal.balance):0,wal=0;
  G.forEach((g,i)=>{const w=Math.max(0,Math.floor(Math.min(rem,(g.sub-(i===0?off:0))*pct/100)));rem-=w;wal+=w});
- const fees=Q.reduce((x,q)=>x+Number(q.fee||0),0),pay=items-off-wal+fees;S.q2={fee:fees,total:pay,off,wal};{const pb=$('#place');if(pb&&!pb.disabled)pb.textContent=S.pay==='online'?'Pay '+inr(pay)+' aur order karo':'Order karo · Cash on delivery'}
- const dl=pk?row('Delivery','Nahi lagegi'):G.map((g,i)=>{const q=Q[i],p=q.parts||{},nm=G.length>1?' · '+esc(g.shop):'';
-  return (q.free?row('Delivery'+nm,'<b style="color:var(--em)">FREE 🎉</b>'):row('Delivery'+nm+' (doori '+(q.km!=null?q.km+' km':'andaza')+')',inr(p.doori!=null?p.doori:q.fee))+(p.chhota_order>0?row('Chhote order ka charge'+nm,inr(p.chhota_order)):'')+(p.raat>0?row('Raat ka charge'+nm,inr(p.raat)):'')+(p.baarish>0?row('Baarish ka charge'+nm,inr(p.baarish)):''))}).join('');
- $('#bill').innerHTML=row('Saaman ka kul',inr(items))+(off?row('Coupon '+esc(S.cpn.code),'− '+inr(off),'var(--em)'):'')+(wal?row('Wallet','− '+inr(wal),'var(--em)'):'')+dl+'<div class="t"><span>Dene hain</span><span>'+inr(pay)+'</span></div>'
-  +(G.length>1?'<div class="msg">'+G.length+' dukaanon ke alag order banenge. Har ek ka apna delivery boy aur delivery code hoga.</div>':'')
-  +(!pk&&!(a&&a.lat!=null)?'<div class="msg">Pate me GPS pin nahi hai, isliye fee ka andaza hai. Pate me "GPS pin" jodo.</div>':'')}
+ const fees=Q.reduce((x,q)=>x+Number(q.fee||0),0),pay=items-off-wal+fees;S.q2={fee:fees,total:pay,off,wal};{const pb=$('#place');if(pb&&!pb.disabled)pb.textContent=S.pay==='online'?'Pay '+inr(pay)+' & place order':'Place order · Cash on delivery'}
+ const dl=pk?row('Delivery','No charge'):G.map((g,i)=>{const q=Q[i],p=q.parts||{},nm=G.length>1?' · '+esc(g.shop):'';
+  return (q.free?row('Delivery'+nm,'<b style="color:var(--em)">FREE 🎉</b>'):row('Delivery'+nm+' ('+(q.km!=null?q.km+' km':'approx.')+')',inr(p.doori!=null?p.doori:q.fee))+(p.chhota_order>0?row('Small order fee'+nm,inr(p.chhota_order)):'')+(p.raat>0?row('Late-night fee'+nm,inr(p.raat)):'')+(p.baarish>0?row('Rain fee'+nm,inr(p.baarish)):''))}).join('');
+ $('#bill').innerHTML=row('Items total',inr(items))+(off?row('Coupon '+esc(S.cpn.code),'− '+inr(off),'var(--em)'):'')+(wal?row('Wallet','− '+inr(wal),'var(--em)'):'')+dl+'<div class="t"><span>To pay</span><span>'+inr(pay)+'</span></div>'
+  +(G.length>1?'<div class="msg">'+G.length+' separate orders will be placed. Each has its own delivery partner and delivery code.</div>':'')
+  +(!pk&&!(a&&a.lat!=null)?'<div class="msg">This address has no GPS pin, so the fee is approximate. Add a GPS pin to the address.</div>':'')}
 async function place(){
  if(!needLogin(()=>place()))return;
  const n=($('#cn').value||'').trim(),p=($('#cp').value||'').trim(),pk=S.mode==='pickup',a=S.sel,E=m=>{$('#oerr').textContent=m};E('');
- if(n.length<2)return E('Apna naam likho');if(p.replace(/\D/g,'').length<8)return E('Sahi phone number likho');
- if(!pk&&!a)return E('Delivery ka pata chuno ya naya jodo');if(S.q2&&S.q2.far)return E('Ye pata door hai. Pickup chuno.');
+ if(n.length<2)return E('Enter your name');if(p.replace(/\D/g,'').length<8)return E('Enter a valid phone number');
+ if(!pk&&!a)return E('Choose or add a delivery address');if(S.q2&&S.q2.far)return E('This address is too far. Choose pickup.');
  if(S.pay==='online')return payOnline(n,p,pk,a,E);
- const btn=$('#place');btn.disabled=true;btn.textContent='Order ja raha hai...';
+ const btn=$('#place');btn.disabled=true;btn.textContent='Placing order...';
  const G=groups();let rem=(S.usew&&S.wal&&!S.wal.none)?Number(S.wal.balance):0;const done=[],bad=[];
  for(let i=0;i<G.length;i++){const g=G[i],cp=(i===0&&S.cpn)?S.cpn.code:null,wl=rem>0?rem:0,ex=!!(cp||wl);
-  const base={p_slug:g.slug,p_name:n,p_phone:p,p_address:pk?'Dukaan se pickup':a.address,p_items:g.ids.map(id=>({id,qty:S.cart.lines[id].qty})),p_kind:pk?'pickup':'delivery',p_lat:(!pk&&a&&a.lat!=null)?a.lat:(!pk&&S.pos?S.pos.lat:null),p_lng:(!pk&&a&&a.lng!=null)?a.lng:(!pk&&S.pos?S.pos.lng:null)};
+  const base={p_slug:g.slug,p_name:n,p_phone:p,p_address:pk?'Store pickup':a.address,p_items:g.ids.map(id=>({id,qty:S.cart.lines[id].qty})),p_kind:pk?'pickup':'delivery',p_lat:(!pk&&a&&a.lat!=null)?a.lat:(!pk&&S.pos?S.pos.lat:null),p_lng:(!pk&&a&&a.lng!=null)?a.lng:(!pk&&S.pos?S.pos.lng:null)};
   const r=await sb.rpc(ex?'place_order_ex':'place_order',ex?Object.assign(base,{p_coupon:cp,p_wallet:wl}):base),d=r.data;
-  if(r.error||!d||d.error){bad.push({g,msg:(d&&d.error)||(r.error&&/zyada|bahut|do baar/i.test(r.error.message||'')?r.error.message:'Order nahi gaya')});continue}
+  if(r.error||!d||d.error){bad.push({g,msg:(d&&d.error)||(r.error&&/too many|too often|already|limit/i.test(r.error.message||'')?r.error.message:'Order could not be placed')});continue}
   done.push({g,d});g.ids.forEach(id=>delete S.cart.lines[id]);if(cp)S.cpn=null;rem-=Number(d.wallet_used||0)}
  if(!cnt())S.cart={lines:{}};saveCart();
- const b2=$('#place');if(b2){b2.disabled=false;b2.textContent='Order karo · Cash on delivery'}
+ const b2=$('#place');if(b2){b2.disabled=false;b2.textContent='Place order · Cash on delivery'}
  if(!done.length)return E(bad[0].msg);
  showDone(done.map(o=>({shop:o.g.shop,d:o.d})),bad.map(b=>({shop:b.g.shop,msg:b.msg})),pk,n,p)}
 function showDone(done,bad,pk,n,p){
  sb.from('customer_profiles').upsert({user_id:S.user.id,name:n,phone:p}).then(()=>{});S.prof={name:n,phone:p};S.orders=null;S.wal=null;S.usew=false;vib();
  const saved=done.reduce((x,o)=>x+Number(o.d.saved||0),0);
- sheet('<div style="text-align:center"><div style="font-size:54px">🎉</div><h3 class="serif" style="font-size:30px">'+(done.length>1?done.length+' order mil gaye!':'Order mil gaya!')+'</h3>'+(saved>0?'<p class="msg" style="color:var(--em);font-weight:700">Aapne '+inr(saved)+' bachaye 🎁</p>':'')
-  +done.map(o=>'<div class="card" style="margin:8px 0;text-align:left"><b>'+esc(o.shop)+'</b><p class="msg" style="margin:4px 0">'+(o.paid?'Online paid ✓ '+inr(Number(o.d.total)+Number(o.d.dfee||0))+'. Delivery boy ko kuch nahi dena.':pk?'Saaman '+inr(o.d.total)+'. Dukaan taiyaar karke aapko phone karegi.':'Saaman '+inr(o.d.total)+' + delivery '+inr(o.d.dfee)+' = <b>'+inr(Number(o.d.total)+Number(o.d.dfee||0))+'</b>. Paisa saaman milne par dena hai.')+'</p>'+(o.d.code?'<div class="code"><div class="meta">🔐 Delivery Code</div><b>'+esc(o.d.code)+'</b></div>':'')+'</div>').join('')
-  +(bad.length?'<p class="err msg">Ye order nahi ja paye (cart me bache hain): '+bad.map(b=>esc(b.shop)+' — '+esc(b.msg)).join('; ')+'</p>':'')
-  +'<p class="msg">Ye code tab hi delivery boy ko batao jab saaman haath me aa jaye.</p><button class="btn" data-a="toorders">Order track karo</button></div>');
+ sheet('<div style="text-align:center"><div style="font-size:54px">🎉</div><h3 class="serif" style="font-size:30px">'+(done.length>1?done.length+' orders received!':'Order received!')+'</h3>'+(saved>0?'<p class="msg" style="color:var(--em);font-weight:700">You saved '+inr(saved)+' 🎁</p>':'')
+  +done.map(o=>'<div class="card" style="margin:8px 0;text-align:left"><b>'+esc(o.shop)+'</b><p class="msg" style="margin:4px 0">'+(o.paid?'Paid online ✓ '+inr(Number(o.d.total)+Number(o.d.dfee||0))+'. Nothing to hand to the delivery partner.':pk?'Items '+inr(o.d.total)+'. The store will prepare your order and call you.':'Items '+inr(o.d.total)+' + delivery '+inr(o.d.dfee)+' = <b>'+inr(Number(o.d.total)+Number(o.d.dfee||0))+'</b>. Pay when you receive your order.')+'</p>'+(o.d.code?'<div class="code"><div class="meta">🔐 Delivery Code</div><b>'+esc(o.d.code)+'</b></div>':'')+'</div>').join('')
+  +(bad.length?'<p class="err msg">These orders could not be placed (still in your cart): '+bad.map(b=>esc(b.shop)+' — '+esc(b.msg)).join('; ')+'</p>':'')
+  +'<p class="msg">Share this code with the delivery partner only when you have your order in hand.</p><button class="btn" data-a="toorders">Track order</button></div>');
  render()}
 async function fnCall(body){
  try{const r=await sb.functions.invoke('kwiknook-order-pay',{body});
-  if(r.error){let m='';try{const j=await r.error.context.json();m=j.error||''}catch(e){}return{err:m||'Server se jawab nahi aaya. Thodi der baad try karo.'}}
-  return{d:r.data}}catch(e){return{err:'Internet check karo'}}}
+  if(r.error){let m='';try{const j=await r.error.context.json();m=j.error||''}catch(e){}return{err:m||'No response from server. Please try again shortly.'}}
+  return{d:r.data}}catch(e){return{err:'Check your internet'}}}
 function rzLib(){return new Promise(res=>{if(window.Razorpay)return res(true);const j=document.createElement('script');j.src='https://checkout.razorpay.com/v1/checkout.js';j.onload=()=>res(!!window.Razorpay);j.onerror=()=>res(false);document.head.appendChild(j);setTimeout(()=>res(!!window.Razorpay),10000)})}
 async function payOnline(n,p,pk,a,E){
  const G=groups(),btn=$('#place'),back=()=>{const b=$('#place');if(b){b.disabled=false;quote()}};
- if(S.q2&&S.q2.total<1){return E('Is order ka online payment nahi ho sakta (rakam bahut kam). Cash on delivery chuno.')}
- btn.disabled=true;btn.textContent='Payment taiyaar ho raha hai...';
+ if(S.q2&&S.q2.total<1){return E('Online payment is not possible for this order (amount too small). Choose cash on delivery.')}
+ btn.disabled=true;btn.textContent='Preparing payment...';
  const payload={name:n,phone:p,address:pk?'':a.address,kind:pk?'pickup':'delivery',lat:(!pk&&a&&a.lat!=null)?a.lat:(!pk&&S.pos?S.pos.lat:null),lng:(!pk&&a&&a.lng!=null)?a.lng:(!pk&&S.pos?S.pos.lng:null),
   coupon:S.cpn?S.cpn.code:null,wallet:(S.usew&&S.wal&&!S.wal.none)?Number(S.wal.balance):0,groups:G.map(g=>({slug:g.slug,items:g.ids.map(id=>({id,qty:S.cart.lines[id].qty}))}))};
  const c=await fnCall(Object.assign({action:'create'},{payload}));
- if(c.err||!c.d||!c.d.order_id){back();return E(c.err||'Payment shuru nahi ho paya')}
- if(!(await rzLib())){back();return E('Payment window nahi khuli. Internet check karo.')}
+ if(c.err||!c.d||!c.d.order_id){back();return E(c.err||'Could not start payment')}
+ if(!(await rzLib())){back();return E('Payment window did not open. Check your internet.')}
  const names=G.map(g=>g.shop);let paid=false;
- const finish=async(resp)=>{paid=true;btn.textContent='Payment check ho raha hai...';
+ const finish=async(resp)=>{paid=true;btn.textContent='Confirming payment...';
   let v=await fnCall({action:'verify',razorpay_order_id:resp.razorpay_order_id,razorpay_payment_id:resp.razorpay_payment_id,razorpay_signature:resp.razorpay_signature});
   for(let k=0;k<6&&((v.d&&v.d.status==='created')||(v.err&&!v.d));k++){await new Promise(r=>setTimeout(r,3000));v=await fnCall({action:'status',razorpay_order_id:c.d.order_id})}
   const d=v.d;
-  if(d&&d.status==='paid'&&d.result&&d.result.orders){S.cart={lines:{}};S.cpn=null;saveCart();showDone(d.result.orders.map((o,i)=>({shop:names[i]||'Dukaan',d:o,paid:true})),[],pk,n,p);return}
+  if(d&&d.status==='paid'&&d.result&&d.result.orders){S.cart={lines:{}};S.cpn=null;saveCart();showDone(d.result.orders.map((o,i)=>({shop:names[i]||'Store',d:o,paid:true})),[],pk,n,p);return}
   back();
-  if(d&&(d.status==='failed'||d.status==='refunded'))return E('Order nahi ban paya ('+(d.error||'dukaan/daam badal gaye')+'). Aapka paisa wapas aa jayega (3-5 din).');
-  E('Payment mil gaya lekin order abhi confirm nahi hua. Thodi der me Order tab dekho. Na dikhe to paisa apne aap wapas ho jayega.')};
- try{const rz=new window.Razorpay({key:c.d.key_id,amount:c.d.amount,currency:c.d.currency,order_id:c.d.order_id,name:'Kwiknook',description:'Order ka payment',prefill:{name:n,email:c.d.email||'',contact:p},theme:{color:'#0b3d2e'},handler:finish,modal:{ondismiss:()=>{if(!paid)back()}}});
-  rz.on&&rz.on('payment.failed',()=>{E('Payment nahi hua. Dobara try karo.')});rz.open()}catch(e){back();E('Payment window nahi khuli')}}
+  if(d&&(d.status==='failed'||d.status==='refunded'))return E('Order could not be created ('+(d.error||'store or prices changed')+'). Your money will be refunded in 3-5 days.');
+  E('Payment received but the order is not confirmed yet. Check the Orders tab shortly. If it does not appear, your money will be refunded automatically.')};
+ try{const rz=new window.Razorpay({key:c.d.key_id,amount:c.d.amount,currency:c.d.currency,order_id:c.d.order_id,name:'Kwiknook',description:'Order payment',prefill:{name:n,email:c.d.email||'',contact:p},theme:{color:'#0b3d2e'},handler:finish,modal:{ondismiss:()=>{if(!paid)back()}}});
+  rz.on&&rz.on('payment.failed',()=>{E('Payment failed. Please try again.')});rz.open()}catch(e){back();E('Payment window did not open')}}
 V.orders=async function(tok){
- if(!S.user){$('#app').innerHTML='<div class="top"><h2 class="serif" style="font-size:30px">Mere order</h2></div><div class="empty"><i>🧾</i>Apne order dekhne ke liye login karo.<button class="btn" data-a="login">Login karo</button></div>';return}
- $('#app').innerHTML='<div class="top"><h2 class="serif" style="font-size:30px">Mere order</h2></div><div id="ol"><div class="empty"><div class="dots"><span></span><span></span><span></span></div></div></div>';
+ if(!S.user){$('#app').innerHTML='<div class="top"><h2 class="serif" style="font-size:30px">My orders</h2></div><div class="empty"><i>🧾</i>Log in to see your orders.<button class="btn" data-a="login">Log in</button></div>';return}
+ $('#app').innerHTML='<div class="top"><h2 class="serif" style="font-size:30px">My orders</h2></div><div id="ol"><div class="empty"><div class="dots"><span></span><span></span><span></span></div></div></div>';
  await drawOrders(tok);clearInterval(OT);OT=setInterval(()=>{if(S.view==='orders'&&!document.hidden&&$('#sheet').hidden)drawOrders(TOK)},15000)}
 async function loadOrdersQuiet(){if(S.orders)return;const r=await sb.rpc('my_orders',{p_limit:20});S.orders=(r&&r.data)||[]}
-const LB=['Order mil gaya','Dukaan pack kar rahi hai','Delivery boy raste me hai','Deliver ho gaya'],LP=['Order mil gaya','Dukaan taiyaar kar rahi hai','Saaman taiyaar hai','Saaman mil gaya'];
+const LB=['Order received','Store is packing','Out for delivery','Delivered'],LP=['Order received','Store is preparing','Ready for pickup','Collected'];
 async function drawOrders(tok){
  const r=await sb.rpc('my_orders',{p_limit:20});if(tok!==TOK||!$('#ol'))return;
- if(r.error){$('#ol').innerHTML='<div class="empty"><i>⚠️</i>'+(/my_orders|schema cache/i.test(r.error.message)?'Setup baaki hai (kwiknook-customer.sql)':'Order nahi aaye. Dobara try karo.')+'</div>';return}
+ if(r.error){$('#ol').innerHTML='<div class="empty"><i>⚠️</i>'+(/my_orders|schema cache/i.test(r.error.message)?'Setup pending (kwiknook-customer.sql)':'Could not load orders. Please try again.')+'</div>';return}
  S.orders=r.data||[];
  $('#ol').innerHTML=S.orders.length?S.orders.map(o=>{const pk=o.kind==='pickup',L=pk?LP:LB,its=(o.items||[]).map(i=>esc(i.name)+' ×'+i.qty).join(', ');
-  return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:17px">'+esc(o.shop)+'</b><span class="meta">'+new Date(o.created_at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</span></div><div class="meta" style="margin:4px 0">'+its+'</div><div class="price">'+inr(Number(o.total)+Number(pk?0:o.dfee||0))+' <span class="meta">'+(pk?'· Pickup':'· Delivery')+'</span>'+(Number(o.disc)>0?' <span class="meta" style="color:var(--em)">· '+inr(o.disc)+' bachaye</span>':'')+'</div>'
-  +(o.stage<0?'<p class="err" style="margin-top:8px"><b>Order cancel ho gaya</b></p>':'<div class="bar">'+[1,2,3,4].map(n=>'<i class="'+(o.stage>=n?'on':'')+'"></i>').join('')+'</div><div style="margin-top:6px;font-weight:600">'+L[o.stage-1]+(o.stage===3&&o.rider?' · '+esc(o.rider):'')+'</div>')
+  return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:17px">'+esc(o.shop)+'</b><span class="meta">'+new Date(o.created_at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</span></div><div class="meta" style="margin:4px 0">'+its+'</div><div class="price">'+inr(Number(o.total)+Number(pk?0:o.dfee||0))+' <span class="meta">'+(pk?'· Pickup':'· Delivery')+'</span>'+(Number(o.disc)>0?' <span class="meta" style="color:var(--em)">· '+inr(o.disc)+' saved</span>':'')+'</div>'
+  +(o.stage<0?'<p class="err" style="margin-top:8px"><b>Order cancelled</b></p>':'<div class="bar">'+[1,2,3,4].map(n=>'<i class="'+(o.stage>=n?'on':'')+'"></i>').join('')+'</div><div style="margin-top:6px;font-weight:600">'+L[o.stage-1]+(o.stage===3&&o.rider?' · '+esc(o.rider):'')+'</div>')
   +(o.code&&o.stage>0&&o.stage<4&&!pk?'<div class="code"><div class="meta">🔐 Delivery Code</div><b>'+esc(o.code)+'</b></div>':'')
-  +(o.stage===3&&!pk?'<button class="btn gold" data-a="live" data-id="'+esc(o.id)+'">📍 Live dekho</button>':'')+'<div style="display:flex;gap:8px;margin-top:6px"><button class="btn ghost" style="flex:1" data-a="reorder" data-id="'+esc(o.id)+'">🔁 Dobara mangao</button>'+(o.stage===4?'<button class="btn ghost" style="flex:1" data-a="bill" data-id="'+esc(o.id)+'">🧾 Bill</button>':'')+(o.stage===4&&!o.rated?'<button class="btn gold" style="flex:1" data-a="rate" data-id="'+esc(o.id)+'">⭐ Rating do</button>':'')+'</div></div>'}).join(''):'<div class="empty"><i>🧾</i>Abhi koi order nahi.<button class="btn" data-a="nav" data-v="home">Pehla order do</button></div>'}
+  +(o.stage===3&&!pk?'<button class="btn gold" data-a="live" data-id="'+esc(o.id)+'">📍 Track live</button>':'')+'<div style="display:flex;gap:8px;margin-top:6px"><button class="btn ghost" style="flex:1" data-a="reorder" data-id="'+esc(o.id)+'">🔁 Reorder</button>'+(o.stage===4?'<button class="btn ghost" style="flex:1" data-a="bill" data-id="'+esc(o.id)+'">🧾 Bill</button>':'')+(o.stage===4&&!o.rated?'<button class="btn gold" style="flex:1" data-a="rate" data-id="'+esc(o.id)+'">⭐ Rate</button>':'')+'</div></div>'}).join(''):'<div class="empty"><i>🧾</i>No orders yet.<button class="btn" data-a="nav" data-v="home">Place your first order</button></div>'}
 V.ai=async function(tok){
- if(!S.user){$('#app').innerHTML='<div class="top"><h2 class="serif" style="font-size:30px">✨ Kwiknook AI</h2></div><div class="empty"><i>✨</i>Aapka shopping sahayak. Pucho "aaj kya banau?" ya "₹500 me mahine ka rasan".<button class="btn" data-a="login">Login karo</button></div>';return}
- $('#app').innerHTML='<div class="top"><h2 class="serif" style="font-size:30px">✨ Kwiknook AI</h2><div class="meta">Paas ki dukaanon ke saaman se salah deta hun</div></div><div class="chat" id="chat"></div><div class="ai-in"><button class="cam" data-a="scancam" aria-label="Parchi ki photo">📷</button><input id="aq" placeholder="AI se kuch bhi poochho..." autocomplete="off"><button data-a="aisend">➤</button></div><input type="file" id="scanf" accept="image/*" capture="environment" hidden>';
+ if(!S.user){$('#app').innerHTML='<div class="top"><h2 class="serif" style="font-size:30px">✨ Kwiknook AI</h2></div><div class="empty"><i>✨</i>Your shopping assistant. Ask "what should I cook today?" or "groceries for the month under ₹500".<button class="btn" data-a="login">Log in</button></div>';return}
+ $('#app').innerHTML='<div class="top"><h2 class="serif" style="font-size:30px">✨ Kwiknook AI</h2><div class="meta">Suggestions from products in nearby stores</div></div><div class="chat" id="chat"></div><div class="ai-in"><button class="cam" data-a="scancam" aria-label="Scan a handwritten list">📷</button><input id="aq" placeholder="Ask AI anything..." autocomplete="off"><button data-a="aisend">➤</button></div><input type="file" id="scanf" accept="image/*" capture="environment" hidden>';
  const sf=$('#scanf');if(sf)sf.onchange=()=>{if(sf.files&&sf.files[0])scanList(sf.files[0]);sf.value=''};
  drawChat();if(!S.catalog)loadCatalog()}
 async function loadCatalog(){S.catalog={};if(!S.pos)return;const r=await sb.rpc('market_items',{p_lat:S.pos.lat,p_lng:S.pos.lng,p_radius_km:8,p_q:null,p_limit:80});(r.data||[]).forEach(i=>S.catalog[i.item_id]=i)}
 function drawChat(){
  const c=$('#chat');if(!c)return;
- const msgs=S.ai.length?S.ai:[{r:'a',t:'Namaste! Main Kwiknook ka AI sahayak hun. Aap poochh sakte ho: "aaj sham ko kya banau?", "₹500 me mahine ka rasan", ya "chai ke saath kya khaaun?". Main paas ki dukaanon ke saaman me se suggest karunga.'}];
- c.innerHTML=(S.ai.length?'':'<div class="chips" style="margin-bottom:8px">'+['Aaj kya banau?','₹500 me haftey ka rasan','Chai ke saath kya khaaun?','Bachchon ke tiffin ke liye?'].map(q=>'<button data-a="aiq" data-q="'+esc(q)+'">'+esc(q)+'</button>').join('')+'</div>')
+ const msgs=S.ai.length?S.ai:[{r:'a',t:'Hi! I am the Kwiknook AI assistant. Ask me things like "what should I cook tonight?", "groceries for the month under ₹500" or "what goes well with tea?". Tap 📷 to photograph a handwritten shopping list and I will find the products in nearby stores.'}];
+ c.innerHTML=(S.ai.length?'':'<div class="chips" style="margin-bottom:8px">'+['What should I cook today?','Weekly groceries under ₹500','Snacks to go with tea?','Kids tiffin ideas?'].map(q=>'<button data-a="aiq" data-q="'+esc(q)+'">'+esc(q)+'</button>').join('')+'</div>')
   +msgs.map(m=>{const ids=[];const t=String(m.t).replace(/\[\[item:([^\]]+)\]\]/g,(x,id)=>{ids.push(id.trim());return ''});
    const cards=ids.map(id=>S.catalog&&S.catalog[id]).filter(Boolean);
    if(m.scan)return '<div class="bub a">'+esc(m.t)+'</div>'+scanHtml(m.scan);
    return '<div class="bub '+(m.r==='u'?'u':'a')+'">'+esc(t.trim()).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')+'</div>'+(cards.length?'<div class="card" style="margin:0 0 8px">'+cards.map(i=>itemRow(i,true)).join('')+'</div>':'')}).join('')+(S.aiBusy?'<div class="bub a"><div class="dots"><span></span><span></span><span></span></div></div>':'');
  window.scrollTo(0,document.body.scrollHeight)}
 const scanHtml=rows=>{const found=rows.filter(r=>r.items.length).length;
- return '<div class="card scanbox" style="margin:0 0 8px">'+rows.map(r=>'<div class="sr"><div style="font-weight:600">'+esc(r.name)+(r.qty>1?' <span class="meta">× '+r.qty+'</span>':'')+'</div>'+(r.items.length?r.items.map(i=>itemRow(i,true)).join(''):'<div class="nf">Paas ki dukaanon me nahi mila</div>')+'</div>').join('')
- +(found?'<button class="btn gold" data-a="scanall">🛒 Har saaman ka pehla option cart me daalo ('+found+')</button>':'')+'</div>'};
+ return '<div class="card scanbox" style="margin:0 0 8px">'+rows.map(r=>'<div class="sr"><div style="font-weight:600">'+esc(r.name)+(r.qty>1?' <span class="meta">× '+r.qty+'</span>':'')+'</div>'+(r.items.length?r.items.map(i=>itemRow(i,true)).join(''):'<div class="nf">Not found in nearby stores</div>')+'</div>').join('')
+ +(found?'<button class="btn gold" data-a="scanall">🛒 Add the first match of every item to cart ('+found+')</button>':'')+'</div>'};
 const imgToB64=file=>new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{try{const M=1400,k=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.82).split(',')[1])}catch(e){no(e)}};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};im.src=u});
 async function findItem(q){const r=await sb.rpc('market_items',{p_lat:S.pos.lat,p_lng:S.pos.lng,p_radius_km:8,p_q:q,p_limit:5});return r.error?[]:(r.data||[])}
 async function scanList(file){
  if(S.aiBusy)return;
- if(!S.pos){toast('Pehle apni location chuno');return}
- S.ai.push({r:'u',t:'📷 Parchi ki photo bheji'});S.aiBusy=true;drawChat();
+ if(!S.pos){toast('Please choose your location first');return}
+ S.ai.push({r:'u',t:'📷 Sent a photo of my list'});S.aiBusy=true;drawChat();
  try{
   const b64=await imgToB64(file);
   const r=await sb.functions.invoke('kwiknook-list-scan',{body:{image:b64,mime:'image/jpeg'}});
   let d=r.data;if(r.error&&r.error.context&&r.error.context.json){try{d=await r.error.context.json()}catch(e){}}
-  if(!d||!Array.isArray(d.items))throw new Error((d&&d.error)||'Parchi padh nahi paya')
-  if(!d.items.length){S.ai.push({r:'a',t:'Photo me mujhe saaman ki list nahi dikhi. Saaf roshni me, seedhi photo lo aur dobara try karo.'})}
+  if(!d||!Array.isArray(d.items))throw new Error((d&&d.error)||'Could not read the list')
+  if(!d.items.length){S.ai.push({r:'a',t:'I could not find a shopping list in this photo. Take a clear, straight photo in good light and try again.'})}
   else{
    const rows=d.items.map(x=>({name:x.name,qty:x.qty,alt:x.alt,items:[]}));let i=0;
    await Promise.all([0,1,2,3].map(async()=>{while(i<rows.length){const row=rows[i++];
     const tries=[row.name,row.alt,(row.name.split(/\s+/).find(w=>w.length>=3)||'')];
     for(const q of tries){if(!q)continue;const f=await findItem(q);if(f.length){row.items=f.slice(0,3);break}}}}));
    const n=rows.filter(x=>x.items.length).length;
-   S.ai.push({r:'a',t:'Parchi se '+rows.length+' saaman mile, '+n+' paas ki dukaanon me hain.'+(n<rows.length?' Jo nahi mile unhe search me alag naam se dekh sakte ho.':''),scan:rows.map(x=>({name:x.name,qty:x.qty,items:x.items.map(y=>({item_id:y.item_id,name:y.name,price:y.price,slug:y.slug,shop:y.shop,distance_km:y.distance_km,is_open:y.is_open}))}))})}
- }catch(e){S.ai.push({r:'a',t:'Maaf kijiye, '+(/Login/.test(e.message)?'pehle login karo.':/limit/i.test(e.message)?e.message:'parchi abhi nahi padh paya. Saaf photo ke saath dobara try karo.')})}
+   S.ai.push({r:'a',t:'I found '+rows.length+' items on your list, '+n+' available in nearby stores.'+(n<rows.length?' For the rest, try searching with a different name.':''),scan:rows.map(x=>({name:x.name,qty:x.qty,items:x.items.map(y=>({item_id:y.item_id,name:y.name,price:y.price,slug:y.slug,shop:y.shop,distance_km:y.distance_km,is_open:y.is_open}))}))})}
+ }catch(e){S.ai.push({r:'a',t:'Sorry, '+(/log ?in/i.test(e.message)?'please log in first.':/limit/i.test(e.message)?e.message:'I could not read the list right now. Please try again with a clearer photo.')})}
  S.aiBusy=false;S.ai=S.ai.slice(-30);ls.set('kwik-ai',S.ai);if(S.view==='ai')drawChat()}
 async function aiSend(q){
  if(S.aiBusy)return;const inp=$('#aq');q=(q||(inp&&inp.value)||'').trim();if(!q)return;if(inp)inp.value='';
  S.ai.push({r:'u',t:q.slice(0,500)});S.aiBusy=true;drawChat();
  if(!S.catalog||!Object.keys(S.catalog).length)await loadCatalog();
- const cat=Object.values(S.catalog||{}),near=S.shops.slice(0,8).map(x=>x.name+' ('+Number(x.distance_km).toFixed(1)+' km, '+(x.is_open===false?'band':'khuli')+')').join('; ');
- const ctx='Tum is baar Kwiknook ke grahak ke shopping sahayak ho (dukaandaar ke nahi). Hinglish (Roman Hindi) me chhote, dosti bhare aur madadgaar jawab do. Grahak ka naam: '+(S.prof.name||'dost')+'. Paas ki dukaanein: '+(near||'abhi pata nahi')+'.\nUplabdh saaman (format: ID | naam | daam | dukaan):\n'+cat.filter(i=>i.is_open!==false).map(i=>i.item_id+' | '+i.name+' | Rs'+i.price+' | '+i.shop).join('\n').slice(0,9000)+'\n\nNiyam: 1) Sirf upar ki list ke saaman suggest karo, koi naam ya daam apni taraf se mat banao. 2) Kisi saaman ko suggest karte waqt uske ID ko exactly aise likho: [[item:ID]] (zyada se zyada 6 ek jawab me). 3) Tum order khud nahi dete, grahak "ADD" dabata hai. 4) Recipe ya budget jaise sawal me pehle chhota jawab do, phir list se saaman suggest karo. 5) Dawai ya bimari ke sawal me sirf saamanya salah do aur doctor se milne ko kaho. 6) Jawab 120 shabd se chhota rakho.';
+ const cat=Object.values(S.catalog||{}),near=S.shops.slice(0,8).map(x=>x.name+' ('+Number(x.distance_km).toFixed(1)+' km, '+(x.is_open===false?'closed':'open')+')').join('; ');
+ const ctx='You are the shopping assistant for a Kwiknook CUSTOMER (not a shopkeeper). Always reply in clear, friendly English, even if the customer writes in Hindi or Hinglish. Customer name: '+(S.prof.name||'friend')+'. Nearby stores: '+(near||'unknown')+'.\nAvailable products (format: ID | name | price | store):\n'+cat.filter(i=>i.is_open!==false).map(i=>i.item_id+' | '+i.name+' | Rs'+i.price+' | '+i.shop).join('\n').slice(0,9000)+'\n\nRules: 1) Suggest only products from the list above; never invent names or prices. 2) When suggesting a product, write its ID exactly like this: [[item:ID]] (at most 6 per reply). 3) You cannot place orders; the customer taps ADD. 4) For recipes or budgets, give a short answer first, then suggest products from the list. 5) For medicine or health questions, give only general advice and tell them to see a doctor. 6) Keep replies under 120 words.';
  try{const r=await sb.functions.invoke('rapid-task',{body:{messages:S.ai.slice(-12).map(m=>({role:m.r==='u'?'user':'assistant',content:m.t})),context:ctx}});
-  const reply=r.data&&r.data.reply;if(r.error||!reply)throw new Error((r.data&&r.data.error)||(r.error&&r.error.message)||'AI jawab nahi de paya');
-  S.ai.push({r:'a',t:reply})}catch(e){S.ai.push({r:'a',t:'Maaf kijiye, abhi AI se jawab nahi mil paya. Thodi der baad dobara try karo.'})}
+  const reply=r.data&&r.data.reply;if(r.error||!reply)throw new Error((r.data&&r.data.error)||(r.error&&r.error.message)||'The AI could not answer');
+  S.ai.push({r:'a',t:reply})}catch(e){S.ai.push({r:'a',t:'Sorry, the AI could not answer right now. Please try again in a little while.'})}
  S.aiBusy=false;S.ai=S.ai.slice(-30);ls.set('kwik-ai',S.ai);if(S.view==='ai')drawChat()}
 V.me=async function(tok){
- if(!S.user){$('#app').innerHTML='<div class="top"><h2 class="serif" style="font-size:30px">Main</h2></div><div class="empty"><i>👤</i>Apna profile, pate aur order ek jagah.<button class="btn" data-a="login">Login karo</button></div>'+themeRow()+extra();return}
+ if(!S.user){$('#app').innerHTML='<div class="top"><h2 class="serif" style="font-size:30px">Main</h2></div><div class="empty"><i>👤</i>Your profile, addresses and orders in one place.<button class="btn" data-a="login">Log in</button></div>'+themeRow()+extra();return}
  if(!S.wal)await loadWal();if(tok!==TOK)return;
- const w=S.wal&&!S.wal.none?S.wal:null,nm=S.prof.name||'Kwiknook grahak',wc=Object.keys(S.wish||{}).length;
- $('#app').innerHTML='<div class="mehero"><div class="who"><div class="av">'+esc((S.prof.name||S.user.email||'K').charAt(0).toUpperCase())+'</div><div><b>'+esc(nm)+'</b><div class="meta">'+esc(S.user.email||'')+'</div>'+(S.prof.phone?'<div class="meta">📞 '+esc(S.prof.phone)+'</div>':'')+'</div><button class="ed" data-a="editprof">✏️ Badlo</button></div></div>'
+ const w=S.wal&&!S.wal.none?S.wal:null,nm=S.prof.name||'Kwiknook customer',wc=Object.keys(S.wish||{}).length;
+ $('#app').innerHTML='<div class="mehero"><div class="who"><div class="av">'+esc((S.prof.name||S.user.email||'K').charAt(0).toUpperCase())+'</div><div><b>'+esc(nm)+'</b><div class="meta">'+esc(S.user.email||'')+'</div>'+(S.prof.phone?'<div class="meta">📞 '+esc(S.prof.phone)+'</div>':'')+'</div><button class="ed" data-a="editprof">✏️ Edit</button></div></div>'
  +'<div class="qt"><button data-a="toorders2"><i>📦</i><span>Orders</span></button><button data-a="mewal"><i>💰</i><span>Wallet</span><small>'+(w?inr(w.balance):'')+'</small></button><button data-a="meoffers"><i>🏷️</i><span>Offers</span></button><button data-a="mewish"><i>❤️</i><span>Wishlist</span><small>'+(wc||'')+'</small></button></div>'
- +'<div class="mg"><h4>Meri jaankari</h4><button class="mi" data-a="meaddr"><i>📍</i><span>Mere pate</span><em>'+S.addrs.length+'</em></button><button class="mi" data-a="mewish"><i>❤️</i><span>Wishlist</span><em>'+wc+'</em></button><button class="mi" data-a="toorders2"><i>🧾</i><span>Order history aur bill</span></button></div>'
- +'<div class="mg"><h4>Paisa aur offers</h4><button class="mi" data-a="mewal"><i>💰</i><span>Kwiknook Wallet</span><em>'+(w?inr(w.balance):'')+'</em></button><button class="mi" data-a="meoffers"><i>🏷️</i><span>Coupons</span></button><button class="mi" data-a="mewal"><i>🎁</i><span>Dost ko bulao, bonus pao</span>'+(w?'<em>'+inr(w.ref_bonus)+'</em>':'')+'</button></div>'
+ +'<div class="mg"><h4>My account</h4><button class="mi" data-a="meaddr"><i>📍</i><span>My addresses</span><em>'+S.addrs.length+'</em></button><button class="mi" data-a="mewish"><i>❤️</i><span>Wishlist</span><em>'+wc+'</em></button><button class="mi" data-a="toorders2"><i>🧾</i><span>Order history & bills</span></button></div>'
+ +'<div class="mg"><h4>Money & offers</h4><button class="mi" data-a="mewal"><i>💰</i><span>Kwiknook Wallet</span><em>'+(w?inr(w.balance):'')+'</em></button><button class="mi" data-a="meoffers"><i>🏷️</i><span>Coupons</span></button><button class="mi" data-a="mewal"><i>🎁</i><span>Invite friends, earn bonus</span>'+(w?'<em>'+inr(w.ref_bonus)+'</em>':'')+'</button></div>'
  +themeRow()
- +'<div class="mg"><h4>Aur</h4><div id="instbox" style="padding:0 16px"></div><button class="mi" data-a="shareapp"><i>📤</i><span>App share karo</span></button><button class="mi" data-a="goai"><i>✨</i><span>AI se madad lo</span></button><a class="mi" href="nova.html"><i>🏪</i><span>Apni dukaan Kwiknook par lagao</span></a><a class="mi" href="delivery.html"><i>🛵</i><span>Delivery boy bano</span></a><a class="mi" href="privacy.html"><i>🔒</i><span>Privacy</span></a><a class="mi" href="terms.html"><i>📄</i><span>Terms</span></a><button class="mi" data-a="logout"><i>🚪</i><span>Logout</span></button></div>'
+ +'<div class="mg"><h4>More</h4><div id="instbox" style="padding:0 16px"></div><button class="mi" data-a="shareapp"><i>📤</i><span>Share the app</span></button><button class="mi" data-a="goai"><i>✨</i><span>Ask Kwiknook AI</span></button><a class="mi" href="nova.html"><i>🏪</i><span>Sell on Kwiknook</span></a><a class="mi" href="delivery.html"><i>🛵</i><span>Become a delivery partner</span></a><a class="mi" href="privacy.html"><i>🔒</i><span>Privacy</span></a><a class="mi" href="terms.html"><i>📄</i><span>Terms</span></a><button class="mi" data-a="logout"><i>🚪</i><span>Logout</span></button></div>'
  +'<p class="msg" style="text-align:center;margin:22px 0 0">Kwiknook · v48</p>'}
-const themeRow=()=>{const t=ls.get('kwik-theme')||'auto';return '<div class="mg"><div class="mi th"><i>🌗</i><span>Rang (theme)</span><div class="seg">'+[['auto','Auto'],['light','Light'],['dark','Dark']].map(x=>'<button data-a="theme" data-v="'+x[0]+'" class="'+(t===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div></div></div>'};
-const addrList=()=>'<h3 class="serif" style="font-size:24px">Mere pate</h3>'+(S.addrs.length?S.addrs.map(a=>'<div class="row"><div class="grow"><b>'+esc(a.label)+'</b><div class="meta">'+esc(a.address)+(a.lat!=null?' · 📍 pin':'')+'</div></div><button class="add" style="color:var(--bad);border-color:var(--bad)" data-a="addrdel" data-id="'+esc(a.id)+'">Hatao</button></div>').join(''):'<p class="msg">Abhi koi pata nahi.</p>')+'<button class="btn ghost" data-a="addrnew">+ Naya pata jodo</button><button class="btn ghost" data-a="close">Band karo</button>';
+const themeRow=()=>{const t=ls.get('kwik-theme')||'auto';return '<div class="mg"><div class="mi th"><i>🌗</i><span>Appearance</span><div class="seg">'+[['auto','Auto'],['light','Light'],['dark','Dark']].map(x=>'<button data-a="theme" data-v="'+x[0]+'" class="'+(t===x[0]?'on':'')+'">'+x[1]+'</button>').join('')+'</div></div></div>'};
+const addrList=()=>'<h3 class="serif" style="font-size:24px">My addresses</h3>'+(S.addrs.length?S.addrs.map(a=>'<div class="row"><div class="grow"><b>'+esc(lbl(a.label))+'</b><div class="meta">'+esc(a.address)+(a.lat!=null?' · 📍 pin':'')+'</div></div><button class="add" style="color:var(--bad);border-color:var(--bad)" data-a="addrdel" data-id="'+esc(a.id)+'">Remove</button></div>').join(''):'<p class="msg">No addresses yet.</p>')+'<button class="btn ghost" data-a="addrnew">+ Add new address</button><button class="btn ghost" data-a="close">Close</button>';
 const walletCard=()=>{const w=S.wal;if(!w||w.none)return '';
- return '<div class="card"><h3 class="serif">💰 Kwiknook Wallet</h3><div class="serif" style="font-size:38px;font-weight:700;color:var(--em)">'+inr(w.balance)+'</div><p class="msg">Wallet ka paisa order me discount ki tarah lagta hai.</p>'
- +'<div class="code"><div class="meta">🎁 Aapka referral code</div><b>'+esc(w.ref_code)+'</b><div class="meta">Dost ka pehla order deliver hote hi aap dono ko '+inr(w.ref_bonus)+' wallet me milenge.</div></div><button class="btn gold" data-a="refshare">Dost ko bhejo</button>'
- +(!w.referred?'<div class="cpn"><input class="in" id="rc2" placeholder="Dost ka referral code" maxlength="10" style="text-transform:uppercase"><button class="add" data-a="refredeem">Lagao</button></div><p class="msg" id="rm"></p>':'<p class="msg">✓ Aapne referral code laga diya hai.</p>')
- +'<p class="msg">Dost bulaye: '+w.invited+' · Bonus mila: '+w.rewarded+'</p>'
+ return '<div class="card"><h3 class="serif">💰 Kwiknook Wallet</h3><div class="serif" style="font-size:38px;font-weight:700;color:var(--em)">'+inr(w.balance)+'</div><p class="msg">Wallet balance is applied as a discount on your orders.</p>'
+ +'<div class="code"><div class="meta">🎁 Your referral code</div><b>'+esc(w.ref_code)+'</b><div class="meta">When your friend’s first order is delivered, you both get '+inr(w.ref_bonus)+' in your wallet.</div></div><button class="btn gold" data-a="refshare">Share with a friend</button>'
+ +(!w.referred?'<div class="cpn"><input class="in" id="rc2" placeholder="Friend’s referral code" maxlength="10" style="text-transform:uppercase"><button class="add" data-a="refredeem">Apply</button></div><p class="msg" id="rm"></p>':'<p class="msg">✓ You have applied a referral code.</p>')
+ +'<p class="msg">Friends invited: '+w.invited+' · Bonus earned: '+w.rewarded+'</p>'
  +(w.txns&&w.txns.length?'<div style="margin-top:6px">'+w.txns.slice(0,8).map(t=>'<div class="row"><div class="grow"><b>'+esc(t.note||t.kind)+'</b><div class="meta">'+new Date(t.created_at).toLocaleDateString('en-IN',{day:'numeric',month:'short'})+'</div></div><b style="color:'+(t.amount>0?'var(--em)':'var(--bad)')+'">'+(t.amount>0?'+':'−')+inr(Math.abs(t.amount))+'</b></div>').join('')+'</div>':'')+'</div>'};
-const extra=()=>'<div class="card"><h3 class="serif">Kwiknook ke saath</h3><div id="instbox"></div><a class="btn ghost" href="nova.html">🏪 Apni dukaan Kwiknook par lagao</a><a class="btn ghost" href="delivery.html">🛵 Delivery boy bano</a><p class="msg" style="text-align:center"><a href="privacy.html" style="color:inherit">Privacy</a> · <a href="terms.html" style="color:inherit">Terms</a></p>'+(S.user?'<p class="msg" style="text-align:center;margin-top:18px"><a href="#" data-a="logout" style="color:var(--mut);font-size:12px">Is phone se logout</a></p>':'')+'</div>';
+const extra=()=>'<div class="card"><h3 class="serif">With Kwiknook</h3><div id="instbox"></div><a class="btn ghost" href="nova.html">🏪 Sell on Kwiknook</a><a class="btn ghost" href="delivery.html">🛵 Become a delivery partner</a><p class="msg" style="text-align:center"><a href="privacy.html" style="color:inherit">Privacy</a> · <a href="terms.html" style="color:inherit">Terms</a></p>'+(S.user?'<p class="msg" style="text-align:center;margin-top:18px"><a href="#" data-a="logout" style="color:var(--mut);font-size:12px">Log out of this phone</a></p>':'')+'</div>';
 
 /* ---------- address ---------- */
 function addrSheet(){
- S.tmp.al='Ghar';S.tmp.ac=null;
- sheet('<h3 class="serif" style="font-size:26px">Naya pata</h3><div class="chips">'+['Ghar','Office','Dusra'].map((l,i)=>'<button data-a="alabel" data-v="'+l+'" class="'+(i?'':'on')+'">'+l+'</button>').join('')+'</div><textarea class="in" id="at" placeholder="Poora pata (makaan no., gali, landmark)"></textarea><button class="btn ghost" data-a="apin" id="apin">📍 GPS pin lagao (sahi delivery fee ke liye)</button><p class="msg err" id="am"></p><button class="btn" data-a="asave">Pata save karo</button>')}
+ S.tmp.al='Home';S.tmp.ac=null;
+ sheet('<h3 class="serif" style="font-size:26px">New address</h3><div class="chips">'+['Home','Office','Other'].map((l,i)=>'<button data-a="alabel" data-v="'+l+'" class="'+(i?'':'on')+'">'+l+'</button>').join('')+'</div><textarea class="in" id="at" placeholder="Full address (house no., street, landmark)"></textarea><button class="btn ghost" data-a="apin" id="apin">📍 Add GPS pin (for an accurate delivery fee)</button><p class="msg err" id="am"></p><button class="btn" data-a="asave">Save address</button>')}
 async function addrSave(){
- const t=($('#at').value||'').trim();if(t.length<5)return $('#am').textContent='Poora pata likho';
+ const t=($('#at').value||'').trim();if(t.length<5)return $('#am').textContent='Enter the full address';
  if(!needLogin(()=>addrSheet()))return;
- const c=S.tmp.ac,r=await sb.from('customer_addresses').insert({label:S.tmp.al||'Ghar',address:t,lat:c?c.lat:null,lng:c?c.lng:null}).select().single();
- if(r.error)return $('#am').textContent=/10/.test(r.error.message)?'Zyada se zyada 10 pate':'Save nahi hua. Dobara try karo.';
- await loadAddrs();S.sel=r.data;if(r.data.lat!=null)setPos(r.data);closeSheet();toast('Pata save ho gaya ✓');render()}
+ const c=S.tmp.ac,r=await sb.from('customer_addresses').insert({label:S.tmp.al||'Home',address:t,lat:c?c.lat:null,lng:c?c.lng:null}).select().single();
+ if(r.error)return $('#am').textContent=/10/.test(r.error.message)?'Maximum 10 addresses':'Could not save. Please try again.';
+ await loadAddrs();S.sel=r.data;if(r.data.lat!=null)setPos(r.data);closeSheet();toast('Address saved ✓');render()}
 
 /* ---------- router ---------- */
-function render(){TOK++;const tok=TOK;if(S.view!=='orders')clearInterval(OT);window.scrollTo(0,0);bars();(V[S.view]||V.home)(tok).then(()=>bars()).catch(e=>{console.error(e)})}
+function render(){TOK++;const tok=TOK;clearInterval(RT);if(S.view!=='orders')clearInterval(OT);window.scrollTo(0,0);bars();(V[S.view]||V.home)(tok).then(()=>bars()).catch(e=>{console.error(e)})}
 function go(v,arg){S.view=v;S.arg=arg||null;if(v!=='search')S.q=S.q;try{history.replaceState(null,'','#'+v+(arg?'/'+arg:''))}catch(e){}render()}
 function stopLive(){const l=S.tmp&&S.tmp.lv;if(l&&l.t)clearInterval(l.t);if(S.tmp)S.tmp.lv=null}
 const hav=(a,b)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng),q=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(q))};
 function lmapLib(){return new Promise(res=>{if(window.L)return res(true);const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);const j=document.createElement('script');j.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';j.onload=()=>res(!!window.L);j.onerror=()=>res(false);document.head.appendChild(j);setTimeout(()=>res(!!window.L),6000)})}
 async function openLive(id){
- sheet('<h3 class="serif" style="font-size:26px">🛵 Live tracking</h3><div id="lmap" style="height:260px;border-radius:16px;overflow:hidden;background:var(--card);margin:10px 0;border:1px solid var(--bd)"></div><p class="msg" id="lmsg" style="font-weight:600">Delivery boy ki location dhoondh raha hun...</p><button class="btn ghost" data-a="close">Band karo</button>');
+ sheet('<h3 class="serif" style="font-size:26px">🛵 Live tracking</h3><div id="lmap" style="height:260px;border-radius:16px;overflow:hidden;background:var(--card);margin:10px 0;border:1px solid var(--bd)"></div><p class="msg" id="lmsg" style="font-weight:600">Finding your delivery partner...</p><button class="btn ghost" data-a="close">Close</button>');
  const lv=S.tmp.lv={id,map:null,mk:{},fit:false};const ok=await lmapLib();
  const pin=(e)=>window.L.divIcon({html:'<div style="font-size:28px;line-height:28px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))">'+e+'</div>',className:'',iconSize:[30,30],iconAnchor:[15,15]});
  const tick=async()=>{if(S.tmp.lv!==lv||$('#sheet').hidden)return;
   const r=await sb.rpc('order_live',{p_order:id}),d=r.data;if(S.tmp.lv!==lv)return;const m=$('#lmsg');if(!m)return;
-  if(!d||d.error){m.textContent='Abhi live location nahi mil rahi.';return}
-  if(d.status==='delivered'){m.textContent='Order deliver ho chuka hai ✓';stopLive();return}
+  if(!d||d.error){m.textContent='Live location is not available right now.';return}
+  if(d.status==='delivered'){m.textContent='Order delivered ✓';stopLive();return}
   const rd=d.rider,dest=d.dest||null;
-  if(!rd){m.textContent='Delivery boy abhi dukaan par hai. Nikalte hi yahan dikhega.'}
-  else{const km=dest?hav(rd,dest):null;m.textContent=esc(rd.name)+(km!=null?' aapse '+(km<1?Math.round(km*1000)+' m':km.toFixed(1)+' km')+' door hai · lagbhag '+Math.max(2,Math.round(km*4+2))+' min':' raste me hai')+(rd.age>120?' (location '+Math.round(rd.age/60)+' min purani)':'')}
+  if(!rd){m.textContent='Your delivery partner is still at the store. You will see them here once they leave.'}
+  else{const km=dest?hav(rd,dest):null;m.textContent=esc(rd.name)+(km!=null?' is '+(km<1?Math.round(km*1000)+' m':km.toFixed(1)+' km')+' away · about '+Math.max(2,Math.round(km*4+2))+' min':' is on the way')+(rd.age>120?' (location '+Math.round(rd.age/60)+' min old)':'')}
   if(ok&&window.L&&$('#lmap')){try{
    const pts=[];if(!lv.map){lv.map=window.L.map('lmap',{zoomControl:false}).setView([(rd||dest||d.shop||{lat:23,lng:72.5}).lat,(rd||dest||d.shop||{lng:72.5}).lng],14);window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(lv.map)}
    [['shop',d.shop,'🏪'],['dest',dest,'🏠'],['rider',rd,'🛵']].forEach(([k,v,e])=>{if(!v)return;pts.push([v.lat,v.lng]);if(lv.mk[k])lv.mk[k].setLatLng([v.lat,v.lng]);else lv.mk[k]=window.L.marker([v.lat,v.lng],{icon:pin(e)}).addTo(lv.map)});
@@ -396,60 +403,60 @@ async function openLive(id){
  tick();lv.t=setInterval(tick,8000)}
 function invInner(o){const pk=o.kind==='pickup',fee=pk?0:Number(o.dfee||0),disc=Number(o.disc||0),wal=Number(o.wallet_used||0),cp=disc-wal,sub=Number(o.total)+disc,grand=Number(o.total)+fee;
  const r=(l,v,b)=>'<tr><td colspan="3" style="padding:3px 0;text-align:right;'+(b?'font-weight:700;font-size:16px;border-top:1px solid #ccc':'')+'">'+l+'</td><td style="padding:3px 0;text-align:right;'+(b?'font-weight:700;font-size:16px;border-top:1px solid #ccc':'')+'">'+v+'</td></tr>';
- return '<div style="font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;padding:16px;font-size:13px;line-height:1.5"><div style="text-align:center"><div style="font:700 26px Georgia,serif;color:#0b3d2e">Kwiknook</div><div style="color:#777;font-size:11px">Paas ki dukaan, ghar tak</div></div><hr style="border:0;border-top:1px dashed #bbb;margin:10px 0">'
- +'<div><b>Bill no:</b> KN-'+esc(String(o.id).replace(/-/g,'').slice(0,8).toUpperCase())+'<br><b>Tarikh:</b> '+new Date(o.created_at).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+'</div>'
- +'<div style="margin-top:8px"><b>Dukaan:</b> '+esc(o.shop)+(o.shop_address?'<br>'+esc(o.shop_address):'')+'</div>'
- +'<div style="margin-top:8px"><b>Grahak:</b> '+esc(o.customer_name||'')+(o.phone?' · '+esc(o.phone):'')+'<br>'+(pk?'Dukaan se pickup':esc(o.address||''))+'</div>'
- +'<table style="width:100%;border-collapse:collapse;margin-top:10px"><tr style="border-bottom:1px solid #ccc;text-align:left"><th style="padding:4px 0">Saaman</th><th>Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Rakam</th></tr>'
+ return '<div style="font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;padding:16px;font-size:13px;line-height:1.5"><div style="text-align:center"><div style="font:700 26px Georgia,serif;color:#0b3d2e">Kwiknook</div><div style="color:#777;font-size:11px">Nearby stores, delivered home</div></div><hr style="border:0;border-top:1px dashed #bbb;margin:10px 0">'
+ +'<div><b>Invoice no:</b> KN-'+esc(String(o.id).replace(/-/g,'').slice(0,8).toUpperCase())+'<br><b>Date:</b> '+new Date(o.created_at).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+'</div>'
+ +'<div style="margin-top:8px"><b>Store:</b> '+esc(o.shop)+(o.shop_address?'<br>'+esc(o.shop_address):'')+'</div>'
+ +'<div style="margin-top:8px"><b>Customer:</b> '+esc(o.customer_name||'')+(o.phone?' · '+esc(o.phone):'')+'<br>'+(pk?'Store pickup':esc(o.address||''))+'</div>'
+ +'<table style="width:100%;border-collapse:collapse;margin-top:10px"><tr style="border-bottom:1px solid #ccc;text-align:left"><th style="padding:4px 0">Item</th><th>Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Amount</th></tr>'
  +(o.items||[]).map(i=>'<tr><td style="padding:3px 0">'+esc(i.name)+'</td><td>'+Number(i.qty)+'</td><td style="text-align:right">'+inr(i.price)+'</td><td style="text-align:right">'+inr(Number(i.qty)*Number(i.price))+'</td></tr>').join('')
- +r('Saaman ka kul',inr(sub))+(cp>0?r('Coupon'+(o.coupon?' ('+esc(o.coupon)+')':''),'− '+inr(cp)):'')+(wal>0?r('Wallet','− '+inr(wal)):'')+(pk?'':r('Delivery',inr(fee)))+r('Kul rakam',inr(grand),1)+'</table>'
- +'<div style="margin-top:10px">Bhugtan: '+(pk?'Dukaan par':'Cash on delivery')+'</div><div style="margin-top:12px;color:#888;font-size:11px;text-align:center">Ye computer se bana bill hai. Dhanyavaad!</div></div>'}
+ +r('Items total',inr(sub))+(cp>0?r('Coupon'+(o.coupon?' ('+esc(o.coupon)+')':''),'− '+inr(cp)):'')+(wal>0?r('Wallet','− '+inr(wal)):'')+(pk?'':r('Delivery',inr(fee)))+r('Grand total',inr(grand),1)+'</table>'
+ +'<div style="margin-top:10px">Payment: '+(pk?'At store':'Cash on delivery')+'</div><div style="margin-top:12px;color:#888;font-size:11px;text-align:center">This is a computer-generated invoice. Thank you!</div></div>'}
 const A={
  nav:t=>{if(t.dataset.v==='search')S.q=null;go(t.dataset.v)},
- loc:()=>locSheet(),usegps:()=>gps(c=>{S.pos={...c,label:'Meri location',text:''};ls.set('kwik-pos',S.pos);closeSheet();S.shops=[];render()}),
- pickloc:t=>{const a=S.addrs.find(x=>x.id===t.dataset.id);if(a){if(a.lat!=null)setPos(a);else toast('Is pate me GPS pin nahi hai');S.sel=a;closeSheet();render()}},
+ loc:()=>locSheet(),usegps:()=>gps(c=>{S.pos={...c,label:'My location',text:''};ls.set('kwik-pos',S.pos);closeSheet();S.shops=[];render()}),
+ pickloc:t=>{const a=S.addrs.find(x=>x.id===t.dataset.id);if(a){if(a.lat!=null)setPos(a);else toast('This address has no GPS pin');S.sel=a;closeSheet();render()}},
  addrnew:()=>{if(!needLogin(()=>addrSheet()))return;addrSheet()},alabel:t=>{S.tmp.al=t.dataset.v;document.querySelectorAll('[data-a=alabel]').forEach(b=>b.classList.toggle('on',b===t))},
- apin:()=>gps(c=>{S.tmp.ac=c;$('#apin').textContent='📍 GPS pin lag gaya ✓'}),asave:()=>addrSave(),
- addrdel:async t=>{if(!confirm('Ye pata hatana hai?'))return;await sb.from('customer_addresses').delete().eq('id',t.dataset.id);if(S.sel&&S.sel.id===t.dataset.id)S.sel=null;await loadAddrs();render();if(!$('#sheet').hidden&&$('#sbox').querySelector('[data-a=addrnew]'))sheet(addrList())},
+ apin:()=>gps(c=>{S.tmp.ac=c;$('#apin').textContent='📍 GPS pin added ✓'}),asave:()=>addrSave(),
+ addrdel:async t=>{if(!confirm('Remove this address?'))return;await sb.from('customer_addresses').delete().eq('id',t.dataset.id);if(S.sel&&S.sel.id===t.dataset.id)S.sel=null;await loadAddrs();render();if(!$('#sheet').hidden&&$('#sbox').querySelector('[data-a=addrnew]'))sheet(addrList())},
  pickaddr:t=>{S.sel=S.addrs.find(x=>x.id===t.dataset.id)||null;render()},mode:t=>{S.mode=t.dataset.v;render()},
  shop:t=>go('shop',t.dataset.v),fav:t=>{const s=t.dataset.v,i=S.fav.indexOf(s);if(i>=0)S.fav.splice(i,1);else S.fav.push(s);ls.set('kwik-fav',S.fav);t.textContent=i>=0?'🤍':'❤️'},
  add:t=>{const d=t.dataset;if(cartAdd({id:d.id,slug:d.slug,shop:d.shop,name:d.name,price:d.price}))refresh()},dec:t=>{cartDec(t.dataset.id);refresh()},
  cat:t=>{S.q={cat:+t.dataset.i,text:''};go('search')},clearq:()=>{S.q=null;go('search')},
- cart:()=>{if(!S.user){S.after=()=>go('cart');loginSheet('Order dene ke liye ek baar login karna hoga.');return}go('cart')},place:()=>place(),
+ cart:()=>{if(!S.user){S.after=()=>go('cart');loginSheet('Please log in once to place an order.');return}go('cart')},place:()=>place(),
  login:()=>{S.after=()=>render();loginSheet()},sendcode:()=>sendCode(),verify:()=>verify(),close:()=>closeSheet(),toorders:()=>{closeSheet();go('orders')},
- reorder:async t=>{const o=(S.orders||[]).find(x=>x.id===t.dataset.id);if(!o||!o.slug)return;toast('Check kar raha hun...');
+ reorder:async t=>{const o=(S.orders||[]).find(x=>x.id===t.dataset.id);if(!o||!o.slug)return;toast('Checking...');
   const r=await sb.rpc('store_get',{p_slug:o.slug});const items=(r.data&&r.data.items)||[];let miss=0,got=0;
   (o.items||[]).forEach(i=>{const m=items.find(x=>String(x.id)===String(i.id)||x.name===i.name);if(m&&m.in_stock){const q=Math.min(20,Number(i.qty)||1),l=S.cart.lines[m.id];if(l)l.qty=Math.min(20,l.qty+q);else S.cart.lines[m.id]={name:m.name,price:Number(m.price),qty:q,slug:o.slug,shop:o.shop};got++}else miss++});
-  if(!got)return toast('Ye saaman abhi available nahi hai');saveCart();if(miss)toast(miss+' saaman abhi available nahi');go('cart')},
- rate:t=>{S.tmp.ro=t.dataset.id;S.tmp.rs=5;sheet('<h3 class="serif" style="font-size:26px">Order kaisa laga?</h3><div id="stars" style="font-size:40px;text-align:center;letter-spacing:6px;margin:10px 0">'+[1,2,3,4,5].map(n=>'<span data-a="star" data-n="'+n+'" style="cursor:pointer">★</span>').join('')+'</div><textarea class="in" id="rc" placeholder="Kuch likhna chaho to (zaruri nahi)"></textarea><button class="btn gold" data-a="ratesend">Bhejo</button>');A.star({dataset:{n:5}})},
+  if(!got)return toast('These items are not available right now');saveCart();if(miss)toast(miss+' items are not available');go('cart')},
+ rate:t=>{S.tmp.ro=t.dataset.id;S.tmp.rs=5;sheet('<h3 class="serif" style="font-size:26px">How was your order?</h3><div id="stars" style="font-size:40px;text-align:center;letter-spacing:6px;margin:10px 0">'+[1,2,3,4,5].map(n=>'<span data-a="star" data-n="'+n+'" style="cursor:pointer">★</span>').join('')+'</div><textarea class="in" id="rc" placeholder="Write something (optional)"></textarea><button class="btn gold" data-a="ratesend">Submit</button>');A.star({dataset:{n:5}})},
  star:t=>{S.tmp.rs=+t.dataset.n;document.querySelectorAll('#stars span').forEach((s,i)=>s.style.color=i<S.tmp.rs?'var(--gold)':'var(--bd)')},
- ratesend:async()=>{const r=await sb.rpc('rate_order',{p_order:S.tmp.ro,p_stars:S.tmp.rs,p_comment:($('#rc').value||'').trim()});closeSheet();toast(r.error?'Nahi hua':r.data==='ok'?'Shukriya! ⭐':r.data);S.orders=null;if(S.view==='orders')render()},
+ ratesend:async()=>{const r=await sb.rpc('rate_order',{p_order:S.tmp.ro,p_stars:S.tmp.rs,p_comment:($('#rc').value||'').trim()});closeSheet();toast(r.error?'Failed':r.data==='ok'?'Thank you! ⭐':r.data);S.orders=null;if(S.view==='orders')render()},
  theme:t=>{const v=t.dataset.v;ls.set('kwik-theme',v);if(v==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=v;document.querySelectorAll('[data-a=theme]').forEach(b=>b.classList.toggle('on',b===t))},
  toorders2:()=>go('orders'),goai:()=>go('ai'),
- editprof:()=>sheet('<h3 class="serif" style="font-size:24px">Profile badlo</h3><input class="in" id="pn" placeholder="Aapka naam" value="'+esc(S.prof.name||'')+'"><input class="in" id="pp" type="tel" placeholder="Phone number" value="'+esc(S.prof.phone||'')+'"><button class="btn" data-a="saveprof">Save karo</button><p class="msg" id="pm"></p><button class="btn ghost" data-a="close">Band karo</button>'),
- mewal:()=>{const w=S.wal;if(!w||w.none){toast('Wallet abhi taiyaar nahi');return}sheet(walletCard().replace('class="card"','style="margin:0"')+'<button class="btn ghost" data-a="close">Band karo</button>')},
+ editprof:()=>sheet('<h3 class="serif" style="font-size:24px">Edit profile</h3><input class="in" id="pn" placeholder="Your name" value="'+esc(S.prof.name||'')+'"><input class="in" id="pp" type="tel" placeholder="Phone number" value="'+esc(S.prof.phone||'')+'"><button class="btn" data-a="saveprof">Save</button><p class="msg" id="pm"></p><button class="btn ghost" data-a="close">Close</button>'),
+ mewal:()=>{const w=S.wal;if(!w||w.none){toast('Wallet is not ready yet');return}sheet(walletCard().replace('class="card"','style="margin:0"')+'<button class="btn ghost" data-a="close">Close</button>')},
  meaddr:()=>sheet(addrList()),
- meoffers:async()=>{if(!S.offers)await loadOffers();sheet('<h3 class="serif" style="font-size:24px">🏷️ Coupons</h3>'+((S.offers&&S.offers.length)?S.offers.map(o=>'<div class="row"><div class="grow"><b>'+esc(o.code)+'</b><div class="meta">'+esc(offText(o))+'</div></div><button class="add" data-a="cpncopy" data-c="'+esc(o.code)+'">Copy</button></div>').join(''):'<p class="msg">Abhi koi coupon chalu nahi hai. Jaldi naye aayenge!</p>')+'<button class="btn ghost" data-a="close">Band karo</button>')},
- mewish:()=>{const L=Object.values(S.wish||{});sheet('<h3 class="serif" style="font-size:24px">❤️ Wishlist</h3>'+(L.length?'<div>'+L.map(i=>itemRow(i,true)).join('')+'</div>':'<p class="msg">Kisi saaman ke saath 🤍 dabao, wo yahan jud jayega.</p>')+'<button class="btn ghost" data-a="close">Band karo</button>')},
+ meoffers:async()=>{if(!S.offers)await loadOffers();sheet('<h3 class="serif" style="font-size:24px">🏷️ Coupons</h3>'+((S.offers&&S.offers.length)?S.offers.map(o=>'<div class="row"><div class="grow"><b>'+esc(o.code)+'</b><div class="meta">'+esc(offText(o))+'</div></div><button class="add" data-a="cpncopy" data-c="'+esc(o.code)+'">Copy</button></div>').join(''):'<p class="msg">No active coupons right now. New ones are coming soon!</p>')+'<button class="btn ghost" data-a="close">Close</button>')},
+ mewish:()=>{const L=Object.values(S.wish||{});sheet('<h3 class="serif" style="font-size:24px">❤️ Wishlist</h3>'+(L.length?'<div>'+L.map(i=>itemRow(i,true)).join('')+'</div>':'<p class="msg">Tap 🤍 on any product and it will be saved here.</p>')+'<button class="btn ghost" data-a="close">Close</button>')},
  wish:t=>{const id=t.dataset.id,it=ITEMS[id];if(!it)return;if(S.wish[id])delete S.wish[id];else S.wish[id]=it;ls.set('kwik-wish',S.wish);document.querySelectorAll('.hrt').forEach(b=>{if(b.dataset.id===id)b.textContent=S.wish[id]?'❤️':'🤍'})},
- shareapp:()=>{const u=location.origin+location.pathname,m='Kwiknook: paas ki dukaan se saaman ghar tak. '+u;if(navigator.share)navigator.share({title:'Kwiknook',text:m}).catch(()=>{});else{try{navigator.clipboard.writeText(m)}catch(e){}toast('Link copy ho gaya')}},
+ shareapp:()=>{const u=location.origin+location.pathname,m='Kwiknook: groceries from nearby stores, delivered home. '+u;if(navigator.share)navigator.share({title:'Kwiknook',text:m}).catch(()=>{});else{try{navigator.clipboard.writeText(m)}catch(e){}toast('Link copied')}},
 
  aisend:()=>aiSend(),scancam:()=>{const f=$('#scanf');if(f){f.value='';f.click()}},
- scanall:()=>{const m=[...S.ai].reverse().find(x=>x.scan);if(!m)return;let n=0;m.scan.forEach(r=>{const it=r.items.find(x=>x.is_open!==false)||r.items[0];if(!it)return;const l=S.cart.lines[it.item_id];for(let k=l?l.qty:0;k<Math.min(r.qty||1,20);k++)if(cartAdd({id:it.item_id,slug:it.slug,shop:it.shop,name:it.name,price:it.price}))n++});toast(n?'Cart me daal diya 🛒':'Pehle se cart me hai');refresh()},aiq:t=>aiSend(t.dataset.q),
- saveprof:async()=>{const n=($('#pn').value||'').trim(),p=($('#pp').value||'').trim();const r=await sb.from('customer_profiles').upsert({user_id:S.user.id,name:n,phone:p});$('#pm').textContent=r.error?'Save nahi hua':'Save ho gaya ✓';if(!r.error){S.prof={name:n,phone:p};closeSheet();toast('Profile save ho gaya ✓');if(S.view==='me')render()}},
- logout:async()=>{if(!confirm('Logout karne par dobara email code se login karna padega. Pakka logout karein?'))return;await sb.auth.signOut();S.user=null;S.prof={};S.addrs=[];S.orders=null;toast('Logout ho gaya');go('home')},
- google:async()=>{const r=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(r.error){const m=$('#lm');if(m)m.textContent='Google login abhi chalu nahi hai. Email se login karo.'}},
- paym:t=>{S.pay=t.dataset.v==='online'?'online':'cod';document.querySelectorAll('[data-a=paym]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.pay));const n=$('#paynote');if(n)n.textContent=S.pay==='online'?'Abhi pay karo. Delivery boy ko kuch dene ki zaroorat nahi.':'Saaman milne par paisa do.';const pb=$('#place');if(pb)pb.textContent=S.pay==='online'?(S.q2&&S.q2.total?'Pay '+inr(S.q2.total)+' aur order karo':'Pay karke order karo'):'Order karo · Cash on delivery'},
+ scanall:()=>{const m=[...S.ai].reverse().find(x=>x.scan);if(!m)return;let n=0;m.scan.forEach(r=>{const it=r.items.find(x=>x.is_open!==false)||r.items[0];if(!it)return;const l=S.cart.lines[it.item_id];for(let k=l?l.qty:0;k<Math.min(r.qty||1,20);k++)if(cartAdd({id:it.item_id,slug:it.slug,shop:it.shop,name:it.name,price:it.price}))n++});toast(n?'Added to cart 🛒':'Already in cart');refresh()},aiq:t=>aiSend(t.dataset.q),
+ saveprof:async()=>{const n=($('#pn').value||'').trim(),p=($('#pp').value||'').trim();const r=await sb.from('customer_profiles').upsert({user_id:S.user.id,name:n,phone:p});$('#pm').textContent=r.error?'Could not save':'Saved ✓';if(!r.error){S.prof={name:n,phone:p};closeSheet();toast('Profile saved ✓');if(S.view==='me')render()}},
+ logout:async()=>{if(!confirm('You will need to log in again with an email code. Log out?'))return;await sb.auth.signOut();S.user=null;S.prof={};S.addrs=[];S.orders=null;toast('Logged out');go('home')},
+ google:async()=>{const r=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(r.error){const m=$('#lm');if(m)m.textContent='Google login is not available yet. Please use email.'}},
+ paym:t=>{S.pay=t.dataset.v==='online'?'online':'cod';document.querySelectorAll('[data-a=paym]').forEach(b=>b.classList.toggle('on',b.dataset.v===S.pay));const n=$('#paynote');if(n)n.textContent=S.pay==='online'?'Pay now. Nothing to hand to the delivery partner.':'Pay when you receive your order.';const pb=$('#place');if(pb)pb.textContent=S.pay==='online'?(S.q2&&S.q2.total?'Pay '+inr(S.q2.total)+' & place order':'Pay & place order'):'Place order · Cash on delivery'},
  live:t=>openLive(t.dataset.id),
- bill:t=>{const o=(S.orders||[]).find(x=>x.id===t.dataset.id);if(!o)return;S.tmp.bo=o;sheet('<div style="border-radius:14px;overflow:hidden;border:1px solid var(--bd)">'+invInner(o)+'</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn gold" style="flex:1" data-a="billprint">🖨️ Print / PDF</button><button class="btn ghost" style="flex:1" data-a="billshare">📤 Share</button></div><button class="btn ghost" data-a="close">Band karo</button>')},
- billprint:()=>{const o=S.tmp.bo;if(!o)return;const w=window.open('','_blank');if(!w)return toast('Popup block hai. Allow karke dobara dabao');w.document.write('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kwiknook Bill</title><body style="margin:0;background:#fff">'+invInner(o)+'</body>');w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(e){}},400)},
- billshare:()=>{const o=S.tmp.bo;if(!o)return;const pk=o.kind==='pickup',t='Kwiknook bill KN-'+String(o.id).replace(/-/g,'').slice(0,8).toUpperCase()+'\n'+o.shop+'\n'+(o.items||[]).map(i=>i.name+' ×'+i.qty+' = '+inr(i.qty*i.price)).join('\n')+'\nKul: '+inr(Number(o.total)+(pk?0:Number(o.dfee||0)));if(navigator.share)navigator.share({text:t}).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(t)},
- cpnapply:async()=>{const c=(($('#cc')||{}).value||'').trim().toUpperCase();if(!c)return;if(!needLogin(()=>go('cart')))return;const g=groups()[0];const r=await sb.rpc('coupon_check',{p_code:c,p_subtotal:g.sub}),d=r.data,m=$('#cm');if(r.error||!d){m.textContent=/coupon_check|schema cache/i.test((r.error&&r.error.message)||'')?'Coupon abhi chalu nahi hai':'Nahi hua, dobara try karo';return}if(!d.ok){m.textContent=d.msg;return}m.textContent='';S.hint='';S.cpn={code:c,off:Number(d.off)};drawCartOffers();quote()},
- cpnpick:t=>{const i=$('#cc');if(i)i.value=t.dataset.c;A.cpnapply()},cpnrm:()=>{S.cpn=null;drawCartOffers();quote()},cpncopy:t=>{S.hint=t.dataset.c;try{navigator.clipboard&&navigator.clipboard.writeText(t.dataset.c)}catch(e){}toast('Code '+t.dataset.c+' — cart me lagao')},
+ bill:t=>{const o=(S.orders||[]).find(x=>x.id===t.dataset.id);if(!o)return;S.tmp.bo=o;sheet('<div style="border-radius:14px;overflow:hidden;border:1px solid var(--bd)">'+invInner(o)+'</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn gold" style="flex:1" data-a="billprint">🖨️ Print / PDF</button><button class="btn ghost" style="flex:1" data-a="billshare">📤 Share</button></div><button class="btn ghost" data-a="close">Close</button>')},
+ billprint:()=>{const o=S.tmp.bo;if(!o)return;const w=window.open('','_blank');if(!w)return toast('Popup blocked. Allow popups and try again');w.document.write('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kwiknook Invoice</title><body style="margin:0;background:#fff">'+invInner(o)+'</body>');w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(e){}},400)},
+ billshare:()=>{const o=S.tmp.bo;if(!o)return;const pk=o.kind==='pickup',t='Kwiknook invoice KN-'+String(o.id).replace(/-/g,'').slice(0,8).toUpperCase()+'\n'+o.shop+'\n'+(o.items||[]).map(i=>i.name+' ×'+i.qty+' = '+inr(i.qty*i.price)).join('\n')+'\nTotal: '+inr(Number(o.total)+(pk?0:Number(o.dfee||0)));if(navigator.share)navigator.share({text:t}).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(t)},
+ cpnapply:async()=>{const c=(($('#cc')||{}).value||'').trim().toUpperCase();if(!c)return;if(!needLogin(()=>go('cart')))return;const g=groups()[0];const r=await sb.rpc('coupon_check',{p_code:c,p_subtotal:g.sub}),d=r.data,m=$('#cm');if(r.error||!d){m.textContent=/coupon_check|schema cache/i.test((r.error&&r.error.message)||'')?'Coupons are not available right now':'Could not apply. Please try again';return}if(!d.ok){m.textContent=d.msg;return}m.textContent='';S.hint='';S.cpn={code:c,off:Number(d.off)};drawCartOffers();quote()},
+ cpnpick:t=>{const i=$('#cc');if(i)i.value=t.dataset.c;A.cpnapply()},cpnrm:()=>{S.cpn=null;drawCartOffers();quote()},cpncopy:t=>{S.hint=t.dataset.c;try{navigator.clipboard&&navigator.clipboard.writeText(t.dataset.c)}catch(e){}toast('Code '+t.dataset.c+' copied. Apply it in your cart')},
  usew:t=>{S.usew=!!t.checked;quote()},
- refshare:()=>{const w=S.wal;if(!w)return;const t='Kwiknook se paas ki dukaan ka saaman mangao! Mera code '+w.ref_code+' lagao, pehle order ke baad '+inr(w.ref_bonus)+' wallet me milenge: '+location.origin+location.pathname;if(navigator.share)navigator.share({text:t}).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(t)},
- refredeem:async()=>{const c=(($('#rc2')||{}).value||'').trim();if(!c)return;const r=await sb.rpc('redeem_referral',{p_code:c});$('#rm').textContent=r.error?'Nahi hua':r.data==='ok'?'Code lag gaya ✓ Pehla order deliver hote hi bonus milega':r.data;if(r.data==='ok'){S.wal=null;setTimeout(()=>{if(S.view==='me')render()},1500)}},
- install:()=>{if(window.__ip){window.__ip.prompt();window.__ip=null}else alert('Chrome ke menu (⋮) me "Install app" ya "Add to Home screen" dabao')}};
+ refshare:()=>{const w=S.wal;if(!w)return;const t='Order from nearby stores with Kwiknook! Use my code '+w.ref_code+' and get '+inr(w.ref_bonus)+' in your wallet after your first order: '+location.origin+location.pathname;if(navigator.share)navigator.share({text:t}).catch(()=>{});else location.href='https://wa.me/?text='+encodeURIComponent(t)},
+ refredeem:async()=>{const c=(($('#rc2')||{}).value||'').trim();if(!c)return;const r=await sb.rpc('redeem_referral',{p_code:c});$('#rm').textContent=r.error?'Failed':r.data==='ok'?'Code applied ✓ You get the bonus once your first order is delivered':r.data;if(r.data==='ok'){S.wal=null;setTimeout(()=>{if(S.view==='me')render()},1500)}},
+ install:()=>{if(window.__ip){window.__ip.prompt();window.__ip=null}else alert('In the Chrome menu (⋮) tap "Install app" or "Add to Home screen"')}};
 function refresh(){if(S.view==='shop'&&S.redraw){S.redraw();bars()}else if(S.view==='search'){const y=scrollY;V.search(TOK).then(()=>{scrollTo(0,y);bars()})}else if(S.view==='cart'){render()}else if(S.view==='ai'){drawChat();bars()}else bars()}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;if(t.tagName==='A'&&t.getAttribute('href')==='#')e.preventDefault();const f=A[t.dataset.a];if(f)f(t,e)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='aq')aiSend()});
@@ -458,13 +465,13 @@ let QT=0;document.addEventListener('input',e=>{if(e.target.id==='qi'){clearTimeo
 /* ---------- start ---------- */
 (async()=>{
  const hide=()=>{const s=$('#splash');s.style.opacity=0;setTimeout(()=>s.remove(),500)};
- if(!(await lib())){hide();$('#app').innerHTML='<div class="empty"><i>📡</i>Internet check karo aur app dobara kholo.</div>';return}
+ if(!(await lib())){hide();$('#app').innerHTML='<div class="empty"><i>📡</i>Check your internet and reopen the app.</div>';return}
  sb=supabase.createClient(U,K,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'index.html'}).catch(()=>{})}catch(e){}
  const s=await sb.auth.getSession();if(s.data&&s.data.session)await onUser(s.data.session.user);
  const h=(location.hash||'').slice(1).split('/');if(['search','orders','ai','me','cart'].includes(h[0])&&(h[0]!=='cart'||cnt()))S.view=h[0];else if(h[0]==='shop'&&h[1]){S.view='shop';S.arg=h[1]}
  render();setTimeout(hide,400);
- const ib=()=>{const b=$('#instbox');if(b&&!matchMedia('(display-mode: standalone)').matches)b.innerHTML='<button class="btn gold" data-a="install">📲 Kwiknook app install karo</button>'};setInterval(ib,1500);
+ const ib=()=>{const b=$('#instbox');if(b&&!matchMedia('(display-mode: standalone)').matches)b.innerHTML='<button class="btn gold" data-a="install">📲 Install Kwiknook app</button>'};setInterval(ib,1500);
  sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_OUT'&&S.user&&ses===null){/* khud logout ke alawa session na hata */}});
 })();
 </script></body></html>
