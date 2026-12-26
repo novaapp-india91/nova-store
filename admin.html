@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kwiknook Admin</title>
 <link rel="manifest" href="manifest-admin.json"><link rel="icon" href="icon-a-192.png"><link rel="apple-touch-icon" href="icon-a-192.png">
 <meta name="theme-color" content="#1a0b14"><meta name="mobile-web-app-capable" content="yes"><meta name="robots" content="noindex,nofollow">
@@ -24,9 +24,16 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--b
 .err{color:var(--bad);font-size:14px;margin-top:6px}.low{color:var(--bad);font-weight:700}.pos{color:var(--ok);font-weight:700}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--bd);vertical-align:top}
 .f{display:grid;grid-template-columns:1fr 1fr;gap:8px}.f label{font-size:13px;color:var(--mut)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}.row{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}.row:last-child{border:0}
+.b.sm{padding:6px 12px;font-size:14px;margin:6px 6px 0 0}.pre{white-space:pre-wrap;font-size:15px;line-height:1.5}
+.chat{max-height:340px;overflow:auto;margin:6px 0}.bub{max-width:88%;padding:9px 12px;border-radius:14px;margin:6px 0;white-space:pre-wrap;font-size:15px}.bub.u{margin-left:auto;background:var(--ac);color:#fff}.bub.a{background:var(--bg);border:1px solid var(--bd)}
+.act{border:1px dashed var(--ac);border-radius:12px;padding:10px;margin:4px 0 8px 12px}.chips{display:flex;flex-wrap:wrap;gap:0}
+.chip{display:inline-block;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}.sg{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mut)}
+.ck{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--bd)}.ck input{width:20px;height:20px;margin-top:3px}
+
 </style></head><body>
 <h1 style="display:flex;align-items:center;gap:10px"><img src="icon-a-192.png" alt="" style="width:44px;height:44px;border-radius:11px">Kwiknook Admin</h1><div class="s" id="top"></div>
-<div class="c" id="inst" style="display:none"><div class="s" style="margin-bottom:8px">📲 Is page ko app bana lo: home screen par alag icon aayega.</div><button class="b" id="instBtn" type="button">📲 App install karo</button></div>
+<div class="c" id="inst" style="display:none"><div class="s" style="margin-bottom:8px">📲 Install this page as an app: it gets its own icon on your home screen.</div><button class="b" id="instBtn" type="button">📲 Install app</button></div>
 <div id="v"></div><div class="err" id="err"></div>
 <script>
 const U='https://aaaqdkgmmuuretlxglzh.supabase.co',K='sb_publishable_wdxUiJ5ENY1rL7ecW-9n5w_ITgYp7Ja';
@@ -38,124 +45,208 @@ const V=h=>{$('#v').innerHTML=h};const E=m=>{$('#err').textContent=m||''};
 const toast=m=>{E(m);setTimeout(()=>{if($('#err').textContent===m)E('')},4000)};
 function lib(){return new Promise(res=>{if(window.supabase)return res(true);
  const s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2.45.0/dist/umd/supabase.js';s.onload=()=>res(!!window.supabase);s.onerror=()=>res(false);document.head.appendChild(s)})}
-function loginView(){V('<div class="c"><h2>Admin login</h2><div class="s">Apna admin email likho. Us par 6 number ka code aayega.</div><input id="em" type="email" placeholder="Email" autocomplete="email" value="'+esc(mail)+'"><button class="b" id="send" type="button">Code bhejo</button><div id="ob" style="display:none"><input id="cd" inputmode="numeric" placeholder="Email ka code" autocomplete="one-time-code"><button class="b ok" id="go" type="button">Login</button></div></div>');
- $('#send').onclick=async()=>{mail=$('#em').value.trim();if(!mail||mail.indexOf('@')<1)return E('Sahi email likho');
-  if(Date.now()<cool)return E('Thoda ruko, '+Math.ceil((cool-Date.now())/1000)+' second baad dobara');
+function loginView(){V('<div class="c"><h2>Admin login</h2><div class="s">Enter your admin email. A 6-digit code will be sent to it.</div><input id="em" type="email" placeholder="Email" autocomplete="email" value="'+esc(mail)+'"><button class="b" id="send" type="button">Send code</button><div id="ob" style="display:none"><input id="cd" inputmode="numeric" placeholder="Code from email" autocomplete="one-time-code"><button class="b ok" id="go" type="button">Login</button></div></div>');
+ $('#send').onclick=async()=>{mail=$('#em').value.trim();if(!mail||mail.indexOf('@')<1)return E('Enter a valid email');
+  if(Date.now()<cool)return E('Please wait '+Math.ceil((cool-Date.now())/1000)+' seconds and try again');
   E('');$('#send').disabled=true;const r=await sb.auth.signInWithOtp({email:mail});$('#send').disabled=false;
-  if(r.error)return E('Code nahi gaya: '+r.error.message);cool=Date.now()+60000;$('#ob').style.display='block';E('Code bhej diya. Email (aur Spam) dekho.')};
- $('#go').onclick=async()=>{const c=$('#cd').value.trim();if(!c)return E('Code likho');E('');
+  if(r.error)return E('Could not send code: '+r.error.message);cool=Date.now()+60000;$('#ob').style.display='block';E('Code sent. Check your email (and Spam).')};
+ $('#go').onclick=async()=>{const c=$('#cd').value.trim();if(!c)return E('Enter the code');E('');
   const r=await sb.auth.verifyOtp({email:mail,token:c,type:'email'});
-  if(r.error||!r.data||!r.data.session)return E('Code galat ya purana hai');start()}}
+  if(r.error||!r.data||!r.data.session)return E('Code is wrong or expired');start()}}
 function out(){sb.auth.signOut().then(()=>{user=null;plan=null;start()})}
 async function start(){
  E('');const s=await sb.auth.getSession();
  if(!s.data.session){user=null;$('#top').textContent='';return loginView()}
  user=s.data.session.user;$('#top').textContent=user.email;
  const r=await sb.rpc('my_plan');
- if(r.error)return V('<div class="c">Setup baaki hai: '+esc(r.error.message)+'</div>');
+ if(r.error)return V('<div class="c">Setup pending: '+esc(r.error.message)+'</div>');
  plan=r.data||{};
- if(!plan.is_admin)return V('<div class="c"><h2>Ye admin account nahi hai</h2><div class="s">'+esc(user.email)+' Kwiknook admin nahi hai. Sahi admin email se login karo.</div><button class="b g" id="lo" type="button">Logout</button>'
-  +'<div class="s" style="margin-top:14px">Pehli baar admin banana ho (sirf tab chalta hai jab abhi koi admin na ho):</div><button class="b" id="claim" type="button">Is account ko admin banao</button></div>'),
-  $('#lo').onclick=out,$('#claim').onclick=async()=>{if(!confirm(user.email+' ko Kwiknook admin banana hai?'))return;
-   const c=await sb.rpc('claim_admin');if(c.error)return E(/claim_admin|schema cache/i.test(c.error.message)?'Pehle nova-admin-claim.sql Run karo':c.error.message);
-   if(!c.data)return E('Admin pehle se bana hua hai. Us account se login karo.');start()};
+ if(!plan.is_admin)return V('<div class="c"><h2>This is not an admin account</h2><div class="s">'+esc(user.email)+' is not a Kwiknook admin. Log in with the correct admin email.</div><button class="b g" id="lo" type="button">Log out</button>'
+  +'<div class="s" style="margin-top:14px">First-time setup (works only when there is no admin yet):</div><button class="b" id="claim" type="button">Make this account admin</button></div>'),
+  $('#lo').onclick=out,$('#claim').onclick=async()=>{if(!confirm(user.email+' will become the Kwiknook admin. Continue?'))return;
+   const c=await sb.rpc('claim_admin');if(c.error)return E(/claim_admin|schema cache/i.test(c.error.message)?'Run nova-admin-claim.sql first':c.error.message);
+   if(!c.data)return E('An admin already exists. Log in with that account.');start()};
  shell()}
 function shell(){
- const T=[['stats','📊 Overview'],['shops','🏪 Dukaanein'],['pay','💳 Payment'],['riders','🛵 Delivery boy'],['payout','💸 Payout'],['offers','🎁 Offers'],['rules','⚙️ Niyam']];
- V('<div class="tabs">'+T.map(([k,l])=>'<button data-t="'+k+'" class="'+(k===tab?'on':'')+'">'+l+'</button>').join('')+'<button id="lo" style="margin-left:auto">Logout</button></div><div id="pane"></div>');
+ const T=[['stats','📊 Overview'],['ai','🤖 AI'],['shops','🏪 Shops'],['pay','💳 Payments'],['riders','🛵 Riders'],['payout','💸 Payouts'],['offers','🎁 Offers'],['rules','⚙️ Rules']];
+ V('<div class="tabs">'+T.map(([k,l])=>'<button data-t="'+k+'" class="'+(k===tab?'on':'')+'">'+l+'</button>').join('')+'<button id="lo" style="margin-left:auto">Log out</button></div><div id="pane"></div>');
  $('#lo').onclick=out;
  document.querySelectorAll('.tabs [data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('.tabs [data-t]').forEach(x=>x.classList.toggle('on',x===b));render()});
  render()}
-function render(){E('');$('#pane').onclick=null;const f={stats:pStats,shops:pShops,pay:pPay,riders:pRiders,payout:pPayout,offers:pOffers,rules:pRules}[tab];$('#pane').innerHTML='<div class="s" style="padding:12px">Aa raha hai...</div>';f().catch(e=>{$('#pane').innerHTML='<div class="c">Nahi aaya: '+esc(e.message||e)+'</div>'})}
-const need=(r,sql)=>{if(r.error)throw new Error(/schema cache|does not exist|Could not find/i.test(r.error.message)?'Pehle '+sql+' Supabase me Run karo':r.error.message)};
+function render(){E('');$('#pane').onclick=null;const f={stats:pStats,ai:pAI,shops:pShops,pay:pPay,riders:pRiders,payout:pPayout,offers:pOffers,rules:pRules}[tab];$('#pane').innerHTML='<div class="s" style="padding:12px">Loading...</div>';f().catch(e=>{$('#pane').innerHTML='<div class="c">Could not load: '+esc(e.message||e)+'</div>'})}
+const need=(r,sql)=>{if(r.error)throw new Error(/schema cache|does not exist|Could not find/i.test(r.error.message)?'Run '+sql+' in Supabase first':r.error.message)};
 
 async function pStats(){
  const r=await sb.rpc('admin_stats');need(r,'kwiknook-apps.sql');const d=r.data;
  const mx=Math.max(1,...d.days.map(x=>x.n));
  const tile=(a,b)=>'<div class="t"><b>'+a+'</b><span>'+b+'</span></div>';
- $('#pane').innerHTML='<div class="g2">'+tile(d.orders_today,'Aaj ke order')+tile(d.orders_30d,'30 din ke order')+tile(inr(d.sales_30d),'30 din ki bikri (delivered)')+tile(inr(d.delivery_fee_30d),'30 din ki delivery fee (boy ko)')
-  +tile(d.shops+' / '+d.shops_live,'Dukaan / plan chalu')+tile(d.shops_closed_now,'Abhi band dukaanein')+tile(d.riders_on_duty+' / '+d.riders_approved,'Boy duty par / kul')+tile(d.riders_pending+' · '+d.payments_pending,'Boy request · payment baaki')+'</div>'
-  +'<div class="c"><h2>Pichhle 7 din ke order</h2><div class="bars">'+d.days.map(x=>'<div style="height:'+Math.round(x.n/mx*100)+'%"><i>'+x.n+'</i></div>').join('')+'</div><div class="bl">'+d.days.map(x=>'<span>'+esc(String(x.d).slice(8,10)+'/'+String(x.d).slice(5,7))+'</span>').join('')+'</div></div>'
-  +'<div class="c"><h2>Sabse zyada bikri (30 din)</h2>'+(d.top.length?'<table>'+d.top.map(t=>'<tr><td>'+esc(t.shop)+'</td><td>'+t.orders+' order</td><td><b>'+inr(t.sales)+'</b></td></tr>').join('')+'</table>':'<div class="s">Abhi koi delivered order nahi.</div>')+'</div>'
-  +'<div class="s">Delivered: '+d.delivered_30d+' · Cancel: '+d.cancelled_30d+' (30 din)</div>'}
+ $('#pane').innerHTML='<div class="g2">'+tile(d.orders_today,'Orders today')+tile(d.orders_30d,'Orders (30 days)')+tile(inr(d.sales_30d),'Sales, 30 days (delivered)')+tile(inr(d.delivery_fee_30d),'Delivery fees, 30 days (to riders)')
+  +tile(d.shops+' / '+d.shops_live,'Shops / active plan')+tile(d.shops_closed_now,'Shops closed now')+tile(d.riders_on_duty+' / '+d.riders_approved,'Riders on duty / total')+tile(d.riders_pending+' · '+d.payments_pending,'Rider requests · payments pending')+'</div>'
+  +'<div class="c"><h2>Orders, last 7 days</h2><div class="bars">'+d.days.map(x=>'<div style="height:'+Math.round(x.n/mx*100)+'%"><i>'+x.n+'</i></div>').join('')+'</div><div class="bl">'+d.days.map(x=>'<span>'+esc(String(x.d).slice(8,10)+'/'+String(x.d).slice(5,7))+'</span>').join('')+'</div></div>'
+  +'<div class="c"><h2>Top sellers (30 days)</h2>'+(d.top.length?'<table>'+d.top.map(t=>'<tr><td>'+esc(t.shop)+'</td><td>'+t.orders+' orders</td><td><b>'+inr(t.sales)+'</b></td></tr>').join('')+'</table>':'<div class="s">No delivered orders yet.</div>')+'</div>'
+  +'<div class="s">Delivered: '+d.delivered_30d+' · Cancelled: '+d.cancelled_30d+' (30 days)</div>'}
 
 async function pShops(){
  const r=await sb.rpc('admin_list');need(r,'nova-plans.sql');const rows=r.data||[];
  const draw=q=>{q=(q||'').toLowerCase();const a=rows.filter(x=>!q||(x.shop+' '+x.email).toLowerCase().includes(q));
-  $('#sl').innerHTML=a.length?'<table><tr><th>Dukaan</th><th>Plan tak</th><th>Din</th><th></th></tr>'+a.map(x=>'<tr><td>'+esc(x.shop)+'<div class="s">'+esc(x.email)+'</div></td><td>'+esc(x.paid_till)+'</td><td class="'+(x.days_left<0?'low':'')+'">'+x.days_left+'</td><td><button class="b g" type="button" data-ad="'+esc(x.owner_id)+'" style="padding:6px 10px;margin:0">+30 din</button></td></tr>').join('')+'</table>':'<div class="s">Koi dukaan nahi mili.</div>'};
- $('#pane').innerHTML='<div class="c"><h2>'+rows.length+' dukaan</h2><input id="sq" placeholder="🔍 Dukaan ya email dhoondho"><div id="sl"></div></div>';draw('');
+  $('#sl').innerHTML=a.length?'<table><tr><th>Shop</th><th>Plan until</th><th>Days</th><th></th></tr>'+a.map(x=>'<tr><td>'+esc(x.shop)+'<div class="s">'+esc(x.email)+'</div></td><td>'+esc(x.paid_till)+'</td><td class="'+(x.days_left<0?'low':'')+'">'+x.days_left+'</td><td><button class="b g" type="button" data-ad="'+esc(x.owner_id)+'" style="padding:6px 10px;margin:0">+30 days</button></td></tr>').join('')+'</table>':'<div class="s">No shops found.</div>'};
+ $('#pane').innerHTML='<div class="c"><h2>'+rows.length+' shops</h2><input id="sq" placeholder="🔍 Search shop or email"><div id="sl"></div></div>';draw('');
  $('#sq').oninput=e=>draw(e.target.value);
  $('#sl').onclick=async e=>{const b=e.target.closest('[data-ad]');if(!b)return;
-  const amt=+prompt('Kitne rupaye mile? (jaise 299)','299');if(!(amt>=0))return;if(!confirm('Is dukaan ka plan 30 din badhana hai?'))return;
-  const x=await sb.rpc('admin_extend',{p_owner:b.dataset.ad,p_days:30,p_amount:amt});if(x.error)return toast('Nahi hua: '+x.error.message);toast('Plan badh gaya: '+x.data);render()}}
+  const amt=+prompt('Amount received in ₹ (e.g. 299)','299');if(!(amt>=0))return;if(!confirm('Extend this shop plan by 30 days?'))return;
+  const x=await sb.rpc('admin_extend',{p_owner:b.dataset.ad,p_days:30,p_amount:amt});if(x.error)return toast('Failed: '+x.error.message);toast('Plan extended: '+x.data);render()}}
 
 async function pPay(){
  const [info,list]=await Promise.all([sb.rpc('plan_pay_info'),sb.rpc('admin_payments')]);need(list,'kwiknook-upi-pay.sql');
  const i=(info&&info.data)||{};
- $('#pane').innerHTML='<div class="c"><h2>Plan payment (UPI)</h2><div class="s">Dukaandaar ye UPI ID dekhkar ₹299 bhejte hain.</div><input id="upiId" placeholder="UPI ID (naam@upi)" maxlength="64" value="'+esc(i.upi||'')+'"><input id="upiNm" placeholder="UPI par dikhne wala naam" maxlength="40" value="'+esc(i.name||'')+'"><button class="b" id="upiSave" type="button">UPI ID save karo</button></div>'
-  +'<div class="c"><h2>Jaanch ke liye payment ('+list.data.length+')</h2><div class="s">Apne bank/UPI app me dekho ki UTR aur rakam match karti hai.</div>'
-  +(list.data.length?list.data.map(p=>'<div class="t" style="margin:8px 0"><b style="font-size:17px">'+esc(p.shop)+'</b><span>'+esc(p.email)+'</span><div>'+inr(p.amount)+' · UTR <b>'+esc(p.utr)+'</b></div><span>'+new Date(p.created_at).toLocaleString('en-IN')+'</span><div><button class="b ok" data-pa="'+esc(p.id)+'" type="button">✅ Mila, plan badhao</button><button class="b g" data-pr="'+esc(p.id)+'" type="button">❌ Nahi mila</button></div></div>').join(''):'<div class="s" style="margin-top:8px">Koi payment baaki nahi ✓</div>')+'</div>';
- $('#upiSave').onclick=async()=>{const r=await sb.rpc('admin_set_upi',{p_upi:$('#upiId').value,p_name:$('#upiNm').value});toast(r.error?'Nahi hua: '+r.error.message:(r.data==='ok'?'UPI ID save ho gayi ✓':r.data))};
+ $('#pane').innerHTML='<div class="c"><h2>Plan payments (UPI)</h2><div class="s">Shop owners send ₹299 to this UPI ID.</div><input id="upiId" placeholder="UPI ID (naam@upi)" maxlength="64" value="'+esc(i.upi||'')+'"><input id="upiNm" placeholder="Name shown on UPI" maxlength="40" value="'+esc(i.name||'')+'"><button class="b" id="upiSave" type="button">Save UPI ID</button></div>'
+  +'<div class="c"><h2>Payments to verify ('+list.data.length+')</h2><div class="s">Check in your bank/UPI app that the UTR and amount match.</div>'
+  +(list.data.length?list.data.map(p=>'<div class="t" style="margin:8px 0"><b style="font-size:17px">'+esc(p.shop)+'</b><span>'+esc(p.email)+'</span><div>'+inr(p.amount)+' · UTR <b>'+esc(p.utr)+'</b></div><span>'+new Date(p.created_at).toLocaleString('en-IN')+'</span><div><button class="b ok" data-pa="'+esc(p.id)+'" type="button">✅ Received, extend plan</button><button class="b g" data-pr="'+esc(p.id)+'" type="button">❌ Not received</button></div></div>').join(''):'<div class="s" style="margin-top:8px">No pending payments ✓</div>')+'</div>';
+ $('#upiSave').onclick=async()=>{const r=await sb.rpc('admin_set_upi',{p_upi:$('#upiId').value,p_name:$('#upiNm').value});toast(r.error?'Failed: '+r.error.message:(r.data==='ok'?'UPI ID saved ✓':r.data))};
  $('#pane').onclick=async e=>{const a=e.target.closest('[data-pa]'),b=e.target.closest('[data-pr]');if(!a&&!b)return;
   const id=(a||b).dataset.pa||(a||b).dataset.pr,ok=!!a;
-  if(!confirm(ok?'Bank/UPI me ye rakam aur UTR dikh rahi hai? Plan 30 din badh jaayega.':'Ye payment reject karna hai?'))return;
-  const r=await sb.rpc('admin_payment_decide',{p_id:id,p_approve:ok});if(r.error)return toast('Nahi hua: '+r.error.message);toast(r.data);render()}}
+  if(!confirm(ok?'Do you see this amount and UTR in your bank/UPI app? The plan will be extended by 30 days.':'Reject this payment?'))return;
+  const r=await sb.rpc('admin_payment_decide',{p_id:id,p_approve:ok});if(r.error)return toast('Failed: '+r.error.message);toast(r.data);render()}}
 
 async function pRiders(){
  const r=await sb.rpc('admin_riders');need(r,'nova-riders.sql');const link=location.href.replace(/[^/]*$/,'')+'delivery.html';
- $('#pane').innerHTML='<div class="c"><h2>Delivery boy banne ka link</h2><div class="s">'+esc(link)+'</div><button class="b g" id="cp" type="button">Link copy</button><a class="b g" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent('Kwiknook delivery boy banne ke liye yahan request bhejo: '+link)+'">WhatsApp</a></div>'
-  +(r.data.length?r.data.map(x=>'<div class="c"><b>'+esc(x.name)+'</b> · '+esc(x.phone)+'<div class="s">'+esc(x.email||'')+' · '+esc(x.area||'')+'</div><div class="s">Status: <b class="'+(x.status==='approved'?'pos':'low')+'">'+(x.status==='approved'?'Manjoor ('+esc(x.rider_code)+')':x.status==='blocked'?'Band':'Intezaar me')+'</b>'+(x.status==='approved'?' · '+(x.on_duty?'duty par':'duty band')+' · deliver: '+x.delivered:'')+'</div><div>'
-   +(x.status!=='approved'?'<button class="b ok" type="button" data-rs="approved" data-rid="'+esc(x.id)+'">Manjoor karo</button>':'')+(x.status!=='blocked'?'<button class="b g" type="button" data-rs="blocked" data-rid="'+esc(x.id)+'">Band karo</button>':'')+'</div></div>').join(''):'<div class="c s">Abhi koi delivery boy request nahi.</div>');
- $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(link);toast('Link copy ho gaya')}catch(_){prompt('Link:',link)}};
+ $('#pane').innerHTML='<div class="c"><h2>Delivery partner sign-up link</h2><div class="s">'+esc(link)+'</div><button class="b g" id="cp" type="button">Copy link</button><a class="b g" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent('Apply to become a Kwiknook delivery partner here: '+link)+'">WhatsApp</a></div>'
+  +(r.data.length?r.data.map(x=>'<div class="c"><b>'+esc(x.name)+'</b> · '+esc(x.phone)+'<div class="s">'+esc(x.email||'')+' · '+esc(x.area||'')+'</div><div class="s">Status: <b class="'+(x.status==='approved'?'pos':'low')+'">'+(x.status==='approved'?'Approved ('+esc(x.rider_code)+')':x.status==='blocked'?'Blocked':'Waiting')+'</b>'+(x.status==='approved'?' · '+(x.on_duty?'on duty':'off duty')+' · delivered: '+x.delivered:'')+'</div><div>'
+   +(x.status!=='approved'?'<button class="b ok" type="button" data-rs="approved" data-rid="'+esc(x.id)+'">Approve</button>':'')+(x.status!=='blocked'?'<button class="b g" type="button" data-rs="blocked" data-rid="'+esc(x.id)+'">Block</button>':'')+'</div></div>').join(''):'<div class="c s">No delivery partner requests yet.</div>');
+ $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(link);toast('Link copied')}catch(_){prompt('Link:',link)}};
  $('#pane').onclick=async e=>{const b=e.target.closest('[data-rs]');if(!b)return;
-  if(!confirm(b.dataset.rs==='approved'?'Is delivery boy ko manjoor karna hai? Use Boy ID mil jayega.':'Is delivery boy ko band karna hai?'))return;
-  const x=await sb.rpc('admin_rider_set',{p_id:b.dataset.rid,p_status:b.dataset.rs});if(x.error)return toast('Nahi hua: '+x.error.message);toast(b.dataset.rs==='approved'?'Manjoor. Boy ID: '+x.data:'Band kar diya');render()}}
+  if(!confirm(b.dataset.rs==='approved'?'Approve this delivery partner? They will get a Rider ID.':'Block this delivery partner?'))return;
+  const x=await sb.rpc('admin_rider_set',{p_id:b.dataset.rid,p_status:b.dataset.rs});if(x.error)return toast('Failed: '+x.error.message);toast(b.dataset.rs==='approved'?'Approved. Rider ID: '+x.data:'Blocked');render()}}
 
-const DR=[['base_fee','Base fee (₹)'],['base_km','Base fee kitne km tak'],['per_km','Uske baad har km (₹)'],['max_km','Sabse zyada km delivery'],['free_above','Is rakam se upar free (0 = band)'],['small_below','Chhota order: isse kam (₹)'],['small_fee','Chhote order par extra (₹)'],['night_fee','Raat ka extra (₹)'],['night_from','Raat shuru (baje, 0-23)'],['night_to','Raat khatam (baje, 0-23)'],['rain_fee','Baarish ka extra (₹)'],['cash_limit','Boy ke cash ki limit (0 = band)']];
+const DR=[['base_fee','Base fee (₹)'],['base_km','Base fee covers up to (km)'],['per_km','Then per km (₹)'],['max_km','Maximum delivery distance (km)'],['free_above','Free delivery above (₹, 0 = off)'],['small_below','Small order below (₹)'],['small_fee','Small order extra (₹)'],['night_fee','Late-night extra (₹)'],['night_from','Night starts (hour, 0-23)'],['night_to','Night ends (hour, 0-23)'],['rain_fee','Rain extra (₹)'],['cash_limit','Rider cash limit (₹, 0 = off)']];
+/* ---------- AI control center (suggest-only: every action needs your confirm) ---------- */
+let AIMSG=[];
+const aiCall=async body=>{const r=await sb.functions.invoke('kwiknook-admin-ai',{body});
+ if(r.error){let m='';try{m=(await r.error.context.json()).error}catch(_){}
+  throw new Error(m||(/not found|404|Failed to send/i.test(r.error.message||'')?'AI function is not deployed yet (kwiknook-admin-ai)':r.error.message||'AI request failed'))}
+ if(r.data&&r.data.error)throw new Error(r.data.error);return r.data};
+const logAI=(kind,summary,params)=>sb.rpc('admin_ai_log_add',{p_kind:kind,p_summary:summary,p_params:params||null});
+const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+const sevDot={high:'#dc2626',med:'#f59e0b',low:'#6d6068'};
+async function pAI(){
+ const [al,dl,lg]=await Promise.all([sb.rpc('admin_ai_alerts'),sb.rpc('admin_ai_daily_get'),sb.rpc('admin_ai_log_list')]);need(al,'kwiknook-admin-ai.sql');
+ const alerts=al.data||[],daily=dl.data,log=lg.data||[];
+ $('#pane').innerHTML=
+  '<div class="c"><h2>🤖 AI control center</h2><div class="s">AI reads your live data and suggests. Nothing changes until you tap Confirm. Money actions (payouts, refunds, wallet credit) are never done by AI.</div></div>'
+  +'<div class="c"><h2>🚨 Alerts <span class="s">(live checks)</span></h2><div id="ai_al">'+(alerts.length?alerts.map(a=>'<div class="row"><span class="dot" style="background:'+sevDot[a.sev]+'"></span><span style="flex:1">'+esc(a.text)+'</span>'+(a.tab&&a.tab!=='ai'?'<button class="b g sm" data-go="'+esc(a.tab)+'" type="button">Open</button>':'')+'</div>').join(''):'<div class="s">All clear ✓ Nothing needs attention.</div>')+'</div></div>'
+  +'<div class="c"><h2>📰 Daily report</h2><div id="ai_rp">'+(daily&&daily.summary?'<div class="pre">'+esc(daily.summary)+'</div><div class="s">Generated '+ago(daily.created_at)+'</div>':'<div class="s">No report yet today.</div>')+'</div><button class="b" id="ai_rpb" type="button">'+(daily&&daily.summary?'Refresh report':'Generate today\'s report')+'</button></div>'
+  +'<div class="c"><h2>✅ Smart approvals</h2><div class="s">AI checks pending delivery-partner applications and shop plan payments and recommends. You decide.</div><div id="ai_rv"></div><button class="b" id="ai_rvb" type="button">Review pending with AI</button></div>'
+  +'<div class="c"><h2>💬 Ask AI</h2><div id="ai_ch" class="chat"></div><div class="chips">'+['How is business today?','Which shops need attention?','Create a weekend coupon for 20% off'].map(q=>'<button class="b g sm" data-q="'+esc(q)+'" type="button">'+esc(q)+'</button>').join('')+'</div><div style="display:flex;gap:8px"><input id="ai_in" placeholder="Ask about orders, shops, riders..." style="margin:5px 0"><button class="b" id="ai_sd" type="button" style="margin:5px 0 0">Send</button></div></div>'
+  +'<div class="c"><h2>🧹 Catalog cleaner</h2><div class="s">AI fixes product names (spelling, size format) and finds duplicates for one shop.</div><select id="ai_sh"><option value="">Loading shops...</option></select><button class="b" id="ai_cb" type="button">Scan catalog</button><div id="ai_cr"></div></div>'
+  +'<div class="c"><h2>🚀 Onboarding helper</h2><div class="s">Shops that joined but have not finished setup.</div><div id="ai_ob" class="s">Loading...</div></div>'
+  +'<div class="c"><h2>🧾 AI action log</h2>'+(log.length?'<table>'+log.map(x=>'<tr><td>'+esc(x.summary)+'<div class="s">'+ago(x.created_at)+'</div></td></tr>').join('')+'</table>':'<div class="s">No AI-assisted actions yet.</div>')+'</div>';
+ drawChat();
+ $('#pane').onclick=async e=>{
+  const g=e.target.closest('[data-go]');if(g){tab=g.dataset.go;shell();return}
+  const q=e.target.closest('[data-q]');if(q){$('#ai_in').value=q.dataset.q;sendChat();return}
+  const ac=e.target.closest('[data-act]');if(ac){runAct(ac.dataset.act,ac.dataset.m==='x');return}
+  const rd=e.target.closest('[data-rd]');if(rd){decideRider(rd.dataset.rd,rd.dataset.ok==='1');return}
+  const pd=e.target.closest('[data-pd]');if(pd){decidePay(pd.dataset.pd,pd.dataset.ok==='1');return}
+  const ob=e.target.closest('[data-ob]');if(ob){draftOnboard(+ob.dataset.ob);return}
+  const cp=e.target.closest('[data-cp]');if(cp){try{await navigator.clipboard.writeText($('#ai_msg_'+cp.dataset.cp).value);toast('Copied')}catch(_){}return}
+  const ap=e.target.closest('#ai_ap');if(ap){applyCatalog();return}};
+ $('#ai_rpb').onclick=async()=>{const b=$('#ai_rpb');b.disabled=true;b.textContent='Writing...';try{const d=await aiCall({action:'report'});$('#ai_rp').innerHTML='<div class="pre">'+esc(d.summary)+'</div><div class="s">Generated just now</div>';b.textContent='Refresh report'}catch(x){toast(x.message);b.textContent='Try again'}b.disabled=false};
+ $('#ai_rvb').onclick=reviewQueues;$('#ai_sd').onclick=sendChat;$('#ai_in').onkeydown=e=>{if(e.key==='Enter')sendChat()};
+ $('#ai_cb').onclick=scanCatalog;
+ sb.rpc('admin_ai_shops').then(r=>{const s=$('#ai_sh');if(!s)return;AISH=r.data||[];s.innerHTML=AISH.length?'<option value="">Choose a shop...</option>'+AISH.map(x=>'<option value="'+esc(x.owner_id)+'">'+esc(x.name)+' ('+x.items+' products)</option>').join(''):'<option value="">No shops yet</option>'});
+ sb.rpc('admin_ai_onboarding').then(r=>{AIOB=r.data||[];const o=$('#ai_ob');if(!o)return;o.innerHTML=AIOB.length?AIOB.map((x,i)=>{const miss=obMissing(x);return '<div class="t" style="margin:8px 0"><b style="font-size:16px">'+esc(x.name)+'</b><div class="s">'+miss.map(esc).join(' · ')+'</div><button class="b g sm" data-ob="'+i+'" type="button">✍️ Draft message</button><div id="ai_obr'+i+'"></div></div>'}).join(''):'All shops are set up ✓'})}
+let AISH=[],AIOB=[];
+const obMissing=x=>{const m=[];if(!x.online_items)m.push(x.items?'Products not marked online':'No products added yet');if(!x.has_location)m.push('No map location set');return m};
+function drawChat(){const c=$('#ai_ch');if(!c)return;c.innerHTML=AIMSG.length?AIMSG.map((m,mi)=>'<div class="bub '+(m.role==='user'?'u':'a')+'">'+esc(m.content)+'</div>'+((m.actions||[]).map((a,ai)=>'<div class="act"><b>'+esc(a.label)+'</b><div class="s">'+esc(actText(a))+'</div>'+(a.done?'<div class="pos">'+esc(a.done)+'</div>':'<button class="b ok sm" data-act="'+mi+'_'+ai+'" type="button">Confirm</button><button class="b g sm" data-act="'+mi+'_'+ai+'" data-m="x" type="button">Dismiss</button>')+'</div>').join(''))).join('')+(AIBUSY?'<div class="bub a">Thinking...</div>':''):'<div class="s">Ask me anything about your platform.</div>';c.scrollTop=c.scrollHeight}
+let AIBUSY=false;
+const actText=a=>{const p=a.params;return a.type==='rider_decide'?(p.approve?'Approve this delivery partner':'Block this delivery partner'):a.type==='payment_decide'?(p.approve?'Approve plan payment (+30 days). Verify the UTR in your bank app first.':'Reject plan payment'):a.type==='plan_extend'?'Extend plan by '+p.days+' days (you will enter the amount received)':'Coupon '+p.code+': '+(p.kind==='pct'?p.value+'% off':inr(p.value)+' off')+(p.min_total?' above '+inr(p.min_total):'')+', valid '+p.days_valid+' days'};
+async function sendChat(){if(AIBUSY)return;const i=$('#ai_in'),t=(i.value||'').trim();if(!t)return;i.value='';AIMSG.push({role:'user',content:t});AIBUSY=true;drawChat();
+ try{const d=await aiCall({action:'chat',messages:AIMSG.slice(-10).map(m=>({role:m.role,content:m.content}))});AIMSG.push({role:'assistant',content:d.reply,actions:d.actions||[]})}
+ catch(e){AIMSG.push({role:'assistant',content:'Sorry: '+e.message})}AIBUSY=false;drawChat()}
+async function runAct(key,dismiss){const [mi,ai]=String(key).split('_').map(Number);const a=(AIMSG[mi]&&AIMSG[mi].actions||[])[ai];if(!a||a.done)return;
+ if(dismiss){a.done='Dismissed';drawChat();return}
+ const p=a.params;let r,sum;
+ if(a.type==='rider_decide'){if(!confirm((p.approve?'Approve':'Block')+' this delivery partner?'))return;r=await sb.rpc('admin_rider_set',{p_id:p.id,p_status:p.approve?'approved':'blocked'});sum=(p.approve?'Approved':'Blocked')+' a delivery partner (AI suggestion)'}
+ else if(a.type==='payment_decide'){if(!confirm(p.approve?'Have you matched this UTR and amount in your bank/UPI app? Approving adds 30 days.':'Reject this payment?'))return;r=await sb.rpc('admin_payment_decide',{p_id:p.id,p_approve:p.approve});sum=(p.approve?'Approved':'Rejected')+' a plan payment (AI suggestion)'}
+ else if(a.type==='plan_extend'){const amt=+prompt('Amount received (₹), 0 if free extension','299');if(!(amt>=0))return;if(!confirm('Extend plan by '+p.days+' days?'))return;r=await sb.rpc('admin_extend',{p_owner:p.owner_id,p_days:p.days,p_amount:amt});sum='Extended a plan by '+p.days+' days, ₹'+amt+' (AI suggestion)'}
+ else if(a.type==='coupon_create'){if(!confirm('Create coupon '+p.code+'?'))return;const till=new Date(Date.now()+p.days_valid*864e5).toISOString().slice(0,10);r=await sb.rpc('admin_coupon_save',{p:{code:p.code,kind:p.kind,value:p.value,min_total:p.min_total,max_off:p.max_off,valid_till:till,max_uses:p.max_uses,per_user:1,active:true,note:p.note||''}});sum='Created coupon '+p.code+' (AI suggestion)'}
+ else return;
+ if(r.error){toast('Failed: '+r.error.message);return}
+ a.done='Done ✓'+(typeof r.data==='string'&&r.data!=='ok'?' '+r.data:'');logAI(a.type,sum,p);drawChat()}
+async function reviewQueues(){const b=$('#ai_rvb'),box=$('#ai_rv');b.disabled=true;b.textContent='Reviewing...';
+ try{const [d,q]=await Promise.all([aiCall({action:'review'}),sb.rpc('admin_ai_queues')]);const Q=q.data||{riders:[],payments:[]};
+  if(!d.items||!d.items.length){box.innerHTML='<div class="s" style="margin:8px 0">Nothing is waiting for approval ✓</div>'}
+  else box.innerHTML=d.items.map(it=>{const r=it.kind==='rider'?(Q.riders||[]).find(x=>x.id===it.id):(Q.payments||[]).find(x=>x.id===it.id);if(!r)return '';
+   const col=it.verdict==='approve'?'#16a34a':it.verdict==='reject'?'#dc2626':'#f59e0b';
+   const head=it.kind==='rider'?'🛵 '+esc(r.name)+' · '+esc(r.phone)+'<div class="s">'+esc(r.area||'')+' · '+esc(r.email||'')+'</div>':'💳 '+esc(r.shop)+' · '+inr(r.amount)+' · UTR '+esc(r.utr)+'<div class="s">'+ago(r.created_at)+'</div>';
+   return '<div class="t" style="margin:8px 0"><div class="chip" style="background:'+col+'">'+esc(it.verdict.toUpperCase())+' · '+esc(it.risk)+' risk</div><b style="font-size:16px;display:block;margin-top:6px">'+head+'</b><div>'+esc(it.reason)+'</div>'+(it.signals.length?'<ul class="sg">'+it.signals.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>':'')
+    +(it.kind==='rider'?'<button class="b ok sm" data-rd="'+esc(r.id)+'" data-ok="1" type="button">Approve</button><button class="b g sm" data-rd="'+esc(r.id)+'" data-ok="0" type="button">Block</button>':'<div class="s">Match this UTR and amount in your bank/UPI app before approving.</div><button class="b ok sm" data-pd="'+esc(r.id)+'" data-ok="1" type="button">✅ Matched, approve</button><button class="b g sm" data-pd="'+esc(r.id)+'" data-ok="0" type="button">❌ Reject</button>')+'</div>'}).join('');
+  b.textContent='Review again'}catch(e){toast(e.message);b.textContent='Try again'}b.disabled=false}
+async function decideRider(id,ok){if(!confirm(ok?'Approve this delivery partner? They will get a Rider ID.':'Block this delivery partner?'))return;const x=await sb.rpc('admin_rider_set',{p_id:id,p_status:ok?'approved':'blocked'});if(x.error)return toast('Failed: '+x.error.message);logAI('rider_decide',(ok?'Approved':'Blocked')+' a delivery partner (AI review)',{id});toast(ok?'Approved. Rider ID: '+x.data:'Blocked');reviewQueues()}
+async function decidePay(id,ok){if(!confirm(ok?'Matched in bank/UPI app? Approving adds 30 days to the plan.':'Reject this payment?'))return;const x=await sb.rpc('admin_payment_decide',{p_id:id,p_approve:ok});if(x.error)return toast('Failed: '+x.error.message);logAI('payment_decide',(ok?'Approved':'Rejected')+' a plan payment (AI review)',{id});toast(x.data);reviewQueues()}
+let AICAT=null;
+async function scanCatalog(){const o=$('#ai_sh').value;if(!o)return toast('Choose a shop first');const b=$('#ai_cb'),box=$('#ai_cr');b.disabled=true;b.textContent='Scanning...';
+ try{const d=await aiCall({action:'catalog',owner_id:o});AICAT=d;
+  if(!d.fixes.length&&!d.duplicates.length)box.innerHTML='<div class="s" style="margin-top:8px">'+esc(d.note||'Catalog looks clean ✓')+'</div>';
+  else box.innerHTML='<div class="s" style="margin-top:8px">'+esc(d.shop)+': tick what to apply.</div>'
+   +d.fixes.map((f,i)=>'<label class="ck"><input type="checkbox" data-k="f'+i+'" checked> <span><b>'+esc(f.old_name)+'</b> → <b>'+esc(f.new_name)+'</b><div class="s">'+esc(f.reason)+'</div></span></label>').join('')
+   +d.duplicates.map((x,i)=>'<label class="ck"><input type="checkbox" data-k="d'+i+'" checked> <span>Hide duplicate <b>'+esc(x.hide_name)+'</b> (keep <b>'+esc(x.keep_name)+'</b>)<div class="s">'+esc(x.reason)+'</div></span></label>').join('')
+   +'<button class="b ok" id="ai_ap" type="button">Apply selected</button>';
+  b.textContent='Scan again'}catch(e){toast(e.message);b.textContent='Try again'}b.disabled=false}
+async function applyCatalog(){if(!AICAT)return;const on=k=>{const c=document.querySelector('#ai_cr [data-k="'+k+'"]');return c&&c.checked};
+ const jobs=[];AICAT.fixes.forEach((f,i)=>{if(on('f'+i))jobs.push(['admin_item_rename',{p_id:f.id,p_name:f.new_name}])});AICAT.duplicates.forEach((x,i)=>{if(on('d'+i))jobs.push(['admin_item_hide',{p_id:x.hide_id}])});
+ if(!jobs.length)return toast('Nothing selected');if(!confirm('Apply '+jobs.length+' change(s) to '+AICAT.shop+'?'))return;
+ let ok=0,bad=0;for(const [fn,a] of jobs){const r=await sb.rpc(fn,a);if(r.error)bad++;else ok++}
+ logAI('catalog','Catalog clean-up for '+AICAT.shop+': '+ok+' change(s) applied');toast(ok+' applied'+(bad?', '+bad+' failed':''));$('#ai_cr').innerHTML='<div class="pos" style="margin-top:8px">'+ok+' change(s) applied ✓</div>';AICAT=null}
+async function draftOnboard(i){const x=AIOB[i],box=$('#ai_obr'+i);if(!x||!box)return;box.innerHTML='<div class="s">Writing...</div>';
+ try{const d=await aiCall({action:'onboard',name:x.name,missing:obMissing(x)});
+  box.innerHTML='<textarea id="ai_msg_'+i+'" rows="5" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:15px system-ui">'+esc(d.message)+'</textarea><button class="b g sm" data-cp="'+i+'" type="button">Copy</button><a class="b g sm" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(d.message)+'">WhatsApp</a>'}
+ catch(e){box.innerHTML='<div class="err">'+esc(e.message)+'</div>'}}
+
 async function pPayout(){
  const r=await sb.rpc('admin_payouts');need(r,'kwiknook-online-pay.sql');const d=r.data||{},po=d.payouts||[],rf=d.refunds||[];
- $('#pane').innerHTML='<div class="c"><h2>Online payment ka hisaab</h2><div class="s">Grahak ka online paisa pehle aapke Razorpay account me aata hai. Order deliver hone par dukaan ka saaman-paisa aur delivery boy ki fee yahan "dena baaki" me aati hai. Aap bank/UPI se dete ho, phir "Chuka diya" dabate ho.</div></div>'
-  +'<div class="c"><h2>Dena baaki</h2>'+(po.length?'<table><tr><th>Kisko</th><th>Rakam</th><th></th></tr>'+po.map(x=>'<tr><td><b>'+esc(x.name)+'</b><div class="s">'+(x.kind==='shop'?'Dukaan':'Delivery boy')+' · '+x.orders+' order'+(x.phone?' · '+esc(x.phone):'')+'</div><div class="s">'+(x.upi?'UPI: <b>'+esc(x.upi)+'</b>':'<span style="color:#d33">UPI ID nahi diya hai</span>')+'</div></td><td><b>'+inr(x.owed)+'</b></td><td>'+(x.upi?'<a class="b" style="display:inline-block;text-decoration:none;margin:0 0 6px" href="upi://pay?pa='+encodeURIComponent(x.upi)+'&pn='+encodeURIComponent(x.name)+'&am='+Number(x.owed).toFixed(2)+'&cu=INR&tn='+encodeURIComponent('Kwiknook payout')+'">📲 UPI se pay karo</a><br>':'')+'<button class="b g" data-pk="'+esc(x.kind)+'" data-pp="'+esc(x.party)+'" type="button">Chuka diya</button></td></tr>').join('')+'</table>':'<div class="s">Kuch baaki nahi.</div>')+'</div>'
-  +'<div class="c"><h2>Refund baaki</h2><div class="s">Online-paid order cancel hua. Grahak ko paisa wapas dena hai.</div>'+(rf.length?'<table>'+rf.map(x=>'<tr><td><b>'+esc(x.customer_name||'Grahak')+'</b><div class="s">'+esc(x.phone||'')+'</div></td><td><b>'+inr(x.amount_paise/100)+'</b></td><td><button class="b" data-rf="'+esc(x.order_id)+'" type="button">Refund karo</button></td></tr>').join('')+'</table>':'<div class="s" style="margin-top:6px">Koi refund baaki nahi.</div>')+'</div>';
+ $('#pane').innerHTML='<div class="c"><h2>Online payment ledger</h2><div class="s">Customers online payments first land in your Razorpay account. When an order is delivered, the shop share and the rider delivery fee appear here under Due. Pay them by bank/UPI, then tap Mark paid.</div></div>'
+  +'<div class="c"><h2>Due to pay</h2>'+(po.length?'<table><tr><th>Who</th><th>Amount</th><th></th></tr>'+po.map(x=>'<tr><td><b>'+esc(x.name)+'</b><div class="s">'+(x.kind==='shop'?'Shop':'Delivery partner')+' · '+x.orders+' orders'+(x.phone?' · '+esc(x.phone):'')+'</div><div class="s">'+(x.upi?'UPI: <b>'+esc(x.upi)+'</b>':'<span style="color:#d33">No UPI ID provided</span>')+'</div></td><td><b>'+inr(x.owed)+'</b></td><td>'+(x.upi?'<a class="b" style="display:inline-block;text-decoration:none;margin:0 0 6px" href="upi://pay?pa='+encodeURIComponent(x.upi)+'&pn='+encodeURIComponent(x.name)+'&am='+Number(x.owed).toFixed(2)+'&cu=INR&tn='+encodeURIComponent('Kwiknook payout')+'">📲 Pay via UPI</a><br>':'')+'<button class="b g" data-pk="'+esc(x.kind)+'" data-pp="'+esc(x.party)+'" type="button">Mark paid</button></td></tr>').join('')+'</table>':'<div class="s">Nothing due.</div>')+'</div>'
+  +'<div class="c"><h2>Refunds due</h2><div class="s">An online-paid order was cancelled. Refund the customer.</div>'+(rf.length?'<table>'+rf.map(x=>'<tr><td><b>'+esc(x.customer_name||'Customer')+'</b><div class="s">'+esc(x.phone||'')+'</div></td><td><b>'+inr(x.amount_paise/100)+'</b></td><td><button class="b" data-rf="'+esc(x.order_id)+'" type="button">Refund</button></td></tr>').join('')+'</table>':'<div class="s" style="margin-top:6px">No refunds due.</div>')+'</div>';
  $('#pane').onclick=async e=>{const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.pk){if(!confirm('Is ko paisa de diya hai?'))return;const x=await sb.rpc('admin_payout_settle',{p_kind:t.dataset.pk,p_party:t.dataset.pp});toast(x.error?'Nahi hua':'Hisaab saaf ✓');render()}
-  else if(t.dataset.rf){if(!confirm('Razorpay se grahak ko refund bhejna hai?'))return;t.disabled=true;
+  if(t.dataset.pk){if(!confirm('Have you paid this?'))return;const x=await sb.rpc('admin_payout_settle',{p_kind:t.dataset.pk,p_party:t.dataset.pp});toast(x.error?'Failed':'Settled ✓');render()}
+  else if(t.dataset.rf){if(!confirm('Send a refund to the customer via Razorpay?'))return;t.disabled=true;
    const x=await sb.functions.invoke('kwiknook-order-pay',{body:{action:'refund',order_id:t.dataset.rf}});
-   if(x.error){let m='';try{m=(await x.error.context.json()).error}catch(_){}t.disabled=false;return toast('Refund nahi hua: '+(m||'dobara try karo'))}
-   toast('Refund bhej diya ✓');render()}}}
+   if(x.error){let m='';try{m=(await x.error.context.json()).error}catch(_){}t.disabled=false;return toast('Refund failed: '+(m||'try again'))}
+   toast('Refund sent ✓');render()}}}
 async function pOffers(){
  const [g,cl]=await Promise.all([sb.rpc('admin_growth'),sb.rpc('admin_coupon_list')]);need(g,'kwiknook-growth.sql');need(cl,'kwiknook-growth.sql');
  const gd=g.data||{},cs=cl.data||[],sub=gd.subsidy||[];
  const txt=c=>(c.kind==='pct'?Number(c.value)+'%':inr(c.value))+(Number(c.min_total)>0?' · min '+inr(c.min_total):'')+(c.max_off?' · max '+inr(c.max_off):'');
- $('#pane').innerHTML='<div class="c"><h2>Referral aur Wallet</h2><div class="s">Dost ka pehla order deliver hote hi dono ko bonus wallet me jaata hai. Discount ka paisa Kwiknook deta hai, dukaan ko poora paisa milta hai.</div><div class="f" style="margin-top:8px"><div><label>Referral bonus (₹, dono ko)</label><input id="gRef" type="number" inputmode="decimal" min="0" value="'+esc(gd.ref_bonus)+'"></div><div><label>Order me wallet kitne % tak</label><input id="gPct" type="number" inputmode="decimal" min="0" max="100" value="'+esc(gd.wallet_pct)+'"></div></div><button class="b" id="gSave" type="button">Save karo</button><div class="s" style="margin-top:8px">Grahakon ke wallet me kul: <b>'+inr(gd.wallet_total)+'</b></div><label style="display:block;margin-top:12px"><input type="checkbox" id="gGoogle" style="width:auto"'+(gd.google_on?' checked':'')+'> Customer app me "Google se login" button dikhao</label><div class="s">Pehle Supabase me Google provider chalu karna zaroori hai, tabhi ise on karo.</div></div>'
-  +'<div class="c"><h2>Grahak ke wallet me paisa daalo</h2><div class="f"><div><label>Grahak ka email</label><input id="wEm" type="email"></div><div><label>Rakam ₹ (max 5000)</label><input id="wAm" type="number" inputmode="decimal"></div></div><input id="wNo" placeholder="Wajah (jaise Diwali offer)"><button class="b" id="wGo" type="button">Credit karo</button></div>'
-  +'<div class="c"><h2>Naya coupon</h2><div class="f"><div><label>Code (A-Z, 0-9)</label><input id="cCode" maxlength="20" style="text-transform:uppercase"></div><div><label>Kism</label><select id="cKind"><option value="pct">% chhoot</option><option value="flat">₹ chhoot</option></select></div><div><label>Kitna (% ya ₹)</label><input id="cVal" type="number" inputmode="decimal"></div><div><label>Kam se kam order ₹</label><input id="cMin" type="number" inputmode="decimal"></div><div><label>Zyada se zyada chhoot ₹</label><input id="cMax" type="number" inputmode="decimal"></div><div><label>Kab tak (tarikh)</label><input id="cTill" type="date"></div><div><label>Kul kitni baar</label><input id="cUses" type="number" inputmode="numeric"></div><div><label>Ek grahak kitni baar</label><input id="cPer" type="number" inputmode="numeric" value="1"></div></div><input id="cNote" placeholder="Chhota note (grahak ko dikhega)" maxlength="100"><button class="b" id="cSave" type="button">Coupon banao</button></div>'
-  +'<div class="c"><h2>Coupons</h2>'+(cs.length?'<table><tr><th>Code</th><th>Chhoot</th><th>Use</th><th></th></tr>'+cs.map(c=>'<tr><td><b>'+esc(c.code)+'</b>'+(c.active?'':' <span class="s">(band)</span>')+'<div class="s">'+esc(c.note||'')+(c.valid_till?' · '+esc(c.valid_till):'')+'</div></td><td>'+txt(c)+'</td><td>'+c.used+(c.max_uses?'/'+c.max_uses:'')+'</td><td><button class="b g" data-ct="'+esc(c.code)+'" type="button">'+(c.active?'Band':'Chalu')+'</button> <button class="b g" data-cd="'+esc(c.code)+'" type="button">Hatao</button></td></tr>').join('')+'</table>':'<div class="s">Abhi koi coupon nahi.</div>')+'</div>'
-  +'<div class="c"><h2>Dukaan ko dena baaki</h2><div class="s">Coupon/wallet discount jo grahak ko mila, wo dukaan ko Kwiknook se milna hai (sirf deliver hue order). Dukaan ko dene ke baad "Chuka diya" dabao.</div>'+(sub.length?'<table>'+sub.map(x=>'<tr><td>'+esc(x.shop)+'</td><td><b>'+inr(x.owed)+'</b></td><td><button class="b g" data-sd="'+esc(x.owner_id)+'" type="button">Chuka diya</button></td></tr>').join('')+'</table>':'<div class="s" style="margin-top:6px">Kuch baaki nahi.</div>')+'</div>';
- $('#gSave').onclick=async()=>{const x=await sb.rpc('admin_set_growth',{p_ref_bonus:Number($('#gRef').value),p_wallet_pct:Number($('#gPct').value)});const y=await sb.rpc('admin_set_flag',{p_google:$('#gGoogle').checked});toast(x.error||y.error?'Nahi hua: '+((x.error||y.error).message):'Save ho gaya ✓')};
- $('#wGo').onclick=async()=>{const x=await sb.rpc('admin_wallet_credit',{p_email:$('#wEm').value,p_amount:Number($('#wAm').value),p_note:$('#wNo').value});toast(x.error?'Nahi hua: '+x.error.message:x.data==='ok'?'Wallet me paisa chala gaya ✓':x.data);if(x.data==='ok'){$('#wEm').value='';$('#wAm').value='';$('#wNo').value=''}};
+ $('#pane').innerHTML='<div class="c"><h2>Referral & Wallet</h2><div class="s">When a friend’s first order is delivered, both get a wallet bonus. Kwiknook pays for the discount; the shop receives the full amount.</div><div class="f" style="margin-top:8px"><div><label>Referral bonus (₹, each)</label><input id="gRef" type="number" inputmode="decimal" min="0" value="'+esc(gd.ref_bonus)+'"></div><div><label>Max % of an order payable by wallet</label><input id="gPct" type="number" inputmode="decimal" min="0" max="100" value="'+esc(gd.wallet_pct)+'"></div></div><button class="b" id="gSave" type="button">Save</button><div class="s" style="margin-top:8px">Total in customer wallets: <b>'+inr(gd.wallet_total)+'</b></div><label style="display:block;margin-top:12px"><input type="checkbox" id="gGoogle" style="width:auto"'+(gd.google_on?' checked':'')+'> Show the Continue with Google button in the customer app</label><div class="s">Enable the Google provider in Supabase first, then turn this on.</div></div>'
+  +'<div class="c"><h2>Add money to a customer wallet</h2><div class="f"><div><label>Customer email</label><input id="wEm" type="email"></div><div><label>Amount ₹ (max 5000)</label><input id="wAm" type="number" inputmode="decimal"></div></div><input id="wNo" placeholder="Reason (e.g. Diwali offer)"><button class="b" id="wGo" type="button">Add credit</button></div>'
+  +'<div class="c"><h2>New coupon</h2><div class="f"><div><label>Code (A-Z, 0-9)</label><input id="cCode" maxlength="20" style="text-transform:uppercase"></div><div><label>Type</label><select id="cKind"><option value="pct">% off</option><option value="flat">₹ off</option></select></div><div><label>Value (% or ₹)</label><input id="cVal" type="number" inputmode="decimal"></div><div><label>Minimum order ₹</label><input id="cMin" type="number" inputmode="decimal"></div><div><label>Maximum discount ₹</label><input id="cMax" type="number" inputmode="decimal"></div><div><label>Valid until</label><input id="cTill" type="date"></div><div><label>Total uses</label><input id="cUses" type="number" inputmode="numeric"></div><div><label>Uses per customer</label><input id="cPer" type="number" inputmode="numeric" value="1"></div></div><input id="cNote" placeholder="Short note (shown to customers)" maxlength="100"><button class="b" id="cSave" type="button">Create coupon</button></div>'
+  +'<div class="c"><h2>Coupons</h2>'+(cs.length?'<table><tr><th>Code</th><th>Discount</th><th>Used</th><th></th></tr>'+cs.map(c=>'<tr><td><b>'+esc(c.code)+'</b>'+(c.active?'':' <span class="s">(off)</span>')+'<div class="s">'+esc(c.note||'')+(c.valid_till?' · '+esc(c.valid_till):'')+'</div></td><td>'+txt(c)+'</td><td>'+c.used+(c.max_uses?'/'+c.max_uses:'')+'</td><td><button class="b g" data-ct="'+esc(c.code)+'" type="button">'+(c.active?'Turn off':'Turn on')+'</button> <button class="b g" data-cd="'+esc(c.code)+'" type="button">Delete</button></td></tr>').join('')+'</table>':'<div class="s">No coupons yet.</div>')+'</div>'
+  +'<div class="c"><h2>Owed to shops</h2><div class="s">Coupon and wallet discounts given to customers are repaid to shops by Kwiknook (delivered orders only). After paying a shop, tap Mark paid.</div>'+(sub.length?'<table>'+sub.map(x=>'<tr><td>'+esc(x.shop)+'</td><td><b>'+inr(x.owed)+'</b></td><td><button class="b g" data-sd="'+esc(x.owner_id)+'" type="button">Mark paid</button></td></tr>').join('')+'</table>':'<div class="s" style="margin-top:6px">Nothing due.</div>')+'</div>';
+ $('#gSave').onclick=async()=>{const x=await sb.rpc('admin_set_growth',{p_ref_bonus:Number($('#gRef').value),p_wallet_pct:Number($('#gPct').value)});const y=await sb.rpc('admin_set_flag',{p_google:$('#gGoogle').checked});toast(x.error||y.error?'Failed: '+((x.error||y.error).message):'Saved ✓')};
+ $('#wGo').onclick=async()=>{const x=await sb.rpc('admin_wallet_credit',{p_email:$('#wEm').value,p_amount:Number($('#wAm').value),p_note:$('#wNo').value});toast(x.error?'Failed: '+x.error.message:x.data==='ok'?'Credit added ✓':x.data);if(x.data==='ok'){$('#wEm').value='';$('#wAm').value='';$('#wNo').value=''}};
  $('#cSave').onclick=async()=>{const p={code:$('#cCode').value.trim().toUpperCase(),kind:$('#cKind').value,value:$('#cVal').value,min_total:$('#cMin').value,max_off:$('#cMax').value,valid_till:$('#cTill').value,max_uses:$('#cUses').value,per_user:$('#cPer').value,note:$('#cNote').value,active:true};
-  if(!p.code||!p.value)return toast('Code aur kitna chhoot bharo');const x=await sb.rpc('admin_coupon_save',{p});if(x.error)return toast('Nahi hua: '+(/check constraint/i.test(x.error.message)?'Code sirf A-Z/0-9, % 100 se kam':x.error.message));toast('Coupon ban gaya ✓');render()};
+  if(!p.code||!p.value)return toast('Enter a code and a value');const x=await sb.rpc('admin_coupon_save',{p});if(x.error)return toast('Failed: '+(/check constraint/i.test(x.error.message)?'Code: A-Z and 0-9 only; percent must be under 100':x.error.message));toast('Coupon created ✓');render()};
  $('#pane').onclick=async e=>{const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.cd){if(!confirm('Coupon '+t.dataset.cd+' hatana hai?'))return;const x=await sb.rpc('admin_coupon_del',{p_code:t.dataset.cd});toast(x.error?'Nahi hua':'Hat gaya');render()}
-  else if(t.dataset.ct){const c=cs.find(z=>z.code===t.dataset.ct);const x=await sb.rpc('admin_coupon_save',{p:{code:c.code,kind:c.kind,value:c.value,min_total:c.min_total,max_off:c.max_off,valid_till:c.valid_till,max_uses:c.max_uses,per_user:c.per_user,note:c.note,active:!c.active}});toast(x.error?'Nahi hua':'Ho gaya ✓');render()}
-  else if(t.dataset.sd){if(!confirm('Is dukaan ko paisa de diya?'))return;const x=await sb.rpc('admin_subsidy_settle',{p_owner:t.dataset.sd});toast(x.error?'Nahi hua':'Hisaab saaf ✓');render()}}}
+  if(t.dataset.cd){if(!confirm('Delete coupon '+t.dataset.cd+'?'))return;const x=await sb.rpc('admin_coupon_del',{p_code:t.dataset.cd});toast(x.error?'Failed':'Deleted');render()}
+  else if(t.dataset.ct){const c=cs.find(z=>z.code===t.dataset.ct);const x=await sb.rpc('admin_coupon_save',{p:{code:c.code,kind:c.kind,value:c.value,min_total:c.min_total,max_off:c.max_off,valid_till:c.valid_till,max_uses:c.max_uses,per_user:c.per_user,note:c.note,active:!c.active}});toast(x.error?'Failed':'Done ✓');render()}
+  else if(t.dataset.sd){if(!confirm('Have you paid this shop?'))return;const x=await sb.rpc('admin_subsidy_settle',{p_owner:t.dataset.sd});toast(x.error?'Failed':'Settled ✓');render()}}}
 async function pRules(){
  const r=await sb.rpc('delivery_rules');need(r,'kwiknook-delivery-rules.sql');const d=r.data||{};
- $('#pane').innerHTML='<div class="c"><h2>Delivery fee ke niyam</h2><div class="s">Poori delivery fee delivery boy ko jaati hai. Pickup par fee nahi lagti. Naye orders par lagega.</div><div class="f" style="margin-top:8px">'
+ $('#pane').innerHTML='<div class="c"><h2>Delivery fee rules</h2><div class="s">The full delivery fee goes to the rider. Pickup orders have no fee. Applies to new orders.</div><div class="f" style="margin-top:8px">'
   +DR.map(([k,l])=>'<div><label>'+l+'</label><input data-dr="'+k+'" type="number" inputmode="decimal" min="0" value="'+esc(d[k]==null?'':d[k])+'"></div>').join('')+'</div>'
-  +'<label style="display:block;margin-top:10px"><input type="checkbox" id="drNight" style="width:auto"'+(d.night_on?' checked':'')+'> Raat ka extra chalu</label>'
-  +'<label style="display:block;margin-top:6px"><input type="checkbox" id="drRain" style="width:auto"'+(d.rain_on?' checked':'')+'> Tez baarish / tyohaar ka extra abhi chalu</label>'
-  +'<button class="b" id="drSave" type="button">Save karo</button></div>';
+  +'<label style="display:block;margin-top:10px"><input type="checkbox" id="drNight" style="width:auto"'+(d.night_on?' checked':'')+'> Late-night extra on</label>'
+  +'<label style="display:block;margin-top:6px"><input type="checkbox" id="drRain" style="width:auto"'+(d.rain_on?' checked':'')+'> Heavy rain / festival extra on now</label>'
+  +'<button class="b" id="drSave" type="button">Save</button></div>';
  $('#drSave').onclick=async()=>{const p={};document.querySelectorAll('[data-dr]').forEach(i=>{if(i.value!=='')p[i.dataset.dr]=Number(i.value)});
   p.night_on=$('#drNight').checked;p.rain_on=$('#drRain').checked;
-  const x=await sb.rpc('admin_set_rules',{p});toast(x.error?'Nahi hua: '+x.error.message:(x.data==='ok'?'Niyam save ho gaye ✓':x.data))}}
+  const x=await sb.rpc('admin_set_rules',{p});toast(x.error?'Failed: '+x.error.message:(x.data==='ok'?'Rules saved ✓':x.data))}}
 
 (async()=>{
- if(!(await lib()))return E('Internet check karo, page dobara kholo.');
+ if(!(await lib()))return E('Check your internet and reload the page.');
  sb=supabase.createClient(U,K);
  try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'admin.html'}).catch(()=>{})}catch(e){}
  if(!matchMedia('(display-mode: standalone)').matches){$('#inst').style.display='block';
-  $('#instBtn').onclick=async()=>{if(window.__ip){window.__ip.prompt();window.__ip=null}else toast('Chrome ke menu (⋮) me "Install app" ya "Add to Home screen" dabao')}}
+  $('#instBtn').onclick=async()=>{if(window.__ip){window.__ip.prompt();window.__ip=null}else toast('In the Chrome menu (⋮) tap Install app or Add to Home screen')}}
  start()})();
 </script></body></html>
