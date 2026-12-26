@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hi"><head><meta charset="utf-8">
+<html lang="hi"><head><meta charset="utf-8"><script>window.KW_MIXED=true</script><script src="kwiknook-i18n.js?v=1" defer></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0a0c14">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
@@ -161,6 +161,7 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 <div class="card"><h2>Dukaan aur AI</h2>
 <div class="row"><input id="cShop" placeholder="Dukaan ka naam"><input id="cFn" placeholder="AI function ka naam (rapid-task)"></div>
 <div class="row"><button class="btn" id="bSave">Save karo</button><button class="btn g" id="bTest">AI connection test</button></div></div>
+<div class="card"><h2>🌐 Language</h2><p class="small">Choose the language for the whole app.</p><button class="btn" data-kwlang type="button">Change language</button></div>
 <div class="card" id="grCard"><h2>🚀 Growth &amp; offers</h2><div id="grBox" class="small">Loading...</div></div>
 <div class="card"><h2>Online store</h2><p class="small" style="margin-bottom:10px">Stock me jis item par "Online" tick karoge, wahi grahak ko dikhega.</p>
 <div class="row"><input id="stSlug" placeholder="Store ka naam (english, jaise meri-dukaan)"><input id="stPhone" placeholder="Dukaan ka phone"></div>
@@ -195,12 +196,12 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 <div id="billView"><div class="paper"><div id="billBody"></div>
 <div class="row noprint" style="margin-top:14px"><button class="btn" id="bvWa" type="button">WhatsApp par bhejo</button><button class="btn g" id="bvPrint" type="button" style="color:#111;border-color:#999">Print / PDF</button><button class="btn g" id="bvClose" type="button" style="color:#111;border-color:#999">Band karo</button></div></div></div>
 <div id="toast"></div>
-<script src="nova.js?v=46"></script><script>
+<script src="nova.js?v=52"></script><script>
 (function(){var d=document.getElementById('dbg');if(!d)return;var errs=[];
 window.addEventListener('error',function(e){errs.push(e.message||'error');show()});
 window.addEventListener('unhandledrejection',function(e){errs.push(String(e.reason&&e.reason.message||e.reason));show()});
 function show(){d.innerHTML=st()+(errs.length?'<br>Error: '+errs.join(' | '):'')}
-function st(){return 'Page v51 | JS: '+(window.NOVA_JS||'<b>PURANI/NAHI MILI</b>')+' | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
+function st(){return 'Page v52 | JS: '+(window.NOVA_JS||'<b>PURANI/NAHI MILI</b>')+' | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
 setTimeout(show,800);setTimeout(show,3000);})();
 </script>
 </body></html>
