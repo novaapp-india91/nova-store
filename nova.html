@@ -65,17 +65,17 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 
 <div id="auth"><div class="card">
 <img src="icon-192.png" class="lg" alt="Kwiknook"><div class="logo">Kwiknook</div>
-<p class="small" style="text-align:center;margin-bottom:16px">Apni dukaan me login karo</p>
+<p class="small" style="text-align:center;margin-bottom:16px">Log in to your shop</p>
 <form id="fAuth">
 <input id="aE" type="email" placeholder="Email" autocomplete="email" required>
-<input id="aP" type="password" placeholder="Password (kam se kam 6 akshar)" autocomplete="current-password" minlength="6" required>
-<details id="dCfg"><summary>Supabase connection</summary>
+<input id="aP" type="password" placeholder="Password (min 6 characters)" autocomplete="current-password" minlength="6" required>
+<details id="dCfg" style="display:none"><summary>Supabase connection</summary>
 <input id="aU" placeholder="Supabase URL (https://xxxx.supabase.co)"><input id="aK" placeholder="Supabase key (sb_publishable... ya eyJ...)">
 </details>
-<div id="dbg" style="font-size:12px;margin:8px 0;color:#f5a;word-break:break-word">Jaanch: chal rahi hai...</div><div class="row"><button class="btn" id="bLogin" type="submit">Login</button><button class="btn g" id="bSign" type="button">Naya account</button></div>
-<div class="row" style="margin:2px 0 6px"><button class="btn g" id="bOtp" type="button" style="width:100%">📧 OTP se login / naya account (bina password)</button></div>
-<div class="row" style="margin:2px 0 6px"><a class="btn g" href="delivery.html" style="width:100%;text-align:center;text-decoration:none">🛵 Delivery boy banna hai? Yahan request bhejo</a></div>
-<div class="row" style="margin:2px 0 6px"><button class="btn g" id="bForgot" type="button" style="width:100%">🔑 Password bhool gaye?</button></div>
+<div id="dbg" style="font-size:13px;margin:8px 0;min-height:4px;color:#f5a;word-break:break-word"></div><div class="row"><button class="btn" id="bLogin" type="submit">Login</button><button class="btn g" id="bSign" type="button">Sign up</button></div>
+<div class="row" style="display:none"><button class="btn g" id="bOtp" type="button" style="width:100%">📧 OTP se login / naya account (bina password)</button></div>
+<div class="row" style="display:none"><a class="btn g" href="delivery.html" style="width:100%;text-align:center;text-decoration:none">🛵 Delivery boy banna hai? Yahan request bhejo</a></div>
+<div class="row" style="margin:2px 0 6px"><button class="btn g" id="bForgot" type="button" style="width:100%">Forgot password?</button></div>
 <div id="npBox" style="display:none"><p class="small" style="margin-bottom:8px">OTP sahi tha ✓ Ab naya password rakho (kam se kam 6 akshar):</p><input id="nP" type="password" autocomplete="new-password" placeholder="Naya password" style="width:100%;margin-bottom:8px"><input id="nP2" type="password" autocomplete="new-password" placeholder="Naya password dobara" style="width:100%;margin-bottom:10px"><div class="row"><button class="btn" id="bNpGo" type="button">Naya password set karo</button></div></div>
 <div id="otpBox" style="display:none"><input id="oC" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Email me aaya OTP likho" style="width:100%;margin-bottom:10px"><div class="row"><button class="btn" id="bOtpGo" type="button">OTP se andar jao</button></div></div>
 </form></div></div>
@@ -200,7 +200,7 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 (function(){var d=document.getElementById('dbg');if(!d)return;var errs=[];
 window.addEventListener('error',function(e){errs.push(e.message||'error');show()});
 window.addEventListener('unhandledrejection',function(e){errs.push(String(e.reason&&e.reason.message||e.reason));show()});
-function show(){d.innerHTML=st()+(errs.length?'<br>Error: '+errs.join(' | '):'')}
+function show(){var bad=errs.length||!window.NOVA_JS||typeof supabase==='undefined'||!navigator.onLine;if(bad)d.innerHTML=st()+(errs.length?'<br>Error: '+errs.join(' | '):'');}
 function st(){return 'Page v52 | JS: '+(window.NOVA_JS||'<b>PURANI/NAHI MILI</b>')+' | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
 setTimeout(show,800);setTimeout(show,3000);})();
 </script>
