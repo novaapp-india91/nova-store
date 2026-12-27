@@ -5,7 +5,7 @@
 if(window.KW)return;
 var FN='https://aaaqdkgmmuuretlxglzh.supabase.co/functions/v1/kwiknook-translate',PK='sb_publishable_wdxUiJ5ENY1rL7ecW-9n5w_ITgYp7Ja';
 var LANGS=[['en','English','English'],['hi','हिन्दी','Hindi'],['bn','বাংলা','Bengali'],['te','తెలుగు','Telugu'],['mr','मराठी','Marathi'],['ta','தமிழ்','Tamil'],['ur','اردو','Urdu'],['gu','ગુજરાતી','Gujarati'],['kn','ಕನ್ನಡ','Kannada'],['ml','മലയാളം','Malayalam'],['or','ଓଡ଼ିଆ','Odia'],['pa','ਪੰਜਾਬੀ','Punjabi'],['as','অসমীয়া','Assamese'],['ne','नेपाली','Nepali'],['ar','العربية','Arabic'],['fa','فارسی','Persian'],['es','Español','Spanish'],['fr','Français','French'],['de','Deutsch','German'],['pt','Português','Portuguese'],['it','Italiano','Italian'],['nl','Nederlands','Dutch'],['pl','Polski','Polish'],['uk','Українська','Ukrainian'],['ru','Русский','Russian'],['tr','Türkçe','Turkish'],['id','Bahasa Indonesia','Indonesian'],['ms','Bahasa Melayu','Malay'],['fil','Filipino','Filipino'],['vi','Tiếng Việt','Vietnamese'],['th','ไทย','Thai'],['zh','简体中文','Chinese'],['ja','日本語','Japanese'],['ko','한국어','Korean'],['si','සිංහල','Sinhala'],['sw','Kiswahili','Swahili']];
-var RTL={ar:1,ur:1,fa:1},MIXED=!!window.KW_MIXED,LK='kwik_lang',SK='kwik_tr_';
+var RTL={ar:1,ur:1,fa:1},MIXED=!!window.KW_MIXED,LK='kwik_lang',SK='kwik_tr2_';
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 function known(c){return LANGS.some(function(l){return l[0]===c})}
 function detect(){var n=((navigator.languages&&navigator.languages[0])||navigator.language||'en').toLowerCase().split('-')[0];if(n==='tl')n='fil';if(n==='no'||n==='nb')n='en';return known(n)?n:'en'}
@@ -15,16 +15,19 @@ function mem(l){if(M[l])return M[l];var o={};try{o=JSON.parse(ls(SK+l)||'{}')}ca
 function persist(l){var s='';try{s=JSON.stringify(M[l])}catch(e){return}
  if(s.length>900000){var k=Object.keys(M[l]);k.slice(0,k.length>>1).forEach(function(x){delete M[l][x]});s=JSON.stringify(M[l])}
  ls(SK+l,s)}
-function tok(s){var n=[];var k=s.replace(/\d+(?:[.,]\d+)*/g,function(m){n.push(m);return'{'+(n.length-1)+'}'});return{k:k,n:n}}
+function tok(s){var n=[];var k=s.replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+|https?:\/\/\S+|\d+(?:[.,]\d+)*/g,function(m){n.push(m);return'{'+(n.length-1)+'}'});return{k:k,n:n}}
 function fill(t,n){return t.replace(/\{(\d+)\}/g,function(m,i){return n[+i]!==undefined?n[+i]:m})}
-function eligible(k){return /\p{L}{2}/u.test(k)&&k.length<=480&&!/@|https?:\/\/|^[\w.-]+\.(com|in|org|net|app)\b/i.test(k)}
+var SCR={hi:'\u0900-\u097F',mr:'\u0900-\u097F',ne:'\u0900-\u097F',bn:'\u0980-\u09FF',as:'\u0980-\u09FF',pa:'\u0A00-\u0A7F',gu:'\u0A80-\u0AFF',or:'\u0B00-\u0B7F',ta:'\u0B80-\u0BFF',te:'\u0C00-\u0C7F',kn:'\u0C80-\u0CFF',ml:'\u0D00-\u0D7F',si:'\u0D80-\u0DFF',th:'\u0E00-\u0E7F',ko:'\uAC00-\uD7AF\u1100-\u11FF',ja:'\u3040-\u30FF\u4E00-\u9FFF',zh:'\u4E00-\u9FFF',ar:'\u0600-\u06FF\u0750-\u077F',ur:'\u0600-\u06FF\u0750-\u077F',fa:'\u0600-\u06FF\u0750-\u077F',ru:'\u0400-\u04FF',uk:'\u0400-\u04FF'};
+/* true when the text only uses letters of the chosen language's script (Latin is always allowed for brand names) */
+function scriptOk(l,t){var r=SCR[l];var other=/[^\u0000-\u024F\u1E00-\u1EFF\u2000-\u2BFF\u3000-\u303F\uFF00-\uFFEF\s\d\p{P}\p{S}]/gu;var m=t.match(other);if(!m)return true;if(!r)return false;var ok=new RegExp('['+r+']','u');return m.every(function(c){return ok.test(c)})}
+function eligible(k){return /\p{L}{2}/u.test(k)&&k.length<=480}
 /* translate a string; returns null when not known yet (and queues it) */
 function lookup(raw){
  var m=/^(\s*)([\s\S]*?)(\s*)$/.exec(raw);if(!m[2])return null;
  if(m[2].length>480){var parts=m[2].split(/(\n+|(?<=[.!?\u0964])\s+)/),res=[],ok=true;for(var i=0;i<parts.length;i++){var p=parts[i];if(i%2||!/\p{L}/u.test(p)){res.push(p);continue}if(p.length>480){ok=false;continue}var r=lookup(p);if(r===null){if(/\p{L}/u.test(p))ok=false;res.push(p)}else res.push(r)}return ok?m[1]+res.join('')+m[3]:null}
  var t=tok(m[2].replace(/\s+/g,' '));if(!eligible(t.k))return null;
  var c=mem(lang)[t.k];
- if(c!==undefined)return m[1]+fill(c,t.n)+m[3];
+ if(c!==undefined&&scriptOk(lang,c))return m[1]+fill(c,t.n)+m[3];
  var f=FAIL[lang+'|'+t.k];if(!f||Date.now()-f>30000){Q[t.k]=1;sched()}
  return null}
 function needs(){return lang!=='en'||MIXED}
@@ -67,18 +70,19 @@ var tSrc=null,tShown=null;
 function doTitle(){var cur=document.title;if(tShown===null||cur!==tShown)tSrc=cur;var out=needs()?lookup(tSrc):null;if(out===null)out=tSrc;if(document.title!==out)document.title=out;tShown=out}
 /* batch + send */
 function sched(){clearTimeout(timer);timer=setTimeout(flush,120);bar(true)}
+function pick(keys){var b=[],n=0;for(var i=0;i<keys.length&&b.length<70;i++){n+=keys[i].length;if(n>11000)break;b.push(keys[i])}return b.length?b:[keys[0]]}
 function flush(){
  if(busy)return;var keys=Object.keys(Q);if(!keys.length){bar(false);return}
- var l=lang,batch=keys.slice(0,40);batch.forEach(function(k){delete Q[k]});busy=true;
+ var l=lang,batch=pick(keys);batch.forEach(function(k){delete Q[k]});busy=true;
  fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',apikey:PK,Authorization:'Bearer '+PK},body:JSON.stringify({lang:l,texts:batch})})
  .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
  .then(function(x){
   var out=x.j&&x.j.out;
   if(!x.ok||!out||out.length!==batch.length){batch.forEach(function(k){FAIL[l+'|'+k]=Date.now()});return}
-  var c=mem(l);batch.forEach(function(k,i){if(x.j.partial||!out[i])FAIL[l+'|'+k]=Date.now();else c[k]=out[i]});
+  var c=mem(l);batch.forEach(function(k,i){if(x.j.partial||!out[i]||!scriptOk(l,out[i]))FAIL[l+'|'+k]=Date.now();else c[k]=out[i]});
   persist(l);if(l===lang)scanAll()})
  .catch(function(){batch.forEach(function(k){FAIL[l+'|'+k]=Date.now()})})
- .then(function(){busy=false;if(Object.keys(Q).length)setTimeout(flush,60);else bar(false)})}
+ .then(function(){busy=false;if(Object.keys(Q).length)setTimeout(flush,60);else{bar(false);scanAll()}})}
 /* observer */
 var obs,pend=[],raf=0;
 function onMut(list){
