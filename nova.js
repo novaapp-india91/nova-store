@@ -1,4 +1,4 @@
-window.NOVA_JS='v53';
+window.NOVA_JS='v54';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const THK='nova_theme';
@@ -60,7 +60,7 @@ function render(){
  const ch=$('#chat');
  const pendHtml=pend?`<div class="m assistant"><b>Ye kaam karun?</b>\n${pend.map(a=>'• '+esc(descAct(a))).join('\n')}<div class="row" style="margin:10px 0 0"><button class="btn" data-pa="y">Haan, kar do</button><button class="btn g" data-pa="n">Nahi</button></div></div>`:'';
  const cq=(($('#chatQ')||{}).value||'').trim().toLowerCase(),msgs=cq?db.chat.filter(m=>String(m.t).toLowerCase().includes(cq)):db.chat;
- ch.innerHTML=(msgs.length?msgs.map(m=>`<div class="m ${m.r}">${esc(String(m.t).replace(/\*\*/g,''))}</div>`).join(''):cq?'<p class="empty">Is naam se koi chat nahi mili.</p>':'<p class="empty">Mujhse stock, bikri ya munafa ke baare me poochho, ya kaam bolo (jaise "2 chai bik gayi").</p>')+pendHtml;ch.scrollTop=ch.scrollHeight;
+ ch.innerHTML=(msgs.length?msgs.map(m=>`<div class="m ${m.r}" data-notr>${esc(String(m.t).replace(/\*\*/g,''))}</div>`).join(''):cq?'<p class="empty">Is naam se koi chat nahi mili.</p>':'<p class="empty">Mujhse stock, bikri ya munafa ke baare me poochho, ya kaam bolo (jaise "2 chai bik gayi").</p>')+pendHtml;ch.scrollTop=ch.scrollHeight;
  $('#cShop').value=db.shop;$('#cFn').value=db.cfg.fn;$('#who').textContent=user?('Login: '+user.email):'';
  $('#stSlug').value=db.store.slug||'';$('#stPhone').value=db.store.phone||'';$('#stBase').value=db.store.base||'';
  if(document.activeElement!==$('#nmArea'))$('#nmArea').value=db.store.area||'';
@@ -277,6 +277,11 @@ function descAct(a){const t=a.type;
  if(t==='sale')return'Bikri: '+a.name+' × '+a.qty;
  if(t==='expense')return'Kharcha ₹'+a.amount+': '+a.note;
  if(t==='order_status')return'Order ('+a.name+'): '+({confirmed:'Confirm',delivered:'Delivered',cancelled:'Cancel'}[a.to]||a.to);
+ if(t==='update_item')return'Change '+a.name+': '+['price','cost','qty','online','new_name'].filter(k=>a[k]!==undefined&&a[k]!=='').map(k=>k+' → '+a[k]).join(', ');
+ if(t==='delete_item')return'Remove product: '+a.name;
+ if(t==='khata')return(a.kind==='jama'?'Khata payment received ₹':'Khata credit ₹')+a.amount+': '+a.name;
+ if(t==='wholesale_request')return'Wholesale request: '+a.text;
+ if(t==='rename_shop')return'Rename shop to: '+a.name;
  return'Ek kaam'}
 function runAction(a){const t=a.type;
  if(t==='add_item'){const n=String(a.name||'').trim(),q=+a.qty,c=+a.cost,p=+a.price;
@@ -292,6 +297,19 @@ function runAction(a){const t=a.type;
   const ok=o=>(to==='confirmed'&&o.status==='new')||(to==='delivered'&&o.status==='confirmed')||(to==='cancelled'&&(o.status==='new'||o.status==='confirmed'));
   const o=[...db.orders].reverse().find(o=>o.name.toLowerCase().includes(nm)&&ok(o));
   if(!o)return'Is naam ka koi order nahi mila jo ye badlav le sake: '+a.name;setStatus(o.id,to);return o.name+' ka order: '+ST[to]}
+ if(t==='update_item'){const it=findItem(a.name);if(!it)return'Item not found: '+a.name;const up={};
+  if(a.price!==undefined&&a.price!==''&&+a.price>=0){it.price=+a.price;up.price=it.price}
+  if(a.cost!==undefined&&a.cost!==''&&+a.cost>=0){it.cost=+a.cost;up.cost=it.cost}
+  if(a.qty!==undefined&&a.qty!==''&&+a.qty>=0){it.qty=+a.qty;up.qty=it.qty}
+  if(typeof a.online==='boolean'){it.online=a.online;up.online=it.online}
+  if(a.new_name&&String(a.new_name).trim()){it.name=String(a.new_name).trim().slice(0,120);up.name=it.name}
+  if(!Object.keys(up).length)return'Nothing to change for '+it.name;save();render();cloud(sb&&sb.from('items').update(up).eq('id',it.id));return it.name+' updated'}
+ if(t==='delete_item'){const it=findItem(a.name);if(!it)return'Item not found: '+a.name;db.items=db.items.filter(i=>i.id!==it.id);save();render();cloud(sb&&sb.from('items').delete().eq('id',it.id));return it.name+' removed'}
+ if(t==='khata'){const n=String(a.name||'').trim(),amt=+a.amount,kind=a.kind==='jama'?'jama':'udhaar';if(!n||!(amt>0))return'Khata needs a customer name and amount';
+  khAdd(kind,n,'',amt,'AI');return(kind==='jama'?'Payment noted: ':'Credit noted: ')+n+' ₹'+amt}
+ if(t==='wholesale_request'){const tx=String(a.text||'').trim();if(tx.length<5)return'Please say what to source';
+  sb.rpc('ws_request_add',{p_body:tx,p_country:a.country||null}).then(r=>{if(r.data==='ok'&&typeof W!=='undefined')W.reqs=null});return'Wholesale request sent: '+tx}
+ if(t==='rename_shop'){const n=String(a.name||'').trim();if(!n)return'Shop name is empty';db.shop=n.slice(0,60);save();render();if(sb&&user){sb.auth.updateUser({data:{shop:db.shop}});if(db.store&&db.store.slug)cloud(sb.from('shops').update({name:db.shop}).eq('user_id',user.id))}return'Shop renamed to '+db.shop}
  return'Ye kaam samajh nahi aaya'}
 function say(role,t){db.chat.push({r:role,t});db.chat=db.chat.slice(-60);save();cloud(sb&&sb.from('chat_messages').insert({role,content:t}))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pa]');if(!b||!pend)return;
@@ -311,7 +329,7 @@ $('#fChat').onsubmit=async e=>{e.preventDefault();
  cloud(sb&&sb.from('chat_messages').insert({role:'user',content:v}));
  const s=stats(),t=day(),sold=db.sales.filter(x=>x.d===t).map(x=>x.name+' '+x.qty+' bika').join(', ')||'kuch nahi';
  const orders=db.orders.filter(o=>o.status==='new'||o.status==='confirmed').map(o=>o.name+' ('+ST[o.status]+'): '+o.items.map(i=>i.name+' x'+i.qty).join(', ')+' ₹'+o.total).join('; ')||'koi pending nahi';
- const ctx=`Zaroori: is app ka naam Kwiknook hai (pehle NOVA tha). Apne aap ko hamesha Kwiknook bolo, NOVA nahi. Dukaan: ${db.shop}. Stock: ${db.items.map(i=>i.name+': '+i.qty+' bacha, kharid bhav ₹'+i.cost+', bikri bhav ₹'+i.price).join('; ')||'khali'}. Aaj ki bikri ₹${s.rev}, aaj ka munafa ₹${s.net} (kharcha ghatakar). Aaj bika: ${sold}. Kam stock (5 ya kam bacha): ${db.items.filter(i=>i.qty<=5).map(i=>i.name).join(', ')||'koi nahi'}. Online orders (pending): ${orders}. Dukaan ke sawal ho to sirf isi data se jawab do, andaza mat lagao. Dukaan se alag sawal par aam jaankari se sikhao. ${ACT_RULES}`+(window.KW?KW.aiNote():'');
+ const ctx=`Zaroori: is app ka naam Kwiknook hai (pehle NOVA tha). Apne aap ko hamesha Kwiknook bolo, NOVA nahi. Dukaan: ${db.shop}. Stock: ${db.items.map(i=>i.name+': '+i.qty+' bacha, kharid bhav ₹'+i.cost+', bikri bhav ₹'+i.price).join('; ')||'khali'}. Aaj ki bikri ₹${s.rev}, aaj ka munafa ₹${s.net} (kharcha ghatakar). Aaj bika: ${sold}. Kam stock (5 ya kam bacha): ${db.items.filter(i=>i.qty<=5).map(i=>i.name).join(', ')||'koi nahi'}. Online orders (pending): ${orders}. Dukaan ke sawal ho to sirf isi data se jawab do, andaza mat lagao. Dukaan se alag sawal par aam jaankari se sikhao. ${ACT_RULES2}`;
  try{const rep=await ask(db.chat.filter(m=>!/^Ho gaya:|^Theek hai, kuch nahi/.test(m.t)).slice(-30).map(m=>({role:m.r,content:m.t})),ctx);
   const p=parseAct(rep);say('assistant',p.text||'Theek hai');
   if(p.acts&&p.acts.length)pend=p.acts}
@@ -976,11 +994,11 @@ $('#pscIn').onchange=async ev=>{
   const r=await sb.functions.invoke('kwiknook-product-scan',{body:{image:await blobB64(big),mime:'image/jpeg'}});
   if(r.error){let m=r.error.message;try{const j=await r.error.context.json();m=j.error||m}catch(e){}throw new Error(m)}
   const p=r.data&&r.data.product;if(!p||!p.name)throw new Error('Could not find a product in this photo. Try again with the front of the pack in good light.');
-  SC={photo:small,url:URL.createObjectURL(small),p};scanForm()}
+  SC={photo:small,url:URL.createObjectURL(small),p,remote:''};scanForm()}
  catch(err){box.innerHTML='<p class="small" style="color:var(--bad)">'+esc(err.message||err)+'</p>'}};
 function scanForm(){
  const p=SC.p,nm=((p.brand&&!p.name.toLowerCase().startsWith(p.brand.toLowerCase())?p.brand+' ':'')+p.name).trim();
- $('#pscBox').innerHTML='<div class="row" style="align-items:flex-start;flex-wrap:nowrap"><img class="scanph" src="'+SC.url+'" alt=""><div style="flex:1;min-width:0"><label class="small">Product name</label><input id="spN" value="'+esc(nm)+'"><label class="small">Net weight / volume</label><input id="spW" value="'+esc(p.net||'')+'" placeholder="e.g. 500 g"></div></div>'
+ $('#pscBox').innerHTML='<div class="row" style="align-items:flex-start;flex-wrap:nowrap">'+(SC.url?'<img class="scanph" src="'+esc(SC.url)+'" alt="">':'<div class="scanph" style="display:grid;place-items:center;font-size:30px">📦</div>')+'<div style="flex:1;min-width:0"><label class="small">Product name</label><input id="spN" value="'+esc(nm)+'"><label class="small">Net weight / volume</label><input id="spW" value="'+esc(p.net||'')+'" placeholder="e.g. 500 g"></div></div>'
   +'<div class="row"><div style="flex:1"><label class="small">MRP ₹</label><input id="spM" type="number" step="any" min="0" value="'+(p.mrp||'')+'"></div><div style="flex:1"><label class="small">Your selling price ₹</label><input id="spP" type="number" step="any" min="0" value="'+(p.mrp||'')+'"></div></div>'
   +'<div class="row"><div style="flex:1"><label class="small">Cost price ₹ (optional)</label><input id="spC" type="number" step="any" min="0"></div><div style="flex:1"><label class="small">Quantity in stock</label><input id="spQ" type="number" step="any" min="0" value="1"></div></div>'
   +'<label class="small">Barcode</label><input id="spB" value="'+esc(p.barcode||'')+'" inputmode="numeric">'
@@ -997,9 +1015,11 @@ async function scanSave(){
  let id;
  if(same){id=same.id;same.qty=(+same.qty||0)+qty;if(mrp)same.mrp=mrp;save();render();cloud(sb&&sb.from('items').update({qty:same.qty}).eq('id',id));toast('Already in stock: quantity increased')}
  else{id=uid();const it={id,name:nm,qty,cost,price,online:true};if(bc)it.barcode=bc;const loc=Object.assign({},it);if(mrp)loc.mrp=mrp;db.items.push(loc);save();render();cloud(sb&&sb.from('items').insert(it));toast('Product added ✓')}
- const sl=db.store&&db.store.slug;
- if(sl&&SC&&SC.photo){try{const r=await sb.storage.from('product-photos').upload(sl+'/'+id+'.jpg',SC.photo,{upsert:true,contentType:'image/jpeg',cacheControl:'60'});if(r.error)throw r.error;db.pv=db.pv||{};db.pv[id]=Date.now();save();render()}catch(e){toast('Product saved, but the photo could not be uploaded')}}
+  const sl=db.store&&db.store.slug;
+ let blob=SC&&SC.photo;if(!blob&&SC&&SC.remote){try{const r=await fetch(SC.remote);if(r.ok)blob=await r.blob()}catch(e){}}
+ if(sl&&blob){try{const r=await sb.storage.from('product-photos').upload(sl+'/'+id+'.jpg',blob,{upsert:true,contentType:'image/jpeg',cacheControl:'60'});if(r.error)throw r.error;db.pv=db.pv||{};db.pv[id]=Date.now();save();render()}catch(e){toast('Product saved, but the photo could not be uploaded')}}
  else if(!sl)toast('Product saved. Set your online store link in Settings to save photos.');
+ if(bc&&sb)sb.rpc('product_master_save',{p_barcode:bc,p_name:($('#spN').value||'').trim(),p_brand:SC&&SC.p.brand||null,p_net:w||null,p_mrp:mrp||null,p_cat:SC&&SC.p.category||null,p_photo:SC&&SC.remote||null}).then(()=>{},()=>{});
  SC=null;$('#pscBox').innerHTML=''}
 
 /* ---- Wholesale ---- */
@@ -1064,3 +1084,74 @@ document.addEventListener('click',async e=>{
   catch(err){$('#bzOut').textContent='Could not make the plan: '+(err.message||err)}b.disabled=false;return}});
 let wsT=0;document.addEventListener('input',e=>{if(e.target.id==='wsQ'){clearTimeout(wsT);const v=e.target.value;wsT=setTimeout(()=>{W.q=v;wsLoadCat().then(()=>{const i=$('#wsQ');if(i){i.focus();i.setSelectionRange(v.length,v.length)}})},350)}});
 document.addEventListener('change',e=>{if(e.target.id==='wsC'){W.country=e.target.value;wsLoadCat()}else if(e.target.id==='wsG'){W.cat=e.target.value;wsLoadCat()}});
+
+/* ================= v54: barcode scanner, product search, Blinkit-style profile ================= */
+$('#pfShare').onclick=async()=>{const u=location.href.split('#')[0],t='Kwiknook: run your shop from your phone';try{if(navigator.share)await navigator.share({title:'Kwiknook',text:t,url:u});else{await navigator.clipboard.writeText(u);toast('Link copied')}}catch(e){}};
+$('#pfOut').onclick=()=>$('#bOut').click();
+const OFFH=['world.openfoodfacts.org','world.openbeautyfacts.org','world.openproductsfacts.org'];
+async function getJ(u,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||6000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)return null;return await r.json()}catch(e){return null}finally{clearTimeout(t)}}
+const offP=(p,code)=>({barcode:code||p.code||'',name:String(p.product_name||'').trim(),brand:Array.isArray(p.brands)?p.brands[0]:String(p.brands||'').split(',')[0].trim(),net:String(p.quantity||'').trim(),mrp:0,category:'Other',photo_url:p.image_front_url||p.image_front_small_url||''});
+async function lookupCode(code){
+ code=String(code||'').replace(/\D/g,'');if(code.length<8)return toast('Enter a valid barcode number');
+ const box=$('#pscBox');box.innerHTML='<p class="small">Looking up '+esc(code)+'… ⏳</p>';
+ const loc=db.items.find(i=>i.barcode===code);
+ let p=null,src='';
+ if(sb){const r=await sb.rpc('product_lookup',{p_barcode:code});if(r.data&&r.data.name){p=r.data;src='shops'}}
+ if(!p){for(const h of OFFH){const j=await getJ('https://'+h+'/api/v2/product/'+code+'.json?fields=code,product_name,brands,quantity,image_front_url,image_front_small_url');
+   if(j&&j.status===1&&j.product&&String(j.product.product_name||'').trim()){p=offP(j.product,code);src='world';break}}}
+ if(!p){p={barcode:code,name:loc?loc.name:'',brand:'',net:'',mrp:loc&&loc.mrp||0,category:'Other',photo_url:''}}
+ SC={photo:null,url:p.photo_url||'',remote:p.photo_url||'',p};scanForm();
+ const n=document.createElement('p');n.className='small';n.style.marginTop='6px';
+ n.textContent=loc?'This product is already in your stock. Saving will add to its quantity.':src?'Product found. Check the details, set your price and save.':'This barcode is not in our database yet. Type the details once; the next shop will get them automatically.';
+ box.appendChild(n)}
+let bcS=null,bcT=null,bcZ=null,bcDone=false;
+function bcStop(){if(bcT){clearInterval(bcT);bcT=null}try{bcZ&&bcZ.reset()}catch(e){}bcZ=null;if(bcS){bcS.getTracks().forEach(t=>t.stop());bcS=null}try{$('#bcV').srcObject=null}catch(e){}$('#bcOv').classList.remove('on')}
+function bcFound(c){if(bcDone)return;bcDone=true;bcStop();lookupCode(c)}
+$('#bcX').onclick=bcStop;
+$('#bcOk').onclick=()=>{const c=($('#bcMan').value||'').replace(/\D/g,'');if(c.length<8)return $('#bcMsg').textContent='Enter at least 8 digits';bcFound(c)};
+$('#bcGo').onclick=async()=>{
+ if(!sb||!user)return toast('Please log in first');
+ bcDone=false;$('#bcMan').value='';$('#bcOv').classList.add('on');const m=$('#bcMsg'),v=$('#bcV');m.textContent='Opening camera…';
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){m.textContent='Camera is not available here. Type the barcode number below.';return}
+ try{bcS=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});v.srcObject=bcS;await v.play()}
+ catch(e){m.textContent='Camera did not open. Allow camera permission (tap the 🔒 in the address bar) or type the barcode below.';return}
+ m.textContent='Point the camera at the barcode';
+ if('BarcodeDetector' in window){let det;try{det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf']})}catch(e){det=new BarcodeDetector()}
+  let busy=false;bcT=setInterval(async()=>{if(busy||v.readyState<2)return;busy=true;try{const r=await det.detect(v);if(r&&r.length)bcFound(r[0].rawValue)}catch(e){}busy=false},250)}
+ else{try{if(typeof ZXing==='undefined')await loadScript('https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js');
+   bcS.getTracks().forEach(t=>t.stop());bcS=null;bcZ=new ZXing.BrowserMultiFormatReader();
+   bcZ.decodeFromVideoDevice(undefined,'bcV',r=>{if(r)bcFound(r.getText())}).catch(e=>m.textContent='Scanner failed: '+e.message)}
+  catch(e){m.textContent='Scanner could not start. Type the barcode below.'}}};
+/* search by name: our shops + catalog + Open Food Facts (world database) */
+let PS=[],psTm=0,psSeq=0;
+$('#psQ').oninput=e=>{clearTimeout(psTm);const q=e.target.value.trim();if(q.length<3){$('#psList').innerHTML='';return}psTm=setTimeout(()=>psRun(q),350)};
+async function psRun(q){
+ const my=++psSeq,list=$('#psList');list.innerHTML='<p class="small">Searching…</p>';
+ const enc=encodeURIComponent(q);
+ const [r,s1]=await Promise.all([sb?sb.rpc('product_search',{p_q:q}):{data:[]},getJ('https://search.openfoodfacts.org/search?q='+enc+'&page_size=8&fields=code,product_name,brands,quantity,image_front_small_url',7000)]);
+ let off=[];
+ if(s1&&Array.isArray(s1.hits))off=s1.hits.map(h=>offP(h,h.code));
+ else{const s2=await getJ('https://world.openfoodfacts.org/cgi/search.pl?search_terms='+enc+'&search_simple=1&action=process&json=1&page_size=8&fields=code,product_name,brands,quantity,image_front_small_url',7000);if(s2&&Array.isArray(s2.products))off=s2.products.map(h=>offP(h,h.code))}
+ if(my!==psSeq)return;
+ const mine=Array.isArray(r.data)?r.data.map(x=>({barcode:x.barcode||'',name:x.name,brand:x.brand||'',net:x.net||'',mrp:x.mrp||0,category:x.category||'Other',photo_url:x.photo_url||'',src:x.src})):[];
+ const seen=new Set();PS=[...mine,...off.map(x=>({...x,src:'world'}))].filter(x=>x.name&&!seen.has((x.barcode||x.name).toLowerCase())&&seen.add((x.barcode||x.name).toLowerCase())).slice(0,16);
+ list.innerHTML=PS.length?PS.map((x,i)=>'<div class="psr" data-ps="'+i+'">'+(x.photo_url?'<img loading="lazy" src="'+esc(x.photo_url)+'" alt="">':'<div class="ph">📦</div>')+'<div><b>'+esc(x.name)+'</b><span class="small">'+esc([x.brand,x.net].filter(Boolean).join(' · ')||(x.src==='catalog'?'Common product':''))+'</span></div><span class="tag">'+(x.src==='world'?'World':x.src==='shops'?'Shops':'Catalog')+'</span></div>').join(''):'<p class="small">No match. Try the barcode scanner, or add it by typing below.</p>'}
+document.addEventListener('click',e=>{const r=e.target.closest('[data-ps]');if(!r||!$('#psList').contains(r))return;const x=PS[+r.dataset.ps];if(!x)return;
+ $('#psList').innerHTML='';$('#psQ').value='';
+ if(x.barcode)return lookupCode(x.barcode);
+ SC={photo:null,url:'',remote:'',p:{name:x.name,brand:'',net:'',mrp:0,barcode:'',category:x.category||'Other'}};scanForm()});
+
+/* ---- AI: can do everything in the app; answers in the language the user writes ---- */
+const ACT_RULES2=`You can do everything in this shop app for the owner. When the owner wants data changed, write a short reply saying what you will do, then on a new last line write ONLY: ACTION: [ ... ] (valid JSON list, max 10). Action types:
+{"type":"add_item","name":"","qty":0,"cost":0,"price":0} new product;
+{"type":"add_stock","name":"","qty":0} increase stock of an existing product;
+{"type":"update_item","name":"existing product","price":0,"cost":0,"qty":0,"online":true,"new_name":""} change any of these fields (only include the ones to change; qty sets the exact stock);
+{"type":"delete_item","name":""} remove a product;
+{"type":"sale","name":"","qty":0} record a sale (for a bill with several products send several sale actions);
+{"type":"expense","note":"","amount":0} record an expense;
+{"type":"khata","name":"customer","amount":0,"kind":"udhaar"} credit given to a customer (kind "jama" when the customer paid money back);
+{"type":"order_status","name":"customer name","to":"confirmed"} (to: confirmed, delivered or cancelled);
+{"type":"wholesale_request","text":"what to source","country":""} send a sourcing request to the Kwiknook wholesale team;
+{"type":"rename_shop","name":""} change the shop name.
+Use product names exactly as in the stock list. If information is missing (for example the price of a new product) do not write ACTION, ask first. For normal questions do not write ACTION. You can also write anything the owner needs: offers, WhatsApp messages, product descriptions, price plans, festival ideas, reports from the data you were given, and plans to grow the shop.
+LANGUAGE: always reply in the same language and script the owner writes in (Hindi, Hinglish, English, Gujarati, Tamil, Arabic, any language). If they write Hindi in English letters, reply the same way.`;

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>window.KW_MIXED=true</script><script src="kwiknook-i18n.js?v=1" defer></script>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>window.KW_MIXED=true</script><script src="kwiknook-i18n.js?v=3" defer></script>
 <title>Kwiknook Delivery Boy</title>
 <link rel="manifest" href="manifest-delivery.json"><link rel="icon" href="icon-d-192.png"><link rel="apple-touch-icon" href="icon-d-192.png">
 <meta name="theme-color" content="#0f1318"><meta name="mobile-web-app-capable" content="yes">
@@ -75,7 +75,7 @@ function applyView(email){$('#top').textContent=email;V('<div class="c"><h2>Deli
 function dash(me){
  $('#top').textContent='';
  V('<div class="c"><div class="s">Namaste</div><div class="big">'+esc(me.name)+'</div><div class="s">Aapki Boy ID</div><div class="id">'+esc(me.rider_code)+'</div><div class="s">Ab tak deliver: <b>'+me.delivered+'</b> · Kamai (delivery charge): <b>'+inr(me.earned)+'</b></div>'
- +'<button class="b '+(me.on_duty?'ok':'')+'" id="du">'+(me.on_duty?'✅ Duty chalu (band karo)':'Duty shuru karo')+'</button><button class="b g" id="lo">Logout</button><div style="margin-top:6px"><button class="b" id="pnOn">🔔 Notification chalu karo</button><button class="b g" id="pnTest">Test</button></div><div class="s" id="pnMsg"></div><div class="s" style="margin-top:8px">'+(me.on_duty?'Naye order aapko apne aap milenge. Page khula rakho.':'Duty chalu karoge tabhi order milenge.')+'</div></div><div id="cash"></div><div id="jobs"></div>');
+ +'<button class="b '+(me.on_duty?'ok':'')+'" id="du">'+(me.on_duty?'✅ Duty chalu (band karo)':'Duty shuru karo')+'</button><button class="b g" data-kwlang type="button">🌐 Language</button><button class="b g" id="lo">Logout</button><div style="margin-top:6px"><button class="b" id="pnOn">🔔 Notification chalu karo</button><button class="b g" id="pnTest">Test</button></div><div class="s" id="pnMsg"></div><div class="s" style="margin-top:8px">'+(me.on_duty?'Naye order aapko apne aap milenge. Page khula rakho.':'Duty chalu karoge tabhi order milenge.')+'</div></div><div id="cash"></div><div id="jobs"></div>');
  $('#lo').onclick=out;
  $('#pnOn').onclick=async()=>{const m=$('#pnMsg');m.textContent='Chalu ho raha hai...';try{const r=await pnEnable('delivery.html');m.textContent=r==='ok'?'✅ Is phone par notification chalu hai. Naye kaam par ping aayegi. Agar na aaye to Chrome ki battery "Unrestricted" karo.':r}catch(e){m.textContent='Nahi hua: '+(e.message||e)}};
  $('#pnTest').onclick=async()=>{const m=$('#pnMsg');const r=await sb.rpc('push_test');m.textContent=r.error?r.error.message:(r.data?'Test bhej diya, 5-10 second me aayega.':'Pehle "Notification chalu karo" dabao.')};

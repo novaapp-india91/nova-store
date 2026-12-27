@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="kwiknook-i18n.js?v=1" defer></script>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="kwiknook-i18n.js?v=3" defer></script>
 <title>Kwiknook Admin</title>
 <link rel="manifest" href="manifest-admin.json"><link rel="icon" href="icon-a-192.png"><link rel="apple-touch-icon" href="icon-a-192.png">
 <meta name="theme-color" content="#1a0b14"><meta name="mobile-web-app-capable" content="yes"><meta name="robots" content="noindex,nofollow">
@@ -121,7 +121,7 @@ async function pRiders(){
 const DR=[['base_fee','Base fee (₹)'],['base_km','Base fee covers up to (km)'],['per_km','Then per km (₹)'],['max_km','Maximum delivery distance (km)'],['free_above','Free delivery above (₹, 0 = off)'],['small_below','Small order below (₹)'],['small_fee','Small order extra (₹)'],['night_fee','Late-night extra (₹)'],['night_from','Night starts (hour, 0-23)'],['night_to','Night ends (hour, 0-23)'],['rain_fee','Rain extra (₹)'],['cash_limit','Rider cash limit (₹, 0 = off)']];
 /* ---------- AI control center (suggest-only: every action needs your confirm) ---------- */
 let AIMSG=[];
-const aiCall=async body=>{if(body.messages&&window.KW&&KW.lang!=='en'){body={...body,messages:body.messages.map((m,i,a)=>i===a.length-1&&m.role==='user'?{...m,content:String(m.content).slice(0,1400)+KW.aiNote()}:m)}}const r=await sb.functions.invoke('kwiknook-admin-ai',{body});
+const aiCall=async body=>{const r=await sb.functions.invoke('kwiknook-admin-ai',{body});
  if(r.error){let m='';try{m=(await r.error.context.json()).error}catch(_){}
   throw new Error(m||(/not found|404|Failed to send/i.test(r.error.message||'')?'AI function is not deployed yet (kwiknook-admin-ai)':r.error.message||'AI request failed'))}
  if(r.data&&r.data.error)throw new Error(r.data.error);return r.data};
@@ -271,7 +271,7 @@ async function pRules(){
   +DR.map(([k,l])=>'<div><label>'+l+'</label><input data-dr="'+k+'" type="number" inputmode="decimal" min="0" value="'+esc(d[k]==null?'':d[k])+'"></div>').join('')+'</div>'
   +'<label style="display:block;margin-top:10px"><input type="checkbox" id="drNight" style="width:auto"'+(d.night_on?' checked':'')+'> Late-night extra on</label>'
   +'<label style="display:block;margin-top:6px"><input type="checkbox" id="drRain" style="width:auto"'+(d.rain_on?' checked':'')+'> Heavy rain / festival extra on now</label>'
-  +'<button class="b" id="drSave" type="button">Save</button></div>';
+  +'<button class="b" id="drSave" type="button">Save</button></div><div class="c"><h2>🌐 Language</h2><div class="s">Language of this app.</div><button class="b" data-kwlang type="button">Change language</button></div>';
  $('#drSave').onclick=async()=>{const p={};document.querySelectorAll('[data-dr]').forEach(i=>{if(i.value!=='')p[i.dataset.dr]=Number(i.value)});
   p.night_on=$('#drNight').checked;p.rain_on=$('#drRain').checked;
   const x=await sb.rpc('admin_set_rules',{p});toast(x.error?'Failed: '+x.error.message:(x.data==='ok'?'Rules saved ✓':x.data))}}
