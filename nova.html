@@ -34,6 +34,13 @@ input,select{background:var(--in);border:1px solid var(--line);color:var(--text)
 .btn.g{background:none;border:1px solid var(--line);color:var(--text)}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:400}
+.tile{display:grid;gap:4px;text-align:left;cursor:pointer;color:var(--text);font:inherit}.tile i{font-style:normal;font-size:26px}.tile span{color:var(--mute);font-size:12px}.tile:hover{border-color:var(--gold)}
+.wsp{display:flex;gap:12px;align-items:flex-start;border-top:1px solid var(--line);padding:12px 0}.wsp:first-child{border-top:0}.wsp>div:first-child{flex:1;min-width:0}.wsp b{display:block}.wsp .small{display:block}
+.qty{display:flex;align-items:center;gap:6px}.qty button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--in);color:var(--text);font-size:16px;cursor:pointer}.qty b{min-width:26px;text-align:center}
+.tag{display:inline-block;font-size:11px;border-radius:999px;padding:2px 8px;border:1px solid var(--line);color:var(--mute);margin-left:6px}.tag.ok{color:var(--ok);border-color:var(--ok)}
+#wsBox textarea,#pscBox input,#wsBox select{width:100%;margin-bottom:8px}textarea{background:var(--in);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px;font:inherit}
+.wsbar{position:sticky;bottom:70px;background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:12px;margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.scanph{width:96px;height:96px;border-radius:12px;object-fit:cover;background:var(--in);border:1px solid var(--line)}
 .low{color:var(--bad)}.pos{color:var(--ok)}
 .x{background:none;border:0;color:var(--mute);cursor:pointer;font-size:16px}
 canvas{width:100%;height:220px;display:block}
@@ -82,7 +89,7 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 
 <nav>
 <div class="logo">Kwiknook</div>
-<button data-v="home" class="on">Overview</button><button data-v="stock">Stock</button><button data-v="bill">Bill</button><button data-v="sales">Bikri</button><button data-v="exp">Kharcha</button><button data-v="orders">Orders</button><button data-v="khata">Khata</button><button data-v="wallet">Wallet</button><button data-v="ai">AI Assistant</button><button data-v="set">Settings</button>
+<button data-v="home" class="on">🏠 Home</button><button data-v="stock">📦 Stock</button><button data-v="orders">🧾 Orders</button><button data-v="ws">🌐 Wholesale</button><button data-v="profile">👤 Profile</button>
 </nav>
 <main>
 <section id="home" class="on">
@@ -98,6 +105,9 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 </section>
 
 <section id="stock"><h1>Stock</h1>
+<div class="card" id="pscCard"><h2>📷 Scan a product</h2><p class="small">Take a photo of the pack. Name, net weight, MRP and photo are filled in for you.</p>
+<label class="btn" style="display:inline-block">Open camera<input id="pscIn" type="file" accept="image/*" capture="environment" hidden></label>
+<div id="pscBox" style="margin-top:12px"></div></div>
 <div class="card" id="catCard"><h2>📦 Add from catalog</h2><p class="small">Tick common products and set your price. No typing needed.</p><button class="btn" id="catOpen" type="button">Browse catalog</button><div id="catBox" style="display:none;margin-top:10px"></div></div>
 <div class="card"><form id="fItem" class="row">
 <input id="iN" placeholder="Item ka naam" required><input id="iQ" type="number" min="0" step="any" placeholder="Maatra" required>
@@ -156,6 +166,23 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 <form id="fChat" class="row"><input id="cIn" placeholder="Jaise: 2 chai bik gayi, ya Sugar 10 aur jodo..." autocomplete="off" required><button class="btn">Bhejo</button></form>
 <p class="small">AI stock, bikri, kharcha aur orders khud kar sakta hai. Badlav se pehle wo aapse "Haan" puchhta hai.</p></div></section>
 
+<section id="profile"><h1>Profile</h1>
+<div class="card" id="pfHead"></div>
+<div class="grid" id="pfGrid">
+<button class="card tile" data-go="bill" type="button"><i>🧾</i><b>Bill Book</b><span>Make bills, scan barcodes</span></button>
+<button class="card tile" data-go="sales" type="button"><i>💰</i><b>Sales</b><span>Daily sales and profit</span></button>
+<button class="card tile" data-go="exp" type="button"><i>📒</i><b>Expenses</b><span>Track shop expenses</span></button>
+<button class="card tile" data-go="khata" type="button"><i>📖</i><b>Digital Khata</b><span>Customer credit (udhaar)</span></button>
+<button class="card tile" data-go="wallet" type="button"><i>👛</i><b>Wallet</b><span>Earnings and payouts</span></button>
+<button class="card tile" data-go="ai" type="button"><i>✨</i><b>AI Assistant</b><span>Ask or do things by chat</span></button>
+<button class="card tile" data-go="set" type="button"><i>⚙️</i><b>Settings</b><span>Shop, language, alarms</span></button>
+</div></section>
+
+<section id="ws"><h1>Wholesale</h1>
+<p class="small" style="margin-bottom:12px">Buy in bulk from local and international suppliers. Start a new shop, restock, or import from another country.</p>
+<div class="chips" id="wsTabs"><button class="chip on" data-wt="cat" type="button">Catalog</button><button class="chip" data-wt="req" type="button">Find a product</button><button class="chip" data-wt="ord" type="button">My orders</button><button class="chip" data-wt="biz" type="button">Start a business</button></div>
+<div id="wsBox"></div></section>
+
 <section id="set"><h1>Settings</h1>
 <div class="card"><h2>Account</h2><p class="small" id="who" style="margin-bottom:12px"></p><button class="btn g" id="bAl"></button> <button class="btn g" id="bAlT">🔊 Alarm test</button> <button class="btn g" id="bPw">🔑 Password badlo</button> <button class="btn g" id="bOut">Logout</button></div>
 <div class="card"><h2>Dukaan aur AI</h2>
@@ -196,12 +223,12 @@ nav button.on{box-shadow:inset 0 2px var(--gold)}main{padding:18px 14px}h1{font-
 <div id="billView"><div class="paper"><div id="billBody"></div>
 <div class="row noprint" style="margin-top:14px"><button class="btn" id="bvWa" type="button">WhatsApp par bhejo</button><button class="btn g" id="bvPrint" type="button" style="color:#111;border-color:#999">Print / PDF</button><button class="btn g" id="bvClose" type="button" style="color:#111;border-color:#999">Band karo</button></div></div></div>
 <div id="toast"></div>
-<script src="nova.js?v=52"></script><script>
+<script src="nova.js?v=53"></script><script>
 (function(){var d=document.getElementById('dbg');if(!d)return;var errs=[];
 window.addEventListener('error',function(e){errs.push(e.message||'error');show()});
 window.addEventListener('unhandledrejection',function(e){errs.push(String(e.reason&&e.reason.message||e.reason));show()});
 function show(){var bad=errs.length||!window.NOVA_JS||typeof supabase==='undefined'||!navigator.onLine;if(bad)d.innerHTML=st()+(errs.length?'<br>Error: '+errs.join(' | '):'');}
-function st(){return 'Page v52 | JS: '+(window.NOVA_JS||'<b>PURANI/NAHI MILI</b>')+' | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
+function st(){return 'Page v53 | JS: '+(window.NOVA_JS||'<b>PURANI/NAHI MILI</b>')+' | Library: '+(typeof supabase!=='undefined'?'<b style="color:#6c6">OK</b>':'<b>NAHI MILI</b>')+' | Net: '+(navigator.onLine?'on':'off')}
 setTimeout(show,800);setTimeout(show,3000);})();
 </script>
 </body></html>
