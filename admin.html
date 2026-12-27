@@ -67,11 +67,13 @@ async function start(){
    const c=await sb.rpc('claim_admin');if(c.error)return E(/claim_admin|schema cache/i.test(c.error.message)?'Run nova-admin-claim.sql first':c.error.message);
    if(!c.data)return E('An admin already exists. Log in with that account.');start()};
  shell()}
+function admPush(){try{const g=history.state&&history.state.g;if(tab!=='stats'&&!g)history.pushState({g:1},'');else if(tab==='stats'&&g){history.back()}}catch(e){}}
+window.addEventListener('popstate',()=>{if(tab!=='stats'){tab='stats';shell()}});
 function shell(){
  const T=[['stats','📊 Overview'],['ai','🤖 AI'],['shops','🏪 Shops'],['pay','💳 Payments'],['riders','🛵 Riders'],['payout','💸 Payouts'],['offers','🎁 Offers'],['zs','🌍 Growth'],['ws','🌐 Wholesale'],['rules','⚙️ Rules']];
  V('<div class="tabs">'+T.map(([k,l])=>'<button data-t="'+k+'" class="'+(k===tab?'on':'')+'">'+l+'</button>').join('')+'<button id="lo" style="margin-left:auto">Log out</button></div><div id="pane"></div>');
  $('#lo').onclick=out;
- document.querySelectorAll('.tabs [data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('.tabs [data-t]').forEach(x=>x.classList.toggle('on',x===b));render()});
+ document.querySelectorAll('.tabs [data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;admPush();document.querySelectorAll('.tabs [data-t]').forEach(x=>x.classList.toggle('on',x===b));render()});
  render()}
 function render(){E('');$('#pane').onclick=null;const f={stats:pStats,ai:pAI,shops:pShops,pay:pPay,riders:pRiders,payout:pPayout,offers:pOffers,zs:pZS,ws:pWS,rules:pRules}[tab];$('#pane').innerHTML='<div class="s" style="padding:12px">Loading...</div>';f().catch(e=>{$('#pane').innerHTML='<div class="c">Could not load: '+esc(e.message||e)+'</div>'})}
 const need=(r,sql)=>{if(r.error)throw new Error(/schema cache|does not exist|Could not find/i.test(r.error.message)?'Run '+sql+' in Supabase first':r.error.message)};
@@ -142,7 +144,7 @@ async function pAI(){
   +'<div class="c"><h2>🧾 AI action log</h2>'+(log.length?'<table>'+log.map(x=>'<tr><td>'+esc(x.summary)+'<div class="s">'+ago(x.created_at)+'</div></td></tr>').join('')+'</table>':'<div class="s">No AI-assisted actions yet.</div>')+'</div>';
  drawChat();
  $('#pane').onclick=async e=>{
-  const g=e.target.closest('[data-go]');if(g){tab=g.dataset.go;shell();return}
+  const g=e.target.closest('[data-go]');if(g){tab=g.dataset.go;admPush();shell();return}
   const q=e.target.closest('[data-q]');if(q){$('#ai_in').value=q.dataset.q;sendChat();return}
   const ac=e.target.closest('[data-act]');if(ac){runAct(ac.dataset.act,ac.dataset.m==='x');return}
   const rd=e.target.closest('[data-rd]');if(rd){decideRider(rd.dataset.rd,rd.dataset.ok==='1');return}

@@ -1155,3 +1155,9 @@ const ACT_RULES2=`You can do everything in this shop app for the owner. When the
 {"type":"rename_shop","name":""} change the shop name.
 Use product names exactly as in the stock list. If information is missing (for example the price of a new product) do not write ACTION, ask first. For normal questions do not write ACTION. You can also write anything the owner needs: offers, WhatsApp messages, product descriptions, price plans, festival ideas, reports from the data you were given, and plans to grow the shop.
 LANGUAGE: always reply in the same language and script the owner writes in (Hindi, Hinglish, English, Gujarati, Tamil, Arabic, any language). If they write Hindi in English letters, reply the same way.`;
+
+
+/* v54: phone Back button goes to Home first (then leaves the app) */
+(function(){const _s=show;let pop=0;
+ show=function(v){if(!pop){const g=history.state&&history.state.g;if(v==='home'){if(g){history.back();return}}else if(!g)try{history.pushState({g:1},'')}catch(e){}}return _s(v)};
+ window.addEventListener('popstate',()=>{pop=1;try{const o=$('#bcOv');if(o&&o.classList.contains('on'))bcStop();_s('home')}finally{pop=0}})})();
