@@ -1037,6 +1037,9 @@ async function wsLoadOrd(){const [o,r]=await Promise.all([sb.rpc('ws_my_orders')
 function cartN(){return Object.values(W.cart).reduce((a,x)=>a+x.qty,0)}
 function cartInr(){let t=0,ok=true;Object.values(W.cart).forEach(x=>{if(x.p.inr==null)ok=false;else t+=x.qty*x.p.inr});return ok?t:null}
 function wsDraw(){
+ if(W.role==='biz'){bizDraw();return}
+ $('#wsTabs').style.display='';$('#bzTabs').style.display='none';
+ if(W.tab==='bl'){blDraw();$$('#wsTabs .chip').forEach(b=>b.classList.toggle('on',b.dataset.wt==='bl'));return}
  $$('#wsTabs .chip').forEach(b=>b.classList.toggle('on',b.dataset.wt===W.tab));
  const box=$('#wsBox');
  if(W.tab==='cat'){
@@ -1062,7 +1065,7 @@ function wsDraw(){
 function rqList(){const e=$('#rqL');if(!e)return;e.innerHTML=(W.reqs||[]).map(r=>'<div class="card"><div>'+esc(r.body)+'</div><div class="small">'+(r.country?esc(r.country)+' · ':'')+new Date(r.created_at).toLocaleDateString('en-IN')+' · '+(r.status==='replied'?'Replied':'Open')+'</div>'+(r.reply?'<div style="margin-top:8px;padding:10px;border:1px solid var(--gold);border-radius:10px"><b>Kwiknook team:</b> '+esc(r.reply)+'</div>':'')+'</div>').join('')}
 document.addEventListener('click',async e=>{
  const t=e.target.closest('#wsTabs [data-wt],#wsBox [data-wt]');
- if(t){W.tab=t.dataset.wt;if(W.tab==='ord')W.orders=null;wsDraw();return}
+ if(t){W.tab=t.dataset.wt;if(W.tab==='ord')W.orders=null;if(W.tab==='bl')W.bl=null;wsDraw();return}
  if(!e.target.closest('#ws'))return;
  const pl=e.target.closest('[data-wp]'),mi=e.target.closest('[data-wm]');
  if(pl||mi){const id=(pl||mi).dataset.wp||(pl||mi).dataset.wm,p=W.items.find(x=>x.id===id);if(!p)return;const c=W.cart[id]||(W.cart[id]={p,qty:0});
@@ -1161,3 +1164,48 @@ LANGUAGE: always reply in the same language and script the owner writes in (Hind
 (function(){const _s=show;let pop=0;
  show=function(v){if(!pop){const g=history.state&&history.state.g;if(v==='home'){if(g){history.back();return}}else if(!g)try{history.pushState({g:1},'')}catch(e){}}return _s(v)};
  window.addEventListener('popstate',()=>{pop=1;try{const o=$('#bcOv');if(o&&o.classList.contains('on'))bcStop();_s('home')}finally{pop=0}})})();
+
+
+/* ================= v55: Wholesale Customer / Business roles ================= */
+W.role='buy';W.my=null;W.inq=null;W.bt='my';W.bl=null;W.edit=null;
+const BST={pending:['Waiting for approval',''],approved:['Live',' ok'],rejected:['Not approved',' low'],hidden:['Hidden','']};
+async function blLoad(){const r=await sb.rpc('ws_biz_catalog',{p_q:W.q||null,p_country:null,p_cat:null});W.bl=Array.isArray(r.data)?r.data:[];W.blSetup=!!(r.error&&/ws_biz/.test(r.error.message));wsDraw()}
+function blDraw(){const box=$('#wsBox');
+ if(W.bl===null){box.innerHTML='<p class="empty">Loading…</p>';blLoad();return}
+ if(W.blSetup){box.innerHTML='<div class="card"><p class="empty">Not set up yet. Run kwiknook-wholesale-biz.sql in Supabase.</p></div>';return}
+ box.innerHTML='<div class="card"><input id="blQ" type="search" placeholder="Search products from other businesses" value="'+esc(W.q)+'"></div>'+(W.bl.length?W.bl.map(p=>'<div class="card"><b>'+esc(p.name)+'</b><span class="small" style="display:block">'+esc([p.brand,p.pack].filter(Boolean).join(' · '))+'</span><span class="small" style="display:block">'+esc(p.shop_name||'Business')+' · '+esc([p.city,p.country].filter(Boolean).join(', '))+'</span>'+(p.about?'<div class="small" style="margin:4px 0">'+esc(p.about)+'</div>':'')+'<div style="margin-top:6px"><b>'+money(p.currency,p.price)+'</b> / '+esc(p.unit||'unit')+' <span class="small">· Min order '+p.moq+'</span></div>'+(p.mine?'<span class="small">Your product</span>':'<div class="row" style="margin-top:8px"><button class="btn" data-bq="'+p.id+'" type="button">Send inquiry</button></div>')+'<div id="bqf'+p.id+'"></div></div>').join(''):'<div class="card"><p class="empty">No products from businesses yet. Be the first: open the <b>Business</b> option and list your product.</p></div>')
+ +'<p class="small">Kwiknook connects you with the seller. Agree on price, quality and payment with the seller directly and check the goods before you pay.</p>'}
+async function bizLoad(){const [m,i]=await Promise.all([sb.rpc('ws_biz_my'),sb.rpc('ws_biz_inquiries')]);W.my=Array.isArray(m.data)?m.data:[];W.inq=Array.isArray(i.data)?i.data:[];W.bzSetup=!!((m.error&&/ws_biz/.test(m.error.message)));wsDraw()}
+function bizForm(p){p=p||{};const v=k=>esc(p[k]==null?'':p[k]);
+ return '<div class="card"><h2>'+(p.id?'Edit product':'List your product')+'</h2><p class="small" style="margin-bottom:8px">Any product you make, import or sell in bulk. Our team checks it, then other shops can see it.</p>'
+ +'<input id="bfN" placeholder="Product name" maxlength="120" value="'+v('name')+'"><input id="bfB" placeholder="Brand (optional)" value="'+v('brand')+'"><input id="bfC" placeholder="Category (for example Snacks)" value="'+v('category')+'"><input id="bfP" placeholder="Pack (for example 24 x 40 g)" value="'+v('pack')+'">'
+ +'<div class="row"><input id="bfPr" type="number" inputmode="decimal" placeholder="Price per unit" value="'+v('price')+'"><input id="bfCu" placeholder="Currency" maxlength="3" value="'+(p.currency||'INR')+'" style="max-width:90px"></div>'
+ +'<div class="row"><input id="bfU" placeholder="Unit (carton, kg, piece)" value="'+v('unit')+'"><input id="bfM" type="number" inputmode="numeric" placeholder="Minimum order" value="'+(p.moq||1)+'" style="max-width:130px"></div>'
+ +'<div class="row"><input id="bfCo" placeholder="Country" value="'+v('country')+'"><input id="bfCi" placeholder="City" value="'+v('city')+'"></div><textarea id="bfA" rows="3" maxlength="500" placeholder="About the product (optional)">'+v('about')+'</textarea>'
+ +'<div class="row"><button class="btn" id="bfSave" data-id="'+(p.id||'')+'" type="button">Submit for approval</button>'+(p.id?'<button class="btn g" data-bt="my" type="button">Cancel</button>':'')+'</div></div>'}
+function bizDraw(){
+ $('#wsTabs').style.display='none';$('#bzTabs').style.display='';$$('#bzTabs .chip').forEach(b=>b.classList.toggle('on',b.dataset.bt===W.bt));
+ const box=$('#wsBox');
+ if(W.my===null){box.innerHTML='<p class="empty">Loading…</p>';bizLoad();return}
+ if(W.bzSetup){box.innerHTML='<div class="card"><p class="empty">Not set up yet. Run kwiknook-wholesale-biz.sql in Supabase.</p></div>';return}
+ if(W.bt==='add'){box.innerHTML=bizForm(W.edit);return}
+ if(W.bt==='inq'){box.innerHTML=W.inq.length?W.inq.map(i=>'<div class="card"><b>'+esc(i.product)+'</b> <span class="small">× '+i.qty+'</span><div>'+esc(i.buyer||'Buyer')+' · <a href="tel:'+esc(i.phone)+'">'+esc(i.phone)+'</a></div>'+(i.msg?'<div class="small">'+esc(i.msg)+'</div>':'')+'<div class="small">'+new Date(i.at).toLocaleDateString('en-IN')+'</div></div>').join(''):'<div class="card"><p class="empty">No inquiries yet. Once your product is live, interested shops will contact you here.</p></div>';return}
+ box.innerHTML='<div class="row" style="margin-bottom:10px"><button class="btn" data-bt="add" data-new="1" type="button">➕ List a product</button></div>'+(W.my.length?W.my.map(p=>{const s=BST[p.status]||[p.status,''];return '<div class="card"><b>'+esc(p.name)+'</b> <span class="tag'+s[1]+'">'+s[0]+'</span><div class="small">'+esc([p.brand,p.pack].filter(Boolean).join(' · '))+'</div><div>'+money(p.currency,p.price)+' / '+esc(p.unit||'unit')+' <span class="small">· Min '+p.moq+' · '+p.inquiries+' inquiries</span></div>'+(p.admin_note?'<div class="small">Note from Kwiknook: '+esc(p.admin_note)+'</div>':'')+'<div class="row" style="margin-top:8px"><button class="btn g" data-be="'+p.id+'" type="button">Edit</button><button class="btn g" data-bd="'+p.id+'" type="button">Delete</button></div></div>'}).join(''):'<div class="card"><p class="empty">You have not listed any product. List your first product so other shops can buy from you.</p></div>')}
+document.addEventListener('click',async e=>{
+ const wr=e.target.closest('#wsRole [data-wr]');
+ if(wr){W.role=wr.dataset.wr;$$('#wsRole .chip').forEach(b=>b.classList.toggle('on',b===wr));if(W.role==='biz')W.my=null;wsDraw();return}
+ if(!e.target.closest('#ws'))return;
+ const bt=e.target.closest('[data-bt]');
+ if(bt){W.bt=bt.dataset.bt;if(bt.dataset.new||W.bt!=='add')W.edit=null;if(W.bt==='inq')W.my=null;wsDraw();return}
+ const be=e.target.closest('[data-be]');if(be){W.edit=(W.my||[]).find(x=>x.id===be.dataset.be)||null;W.bt='add';wsDraw();return}
+ const bd=e.target.closest('[data-bd]');if(bd){if(!confirm('Delete this product?'))return;const r=await sb.rpc('ws_biz_delete',{p_id:bd.dataset.bd});toast(r.data==='ok'?'Deleted':werr(r));W.my=null;wsDraw();return}
+ if(e.target.id==='bfSave'){const b=e.target;b.disabled=true;
+  const r=await sb.rpc('ws_biz_save',{p_id:b.dataset.id||null,p_shop:db.shop||null,p_name:$('#bfN').value,p_brand:$('#bfB').value,p_cat:$('#bfC').value,p_pack:$('#bfP').value,p_moq:parseInt($('#bfM').value)||1,p_unit:$('#bfU').value,p_cur:$('#bfCu').value||'INR',p_price:parseFloat($('#bfPr').value),p_country:$('#bfCo').value,p_city:$('#bfCi').value,p_about:$('#bfA').value});
+  b.disabled=false;if(r.data==='ok'){toast('Submitted. We will review it soon ✓');W.edit=null;W.bt='my';W.my=null;wsDraw()}else toast(werr(r));return}
+ const bq=e.target.closest('[data-bq]');
+ if(bq){const id=bq.dataset.bq,p=W.bl.find(x=>x.id===id),f=$('#bqf'+id);if(!p||!f)return;
+  f.innerHTML='<div style="margin-top:8px"><input id="bqQ'+id+'" type="number" inputmode="numeric" placeholder="Quantity (min '+p.moq+')" value="'+p.moq+'"><input id="bqN'+id+'" placeholder="Your name" value="'+esc(db.shop||'')+'"><input id="bqP'+id+'" type="tel" placeholder="Your phone number"><input id="bqM'+id+'" placeholder="Message (optional)"><button class="btn" data-bqs="'+id+'" type="button">Send</button></div>';return}
+ const bs=e.target.closest('[data-bqs]');
+ if(bs){const id=bs.dataset.bqs;bs.disabled=true;const r=await sb.rpc('ws_inquiry_send',{p_listing:id,p_qty:parseInt($('#bqQ'+id).value)||0,p_msg:$('#bqM'+id).value,p_name:$('#bqN'+id).value,p_phone:$('#bqP'+id).value});bs.disabled=false;
+  if(r.data==='ok'){toast('Inquiry sent ✓ The seller will call you');$('#bqf'+id).innerHTML='<p class="small">Inquiry sent.</p>'}else toast(werr(r));return}});
+document.addEventListener('input',e=>{if(e.target.id==='blQ'){clearTimeout(wsT);const v=e.target.value;wsT=setTimeout(()=>{W.q=v;sb.rpc('ws_biz_catalog',{p_q:v||null,p_country:null,p_cat:null}).then(r=>{W.bl=Array.isArray(r.data)?r.data:[];blDraw();const i=$('#blQ');if(i){i.focus();i.setSelectionRange(v.length,v.length)}})},350)}});
