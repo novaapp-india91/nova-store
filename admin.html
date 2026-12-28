@@ -70,12 +70,12 @@ async function start(){
 function admPush(){try{const g=history.state&&history.state.g;if(tab!=='stats'&&!g)history.pushState({g:1},'');else if(tab==='stats'&&g){history.back()}}catch(e){}}
 window.addEventListener('popstate',()=>{if(tab!=='stats'){tab='stats';shell()}});
 function shell(){
- const T=[['stats','📊 Overview'],['ai','🤖 AI'],['shops','🏪 Shops'],['pay','💳 Payments'],['riders','🛵 Riders'],['payout','💸 Payouts'],['offers','🎁 Offers'],['zs','🌍 Growth'],['ws','🌐 Wholesale'],['rules','⚙️ Rules']];
+ const T=[['stats','📊 Overview'],['ai','🤖 AI'],['team','🧑‍💼 AI Team'],['shops','🏪 Shops'],['pay','💳 Payments'],['riders','🛵 Riders'],['payout','💸 Payouts'],['offers','🎁 Offers'],['zs','🌍 Growth'],['ws','🌐 Wholesale'],['rules','⚙️ Rules']];
  V('<div class="tabs">'+T.map(([k,l])=>'<button data-t="'+k+'" class="'+(k===tab?'on':'')+'">'+l+'</button>').join('')+'<button id="lo" style="margin-left:auto">Log out</button></div><div id="pane"></div>');
  $('#lo').onclick=out;
  document.querySelectorAll('.tabs [data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;admPush();document.querySelectorAll('.tabs [data-t]').forEach(x=>x.classList.toggle('on',x===b));render()});
  render()}
-function render(){E('');$('#pane').onclick=null;const f={stats:pStats,ai:pAI,shops:pShops,pay:pPay,riders:pRiders,payout:pPayout,offers:pOffers,zs:pZS,ws:pWS,rules:pRules}[tab];$('#pane').innerHTML='<div class="s" style="padding:12px">Loading...</div>';f().catch(e=>{$('#pane').innerHTML='<div class="c">Could not load: '+esc(e.message||e)+'</div>'})}
+function render(){E('');$('#pane').onclick=null;const f={stats:pStats,ai:pAI,team:pTeam,shops:pShops,pay:pPay,riders:pRiders,payout:pPayout,offers:pOffers,zs:pZS,ws:pWS,rules:pRules}[tab];$('#pane').innerHTML='<div class="s" style="padding:12px">Loading...</div>';f().catch(e=>{$('#pane').innerHTML='<div class="c">Could not load: '+esc(e.message||e)+'</div>'})}
 const need=(r,sql)=>{if(r.error)throw new Error(/schema cache|does not exist|Could not find/i.test(r.error.message)?'Run '+sql+' in Supabase first':r.error.message)};
 
 async function pStats(){
@@ -278,6 +278,42 @@ async function pRules(){
  $('#drSave').onclick=async()=>{const p={};document.querySelectorAll('[data-dr]').forEach(i=>{if(i.value!=='')p[i.dataset.dr]=Number(i.value)});
   p.night_on=$('#drNight').checked;p.rain_on=$('#drRain').checked;
   const x=await sb.rpc('admin_set_rules',{p});toast(x.error?'Failed: '+x.error.message:(x.data==='ok'?'Rules saved ✓':x.data))}}
+
+
+/* ===== v56: AI Team (suggest-only agents; they write drafts, you decide) ===== */
+const AGENTS={
+ support:{ic:'🎧',name:'Support agent',d:'Paste a question from a shop or customer. It writes a polite reply.',ph:'Paste their message here',
+  pre:'Role: Kwiknook support agent. Reply to this message from a shop or customer in the same language they used. Be short, kind and clear. Do not promise refunds or money. If unsure, say our team will check. Message: '},
+ growth:{ic:'📣',name:'Growth agent',d:'Offers, WhatsApp and Instagram posts, festival campaigns.',ph:'What do you want? e.g. Instagram post for new year offer',
+  pre:'Role: Kwiknook growth agent. Write ready-to-post marketing content (caption, short WhatsApp message, hashtags) for a hyperlocal delivery and shop-management app in India. No false claims, no fake numbers. Request: '},
+ sourcing:{ic:'🌐',name:'Sourcing agent',d:'Reads open wholesale requests and drafts replies and supplier questions.',ph:'',auto:true,
+  pre:'Role: Kwiknook wholesale sourcing agent. For each request below write: (1) a short reply to the shop, (2) 3 questions to ask a supplier. Do not invent prices or supplier names. Requests: '},
+ ops:{ic:'📊',name:'Ops agent',d:'Today\'s report and what needs your attention.',ph:'',report:true}};
+async function agentAsk(role,text){const d=await aiCall({action:'chat',messages:[{role:'user',content:(AGENTS[role].pre+text).slice(0,1150)}]});return String(d.reply||'')}
+async function pTeam(){
+ const cards=Object.entries(AGENTS).map(([k,x])=>'<div class="c"><h2>'+x.ic+' '+x.name+'</h2><div class="s">'+x.d+'</div>'
+  +(x.ph?'<textarea id="ag_in_'+k+'" rows="3" maxlength="700" placeholder="'+x.ph+'"></textarea>':'')
+  +'<button class="b" data-ag="'+k+'" type="button">'+(x.auto?'Draft replies for open requests':x.report?'Get report':'Ask '+x.name)+'</button><div id="ag_out_'+k+'"></div></div>').join('');
+ $('#pane').innerHTML='<div class="c"><h2>🧑‍💼 AI Team</h2><div class="s">Your AI team writes drafts and reports. You read, edit and send. Agents never change data, send messages or move money by themselves.</div><button class="b" id="ag_meet" type="button">☀️ Start morning meeting</button><div id="ag_meet_out"></div></div>'+cards;
+ const show=(k,t)=>{const o=$('#ag_out_'+k);o.innerHTML='<div class="pre" id="ag_t_'+k+'">'+esc(t)+'</div><button class="b g sm" data-cpy="'+k+'" type="button">Copy</button>'};
+ $('#pane').onclick=async e=>{
+  const cp=e.target.closest('[data-cpy]');if(cp){try{await navigator.clipboard.writeText($('#ag_t_'+cp.dataset.cpy).textContent);toast('Copied')}catch(_){}return}
+  const g=e.target.closest('[data-ag]');
+  if(g){const k=g.dataset.ag,x=AGENTS[k];g.disabled=true;const old=g.textContent;g.textContent='Working…';
+   try{let t;
+    if(x.report){const d=await aiCall({action:'report'});t=d.summary}
+    else if(x.auto){const r=await sb.rpc('admin_ws_get');const req=((r.data&&r.data.requests)||[]).filter(q=>q.status==='open').slice(0,3);
+     if(!req.length)t='No open sourcing requests right now.';else t=await agentAsk(k,req.map((q,i)=>(i+1)+') '+String(q.body).slice(0,200)+(q.country?' ['+q.country+']':'')).join(' '))}
+    else{const v=($('#ag_in_'+k).value||'').trim();if(v.length<3){toast('Write something first');g.disabled=false;g.textContent=old;return}t=await agentAsk(k,v)}
+    show(k,t)}catch(err){toast(err.message||'Failed')}g.disabled=false;g.textContent=old;return}
+  if(e.target.id==='ag_meet'){const b=e.target;b.disabled=true;b.textContent='Meeting…';const o=$('#ag_meet_out');o.innerHTML='<div class="s">Agents are reporting…</div>';
+   try{const [al,ws,ls]=await Promise.all([sb.rpc('admin_ai_alerts'),sb.rpc('admin_ws_get'),sb.rpc('admin_ws_listings')]);
+    const alerts=Array.isArray(al.data)?al.data:[],reqs=((ws.data&&ws.data.requests)||[]).filter(q=>q.status==='open').length,ords=((ws.data&&ws.data.orders)||[]).filter(q=>q.status==='requested').length,pl=(Array.isArray(ls.data)?ls.data:[]).filter(q=>q.status==='pending').length;
+    let rp='';try{const d=await aiCall({action:'report'});rp=d.summary}catch(_){}
+    o.innerHTML='<div class="pre"><b>📊 Ops:</b> '+esc(rp||'Report not available')+'</div>'
+     +'<div class="pre"><b>🚨 Alerts:</b> '+(alerts.length?alerts.map(a=>'• '+esc(a.text)).join('<br>'):'Nothing urgent')+'</div>'
+     +'<div class="pre"><b>🌐 Sourcing:</b> '+reqs+' open requests, '+ords+' orders waiting for quote, '+pl+' business listings waiting for approval</div>'}
+   catch(err){o.innerHTML='<div class="s">Could not run the meeting: '+esc(err.message||err)+'</div>'}b.disabled=false;b.textContent='☀️ Start morning meeting'}}}
 
 (async()=>{
  if(!(await lib()))return E('Check your internet and reload the page.');
